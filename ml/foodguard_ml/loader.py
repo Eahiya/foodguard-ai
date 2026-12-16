@@ -1,4 +1,4 @@
-"""Write the harmonised panel and drivers into Postgres (tables owned by the backend).
+"""Write the harmonised panel, drivers and features into Postgres (backend-owned tables).
 
 Each build replaces the previous one in a single transaction, so the database always
 holds one consistent build (and switching between Demo Mode and real data is clean).
@@ -13,6 +13,7 @@ from typing import Any
 import pandas as pd
 from sqlalchemy import Engine, delete, insert
 
+from foodguard_ml import config
 from foodguard_ml.db import reflect
 from foodguard_ml.harmonise.build import BuildResult
 
@@ -63,6 +64,9 @@ def panel_records(result: BuildResult) -> list[dict[str, Any]]:
 def driver_records(result: BuildResult) -> list[dict[str, Any]]:
     """Rows for ``drivers_monthly``: global + country drivers per country-month as JSON."""
     country = result.country_drivers.copy()
+    # Weather before the price history (kept for anomaly baselines) is not shown in the app.
+    start = pd.Period(config.HISTORY_START, freq="M").start_time
+    country = country[pd.to_datetime(country["month"]) >= start]
     merged = country.merge(result.global_drivers, on="month", how="left")
     records = []
     for row in merged.to_dict("records"):
@@ -82,20 +86,44 @@ def driver_records(result: BuildResult) -> list[dict[str, Any]]:
     return records
 
 
+def feature_records(result: BuildResult) -> list[dict[str, Any]]:
+    """Rows for ``features_monthly``: one JSON feature vector per series and month."""
+    if result.features.empty:
+        return []
+    names = [c for c in result.features.columns if c not in ("iso3", "commodity", "month")]
+    records = []
+    for row in result.features.to_dict("records"):
+        records.append(
+            {
+                "iso3": row["iso3"],
+                "commodity": row["commodity"],
+                "month": pd.Timestamp(row["month"]).date(),
+                "feature_set": config.FEATURE_SET,
+                "features": {n: _clean(row[n]) for n in names},
+            }
+        )
+    return records
+
+
 def load_build(engine: Engine, result: BuildResult) -> dict[str, int]:
-    """Replace ``panel_monthly`` and ``drivers_monthly`` with this build."""
-    panel_t = reflect(engine, "panel_monthly")
-    drivers_t = reflect(engine, "drivers_monthly")
-    if panel_t is None or drivers_t is None:
-        raise RuntimeError("Database tables missing: run the migrations first")
-    panel_rows = panel_records(result)
-    driver_rows = driver_records(result)
+    """Replace ``panel_monthly``, ``drivers_monthly`` and ``features_monthly`` with this build."""
+    names = ("panel_monthly", "drivers_monthly", "features_monthly")
+    found = {name: reflect(engine, name) for name in names}
+    tables = {name: t for name, t in found.items() if t is not None}
+    missing = sorted(set(names) - set(tables))
+    if missing:
+        raise RuntimeError(f"Database tables missing ({missing}): run the migrations first")
+    rows = {
+        "panel_monthly": panel_records(result),
+        "drivers_monthly": driver_records(result),
+        "features_monthly": feature_records(result),
+    }
     with engine.begin() as conn:
-        conn.execute(delete(panel_t))
-        conn.execute(delete(drivers_t))
-        if panel_rows:
-            conn.execute(insert(panel_t), panel_rows)
-        if driver_rows:
-            conn.execute(insert(drivers_t), driver_rows)
-    logger.info("Loaded %d panel rows and %d driver rows", len(panel_rows), len(driver_rows))
-    return {"panel_monthly": len(panel_rows), "drivers_monthly": len(driver_rows)}
+        for name in ("features_monthly", "drivers_monthly", "panel_monthly"):
+            conn.execute(delete(tables[name]))
+        for name in ("panel_monthly", "drivers_monthly", "features_monthly"):
+            if rows[name]:
+                conn.execute(insert(tables[name]), rows[name])
+    counts = {name: len(r) for name, r in rows.items()}
+    logger.info("Loaded %s", counts)
+    return counts

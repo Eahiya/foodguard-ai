@@ -11,7 +11,8 @@ How the series are built (all on a log scale, monthly):
   shared global food-price episode is injected so cross-country spikes are correlated.
 * **Exchange rates**: steady depreciation drift per country plus devaluation jumps.
 * **Weather**: a monthly rainfall/temperature climatology per country with AR(1)
-  anomalies and injected droughts.
+  anomalies and injected droughts, from 1991 (like the real fetch) so anomalies can be
+  measured against earlier years only.
 * **Conflict**: Poisson event counts whose rate rises during conflict episodes.
 * **Local prices**: base level + inflation trend + lean-season seasonality + pass-through
   of international prices, FX, fuel, rainfall deficits and conflict, + AR(1) noise +
@@ -29,7 +30,14 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
-from foodguard_ml.config import COMMODITIES, DEMO_COUNTRIES, HISTORY_START, RANDOM_SEED
+from foodguard_ml.config import (
+    COMMODITIES,
+    DEMO_COUNTRIES,
+    HISTORY_START,
+    RANDOM_SEED,
+    STRUCTURAL_YEAR_LAG,
+    WEATHER_HISTORY_START,
+)
 from foodguard_ml.harmonise.units import standard_unit
 from foodguard_ml.schemas import (
     COUNTRY_ANNUAL_COLUMNS,
@@ -228,15 +236,15 @@ def _global_drivers(rng: np.random.Generator, months: pd.DatetimeIndex) -> pd.Da
     )[GLOBAL_DRIVER_COLUMNS]
 
 
-def _country_drivers(
-    rng: np.random.Generator, months: pd.DatetimeIndex, iso3: str, prof: _CountryProfile
-) -> pd.DataFrame:
+def _weather(
+    rng: np.random.Generator,
+    months: pd.DatetimeIndex,
+    prof: _CountryProfile,
+    years_since_2010: np.ndarray | None = None,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Monthly rainfall (mm) and temperature (°C): climatology + AR(1) anomalies + 2 droughts."""
     n = len(months)
-    years = np.arange(n) / 12
-    log_fx = np.log(prof.fx_2010) + prof.fx_drift * years + _ar1(rng, n, 0.95, 0.008)
-    for start, jump in prof.devaluations:
-        log_fx += _bump(months, start, 1, jump, 1.0)
-
+    years = np.arange(n) / 12 if years_since_2010 is None else years_since_2010
     month_of_year = months.month.to_numpy()
     wet = np.isin(month_of_year, prof.rain_peak_months)
     clim_precip = np.where(wet, 180.0, 25.0)
@@ -249,6 +257,46 @@ def _country_drivers(
         prof.temp_mean + 4 * np.cos(2 * np.pi * (month_of_year - 5) / 12) + _ar1(rng, n, 0.6, 0.5)
     )
     temp += 0.02 * years - 0.8 * np.minimum(precip_anom, 0)  # dry spells run hotter
+    return precip, temp
+
+
+def _weather_history(seed: int, index: int, iso3: str, prof: _CountryProfile) -> pd.DataFrame:
+    """Weather only, from WEATHER_HISTORY_START to the month before the price history.
+
+    Real weather is fetched from 1991 so the feature builder can form anomalies against
+    earlier years only; the demo mirrors that. Uses its own random stream so the 2010+
+    tables do not change when this is added. FX and conflict are left empty here.
+    """
+    start = pd.Period(HISTORY_START, freq="M")
+    months = _months(WEATHER_HISTORY_START, str(start - 1))
+    rng = np.random.default_rng([seed, index, 1991])
+    years = (np.arange(len(months)) - len(months)) / 12
+    precip, temp = _weather(rng, months, prof, years)
+    return pd.DataFrame(
+        {
+            "iso3": iso3,
+            "month": months,
+            "fx_implied": np.nan,
+            "precip_mm": precip,
+            "temp_c": temp,
+            "weather_source": "demo",
+            "conflict_events": np.nan,
+            "conflict_fatalities": np.nan,
+            "conflict_source": "",
+        }
+    )[COUNTRY_DRIVER_COLUMNS]
+
+
+def _country_drivers(
+    rng: np.random.Generator, months: pd.DatetimeIndex, iso3: str, prof: _CountryProfile
+) -> pd.DataFrame:
+    n = len(months)
+    years = np.arange(n) / 12
+    log_fx = np.log(prof.fx_2010) + prof.fx_drift * years + _ar1(rng, n, 0.95, 0.008)
+    for start, jump in prof.devaluations:
+        log_fx += _bump(months, start, 1, jump, 1.0)
+
+    precip, temp = _weather(rng, months, prof)
 
     rate = np.full(n, prof.conflict_rate, dtype=float)
     for start, end, mult in prof.conflict_episodes:
@@ -335,9 +383,10 @@ def generate_demo(end_month: str | None = None, seed: int = RANDOM_SEED) -> dict
     glob = _global_drivers(rng, months)
 
     panels, drivers, annual = [], [], []
-    for c in DEMO_COUNTRIES:
+    for index, c in enumerate(DEMO_COUNTRIES):
         prof = _PROFILES[c.iso3]
         country = _country_drivers(rng, months, c.iso3, prof)
+        drivers.append(_weather_history(seed, index, c.iso3, prof))
         drivers.append(country)
         for commodity in COMMODITIES:
             price = _price_series(rng, months, commodity, prof, glob, country)
@@ -365,7 +414,8 @@ def generate_demo(end_month: str | None = None, seed: int = RANDOM_SEED) -> dict
             prod = {"rice": 1.0e6, "wheat": 8.0e5, "maize": 1.2e6, "vegetable_oil": 1.5e5}[
                 commodity
             ]
-            for year in range(months[0].year - 1, months[-1].year):
+            # Annual data starts early enough for the structural lag (origin year − 2).
+            for year in range(months[0].year - STRUCTURAL_YEAR_LAG, months[-1].year):
                 p = prod * rng.uniform(0.9, 1.1) * (1 - prof.import_share[commodity])
                 imports = prod * prof.import_share[commodity] * rng.uniform(0.85, 1.15)
                 exports = 0.02 * p

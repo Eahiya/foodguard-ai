@@ -11,8 +11,9 @@ capital (``reference/countries.csv``), aggregated to monthly totals/means. A sin
 is a crude proxy for a whole country, so the output is labelled ``open_meteo`` and the
 model metadata records which source was used.
 
-Both produce: iso3, month, precip_mm, temp_c, weather_source. Anomalies against the
-1991–2020 climatology are computed in the feature builder (Phase 2), so we fetch from 1991.
+Both produce: iso3, month, precip_mm, temp_c, weather_source. The feature builder turns
+them into anomalies against a climatology of *earlier years only* (no look-ahead), so we
+fetch from 1991 (``config.WEATHER_HISTORY_START``) to have enough years before 2010.
 
 Usage::
 

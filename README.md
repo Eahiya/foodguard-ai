@@ -9,7 +9,7 @@ forecast with SHAP, and presents it in a dashboard for policy and humanitarian r
 > A research prototype by Team 12, B.E. CSE (AI & ML), Sri Krishna College of
 > Technology, Coimbatore. It **complements** FAO and WFP monitoring; it does not replace it.
 
-**Status:** Phase 1 (data layer) of 6 done. See [`docs/PLAN.md`](docs/PLAN.md) for progress
+**Status:** Phase 2 (features and labels) of 6 done. See [`docs/PLAN.md`](docs/PLAN.md) for progress
 and [`PROMPT.md`](PROMPT.md) for the full specification.
 
 ## Quick start (Docker)

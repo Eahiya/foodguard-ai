@@ -10,7 +10,7 @@ COMPOSE := docker compose
 
 .DEFAULT_GOAL := help
 .PHONY: help install hooks dev up down logs build migrate seed init demo pipeline \
-        test test-backend test-ml test-frontend lint typecheck format e2e clean probe
+        test test-backend test-ml test-frontend lint typecheck format e2e clean probe notebooks docs
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -60,12 +60,18 @@ init: ## Start db + redis, then migrate + seed + Demo Mode data (what the compos
 demo: ## Build the synthetic Demo Mode panel and load it into the database
 	$(PY) -m foodguard_ml.pipeline --demo all --load-db
 
-pipeline: ## Real data: ingest → build → load (train/evaluate/publish arrive in Phase 3)
+pipeline: ## Real data: ingest → build (features + labels) → load (train/evaluate/publish: Phase 3)
 	$(PY) -m foodguard_ml.pipeline --real all --load-db
 
 probe: ## Print what each live source returns now (needs network access to the sources)
 	@for s in wfp_hdx pinksheet faostat fx weather acled fpma; do \
 	  echo "== $$s"; $(PY) -m foodguard_ml.ingest.$$s --probe || true; done
+
+notebooks: ## Run the EDA notebooks end to end and save their outputs
+	cd notebooks && for nb in *.ipynb; do ../$(BIN)/jupyter execute --inplace "$$nb" || exit 1; done
+
+docs: ## Regenerate docs/FEATURES.md from the feature registry
+	$(PY) -m foodguard_ml.features.docs
 
 # ------------------------------------------------------------------ quality
 test: test-backend test-ml test-frontend ## Run all unit tests

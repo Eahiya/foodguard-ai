@@ -9,7 +9,7 @@ import pytest
 
 from foodguard_ml import config, reference
 from foodguard_ml.harmonise.build import build_demo, build_real, load_processed, write_outputs
-from foodguard_ml.loader import driver_records, panel_records
+from foodguard_ml.loader import driver_records, feature_records, panel_records
 from foodguard_ml.pipeline import main
 
 
@@ -23,7 +23,8 @@ def test_candidate_countries_exist_and_include_india() -> None:
 def test_demo_build_writes_outputs_and_coverage() -> None:
     result = build_demo(end_month="2024-12")
     write_outputs(result)
-    for name in ("panel", "global_drivers", "country_drivers", "country_annual"):
+    names = ("panel", "global_drivers", "country_drivers", "country_annual", "features", "labels")
+    for name in names:
         assert (config.PROCESSED_DIR / f"{name}.parquet").exists()
     assert (config.PROCESSED_DIR / "coverage_demo.csv").exists()
     assert not (config.DOCS_DIR / "coverage.csv").exists()  # docs/ is for real data only
@@ -31,6 +32,9 @@ def test_demo_build_writes_outputs_and_coverage() -> None:
     assert result.panel["imputed"].any()  # demo gaps were forward-filled
     again = load_processed()
     assert again.demo and len(again.panel) == len(result.panel)
+    assert len(again.features) == len(result.features) == len(result.panel)
+    assert len(again.labels) >= len(result.panel)  # labels also cover gap months
+    assert again.notes["feature_set"] == config.FEATURE_SET
 
 
 def _write_interim_wfp(months: int) -> None:
@@ -75,6 +79,10 @@ def test_real_build_from_interim_files_degrades_gracefully() -> None:
     assert result.notes["pinksheet"] == "unavailable"
     fx = result.country_drivers["fx_implied"].dropna()
     assert fx.eq(100).all()
+    # Features still build; missing sources are NaN, not invented.
+    maize = result.features[result.features["commodity"] == "maize"]
+    assert maize["logp_l0"].notna().all()
+    assert maize["brent_log_l1"].isna().all() and maize["conflict_events_l1"].isna().all()
     write_outputs(result)
     assert (config.DOCS_DIR / "coverage.csv").exists()
 
@@ -93,6 +101,11 @@ def test_db_records_are_json_safe() -> None:
     assert drivers[0]["sources"]["weather"] == "demo"
     expected = {"brent", "fx_implied", "precip_mm", "conflict_events"}
     assert set(drivers[0]["driver_values"]) >= expected
+    assert min(d["month"] for d in drivers).isoformat() == "2010-01-15"  # no pre-2010 weather
+    features = feature_records(result)
+    assert len(features) == len(panel)
+    json.dumps(features[-1]["features"])
+    assert features[0]["feature_set"] == config.FEATURE_SET
 
 
 def test_cli_demo_build(capsys: pytest.CaptureFixture[str], isolated_data_dirs: Path) -> None:
@@ -100,6 +113,7 @@ def test_cli_demo_build(capsys: pytest.CaptureFixture[str], isolated_data_dirs: 
     main(["--demo", "build"])
     out = capsys.readouterr().out
     assert "qualify across 6 countries (demo data)" in out
+    assert "Features:" in out and "% positive" in out
     runs = [json.loads(x) for x in (isolated_data_dirs / "runs.jsonl").read_text().splitlines()]
     assert runs[-1]["source"] == "demo" and runs[-1]["status"] == "success"
 

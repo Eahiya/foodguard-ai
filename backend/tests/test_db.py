@@ -116,7 +116,7 @@ def test_role_check_constraint(sync_engine: Engine) -> None:
 def test_demo_build_loads_into_postgres(
     db_env: str, sync_engine: Engine, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The ML package writes through reflected tables: panel, drivers and the run log."""
+    """The ML package writes through reflected tables: panel, drivers, features, run log."""
     from foodguard_ml.db import get_engine
     from foodguard_ml.harmonise.build import build_demo
     from foodguard_ml.ingest.base import ingestion_run
@@ -139,8 +139,14 @@ def test_demo_build_loads_into_postgres(
         )
         run_row = conn.execute(text("select source, status, rows from ingestion_runs")).one()
         driver_keys = conn.scalar(text("select driver_values from drivers_monthly limit 1"))
+        n_features = conn.scalar(text("select count(*) from features_monthly"))
+        feature_keys = conn.scalar(text("select features from features_monthly limit 1"))
+        feature_sets = conn.scalars(text("select distinct feature_set from features_monthly")).all()
     assert n_panel == counts["panel_monthly"] == len(result.panel)
     assert demo_flags is True
     assert qualifying == 24  # 84 months >= 60 for every demo series
     assert tuple(run_row) == ("demo", "success", n_panel)
     assert {"brent", "fx_implied", "precip_mm", "conflict_events"} <= set(driver_keys)
+    assert n_features == counts["features_monthly"] == len(result.features) == n_panel
+    assert {"logp_l0", "alps_now", "brent_log_l1", "rain_anom_l1"} <= set(feature_keys)
+    assert feature_sets == ["v1"]

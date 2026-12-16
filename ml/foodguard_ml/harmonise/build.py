@@ -1,8 +1,10 @@
 """Assemble the harmonised tables from interim files (real data) or from Demo Mode.
 
 Outputs (``ml/data/processed/``): ``panel.parquet``, ``global_drivers.parquet``,
-``country_drivers.parquet``, ``country_annual.parquet``, ``series_choices.csv``;
-plus the coverage report ``docs/coverage.csv``.
+``country_drivers.parquet``, ``country_annual.parquet``, ``features.parquet``,
+``labels.parquet``, ``series_choices.csv``; plus the coverage report ``docs/coverage.csv``.
+
+A build is harmonise → features → labels (PROMPT.md §5.7).
 
 The *modelled* series are those whose coverage row qualifies (≥ 60 months, ≤ 20%
 missing). The country list is therefore taken from the coverage report, not guessed.
@@ -19,8 +21,10 @@ import pandas as pd
 
 from foodguard_ml import config
 from foodguard_ml.demo import generate_demo
+from foodguard_ml.features import build_features
 from foodguard_ml.harmonise.panel import harmonise_observations, harmonise_panel
 from foodguard_ml.ingest.fx import implied_fx
+from foodguard_ml.labels import build_labels
 from foodguard_ml.schemas import (
     COUNTRY_ANNUAL_COLUMNS,
     COUNTRY_DRIVER_COLUMNS,
@@ -43,6 +47,8 @@ class BuildResult:
     choices: pd.DataFrame = field(default_factory=pd.DataFrame)
     notes: dict[str, object] = field(default_factory=dict)
     demo: bool = False
+    features: pd.DataFrame = field(default_factory=pd.DataFrame)
+    labels: pd.DataFrame = field(default_factory=pd.DataFrame)
 
     @property
     def qualified_panel(self) -> pd.DataFrame:
@@ -61,18 +67,31 @@ def _ensure(df: pd.DataFrame, columns: list[str]) -> pd.DataFrame:
     return df.reindex(columns=columns)
 
 
+def derive(result: BuildResult) -> BuildResult:
+    """Add the leakage-safe features and the labels to a harmonised build (in place)."""
+    result.features = build_features(
+        result.panel, result.global_drivers, result.country_drivers, result.country_annual
+    )
+    result.labels = build_labels(result.panel)
+    result.notes["feature_set"] = config.FEATURE_SET
+    result.notes["price_currency"] = config.PRICE_CURRENCY
+    return result
+
+
 def build_demo(end_month: str | None = None) -> BuildResult:
     """Build from the synthetic generator (no files or network needed)."""
     tables = generate_demo(end_month)
     panel, coverage = harmonise_panel(tables["panel"])
-    return BuildResult(
-        panel=panel,
-        coverage=coverage,
-        global_drivers=tables["global_drivers"],
-        country_drivers=tables["country_drivers"],
-        country_annual=tables["country_annual"],
-        notes={"mode": "demo", "warning": "synthetic data for demonstration only"},
-        demo=True,
+    return derive(
+        BuildResult(
+            panel=panel,
+            coverage=coverage,
+            global_drivers=tables["global_drivers"],
+            country_drivers=tables["country_drivers"],
+            country_annual=tables["country_annual"],
+            notes={"mode": "demo", "warning": "synthetic data for demonstration only"},
+            demo=True,
+        )
     )
 
 
@@ -121,7 +140,7 @@ def build_real() -> BuildResult:
         notes["faostat"] = "unavailable"
         annual = pd.DataFrame(columns=COUNTRY_ANNUAL_COLUMNS)
 
-    return BuildResult(
+    result = BuildResult(
         panel=prices.panel,
         coverage=prices.coverage,
         global_drivers=glob.sort_values("month").reset_index(drop=True),
@@ -130,6 +149,7 @@ def build_real() -> BuildResult:
         choices=prices.choices,
         notes=notes,
     )
+    return derive(result)
 
 
 def write_outputs(
@@ -146,6 +166,10 @@ def write_outputs(
     result.country_annual.to_parquet(processed / "country_annual.parquet", index=False)
     if not result.choices.empty:
         result.choices.to_csv(processed / "series_choices.csv", index=False)
+    if not result.features.empty:
+        result.features.to_parquet(processed / "features.parquet", index=False)
+    if not result.labels.empty:
+        result.labels.to_parquet(processed / "labels.parquet", index=False)
     (processed / "build_notes.json").write_text(json.dumps(result.notes, indent=2, default=str))
     coverage = result.coverage.assign(source="demo" if result.demo else "wfp_hdx")
     # Demo coverage stays out of docs/ so the committed report always describes real data.
@@ -165,6 +189,11 @@ def load_processed(processed: Path | None = None) -> BuildResult:
     notes = json.loads((processed / "build_notes.json").read_text())
     demo = notes.get("mode") == "demo"
     cov_path = processed / "coverage_demo.csv" if demo else config.DOCS_DIR / "coverage.csv"
+
+    def optional(name: str) -> pd.DataFrame:
+        path = processed / name
+        return pd.read_parquet(path) if path.exists() else pd.DataFrame()
+
     return BuildResult(
         panel=pd.read_parquet(processed / "panel.parquet"),
         coverage=pd.read_csv(cov_path),
@@ -173,4 +202,6 @@ def load_processed(processed: Path | None = None) -> BuildResult:
         country_annual=pd.read_parquet(processed / "country_annual.parquet"),
         notes=notes,
         demo=demo,
+        features=optional("features.parquet"),
+        labels=optional("labels.parquet"),
     )

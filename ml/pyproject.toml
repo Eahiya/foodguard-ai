@@ -23,7 +23,15 @@ era5 = [
   "regionmask>=0.12",
   "geopandas>=1.0",
 ]
+# EDA notebooks (also preinstalled on Colab): pip install -e "ml[notebooks]"
+notebooks = [
+  "matplotlib>=3.9",
+  "ipykernel>=6.29",
+  "nbformat>=5.10",
+  "nbclient>=0.10",
+]
 dev = [
+  "foodguard-ml[notebooks]",
   "pytest>=8.3",
   "pytest-cov>=6.0",
   "ruff>=0.8",

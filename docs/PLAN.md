@@ -30,7 +30,7 @@ foodguard-ai/
 ├── docker/
 │   ├── entrypoint.sh              # init | api | worker | beat roles for the Python image
 │   └── compose.extra-ca.yml       # optional: CA bundle for TLS-inspecting networks
-├── docs/                          # PLAN, ARCHITECTURE, DATA_SOURCES (+ coverage.csv, MODEL_CARD, EVALUATION, API later)
+├── docs/                          # PLAN, ARCHITECTURE, DATA_SOURCES, FEATURES (+ coverage.csv, MODEL_CARD, EVALUATION, API later)
 ├── backend/                       # FastAPI app, Celery, Alembic   (Dockerfile here)
 │   ├── alembic/                   # migrations (own the whole schema)
 │   ├── app/{core,db,schemas,api/v1,services,workers,reports}/
@@ -38,14 +38,14 @@ foodguard-ai/
 ├── ml/                            # foodguard_ml package
 │   ├── foodguard_ml/{ingest,harmonise,features,labels,models,evaluation,explain}/
 │   ├── foodguard_ml/config.py     # countries, commodities, horizons, ALPS bands, lags
-│   ├── foodguard_ml/{demo,pipeline,loader,db,schemas}.py  reference/*.csv
+│   ├── foodguard_ml/{demo,pipeline,loader,db,schemas,series}.py  reference/*.csv
 │   ├── data/{raw,interim,processed,manual/fpma}/   (git-ignored contents)
 │   ├── artefacts/                 (git-ignored)
 │   └── tests/
 ├── frontend/                      # Next.js 15 App Router (Dockerfile here)
 │   ├── app/  components/  lib/  public/brand/
 │   └── tests/  (e2e/ in Phase 6)
-└── notebooks/                     # EDA notebooks (Phase 2+), Colab-compatible
+└── notebooks/                     # 01_eda_prices.ipynb (+ later), Colab-compatible, run in CI
 ```
 
 ## 3. Decisions taken (and why)
@@ -72,6 +72,13 @@ foodguard-ai/
 | Real coverage report in `docs/coverage.csv`; demo coverage in `ml/data/processed/coverage_demo.csv` | Synthetic coverage must never be mistaken for real coverage. |
 | Compose `init` service (migrate → seed → demo data) gates `api` | `docker compose up` gives a working app from an empty database with no manual steps. |
 | Containers drop root to the owner of the mounted `ml/data` | Files the pipeline writes on Linux hosts belong to you, not root. |
+| Features carry the real offset in their name (`brent_log_l1` = 1 month before *t*), generated from the configured lags | Changing a lag in config renames features instead of silently changing their meaning. |
+| ALPS trend is fitted on the 60 months *before* each month (rolling, past-only), log price, linear trend + calendar-month dummies | A whole-series fit would judge early prices with later ones; past-only makes ALPS usable in back-tests and as a feature (`alps_now`). |
+| FAOSTAT structural lag = 2 years (stricter than "previous year") | FAOSTAT publishes year Y around the end of Y + 1; Y − 1 was not available for most of year Y. |
+| Weather anomalies vs same calendar month in earlier years only (≥ 10 years), not a fixed 1991–2020 normal | A fixed normal includes later years: look-ahead for any origin before 2020. Weather is fetched (and demo-generated) from 1991. |
+| Labels in a separate table, never in `features_monthly` | Targets look into the future by definition; keeping them apart prevents accidental joins. |
+| `spike_3m` is NaN (not 0) when the next 3 months are not all known | Unknown is not "no spike"; prevents optimistic labels at series ends. |
+| Brand risk colours are kept for UI badges; EDA charts use a validated categorical/diverging palette | The four risk colours fail colour-blind separation as series colours (amber vs dark amber). |
 | Seed users come only from `.env` passwords; `change-me*` passwords are refused when `ENVIRONMENT=production` | No password is ever in code; placeholders cannot reach production. |
 
 ## 4. Phase checklist
@@ -90,9 +97,9 @@ Legend: ✅ done · 🟡 partly done (see notes) · ⬜ not started
 - 🟡 Harmonisation to the monthly panel + coverage report + `DATA_SOURCES.md` — done; `docs/coverage.csv` needs a real-data run
 
 ### Phase 2 — Features and labels
-- ⬜ Leakage-safe feature builder with publication lags + leakage test
-- ⬜ ALPS-style labels + tests
-- ⬜ EDA notebook `01_eda_prices.ipynb` runs end to end
+- ✅ Leakage-safe feature builder with publication lags + leakage test (47 features, `docs/FEATURES.md`; 32 leakage tests incl. a non-vacuity check)
+- ✅ ALPS-style labels + tests (past-only rolling trend fit; targets never imputed) — 🟡 thresholds still to be checked against WFP's ALPS guidance note
+- ✅ EDA notebook `01_eda_prices.ipynb` runs end to end (executed in CI)
 
 ### Phase 3 — Models and evaluation
 - ⬜ Baselines (seasonal naïve, Elastic Net, RF), XGBoost and LightGBM regressors, quantile intervals + conformal
@@ -135,6 +142,12 @@ Legend: ✅ done · 🟡 partly done (see notes) · ⬜ not started
   dependency ratio for rice is not yet converted (documented in `DATA_SOURCES.md`).
 - **Open-Meteo fallback** uses one capital-city point per country, a weak proxy for
   growing-area weather; ERA5 is strongly preferred.
-- **ALPS thresholds** (0.25 / 1.0 / 2.0) are from PROMPT.md and must be checked against
-  the WFP ALPS guidance note in Phase 2.
+- **ALPS thresholds** (0.25 / 1.0 / 2.0) and the trend form are from PROMPT.md. They
+  could **not** be checked against the WFP ALPS guidance note in Phase 2: the WFP manuals
+  host is not reachable from the build environment. `docs/FEATURES.md` lists what to
+  check; they are one config change (`config.ALPS`, `config.ALPS_FIT`).
+- **Lean-season table** is approximate general knowledge, flagged as such in config and
+  `docs/FEATURES.md`; refine per country with local sources.
+- **Demo spike base rate** is about 33 % of labelled origins — high, because the demo
+  generator injects many shocks. Real data will differ; calibration handles either.
 - **Country list** for real data is chosen from `docs/coverage.csv` (coverage rule), not guessed; until a real run exists, only Demo Mode countries are shown.

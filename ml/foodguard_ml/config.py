@@ -4,8 +4,7 @@ Everything that changes *what* the system models (countries, commodities, horizo
 thresholds, publication lags) lives here, so scaling from the MVP to 50+ countries is
 a config change rather than a code change.
 
-Phase 0 holds the fixed parts of the spec. The real-data country list is chosen in
-Phase 1 from `docs/coverage.csv`, not guessed.
+The real-data country list is chosen from `docs/coverage.csv`, not guessed.
 """
 
 from __future__ import annotations
@@ -42,7 +41,9 @@ class AlpsBands:
     """ALPS-style band thresholds on the standardised price deviation.
 
     Normal < stress, Stress [stress, alert), Alert [alert, crisis), Crisis >= crisis.
-    To be verified against WFP's ALPS technical guidance note in Phase 2.
+    Values are from PROMPT.md §5.1. NOT yet checked against WFP's ALPS Technical Guidance
+    Note (2014): the WFP manuals host was unreachable from the build environment. See
+    docs/FEATURES.md ("ALPS labels") for what to verify.
     """
 
     stress: float = 0.25
@@ -51,6 +52,25 @@ class AlpsBands:
 
 
 ALPS = AlpsBands()
+ALPS_BAND_NAMES: tuple[str, ...] = ("Normal", "Stress", "Alert", "Crisis")
+
+
+@dataclass(frozen=True)
+class AlpsFit:
+    """How the expected seasonal trend is fitted for the ALPS indicator.
+
+    For month m the trend is an OLS fit of log price on an intercept, a polynomial time
+    trend and calendar-month dummies, using only observed (not imputed) months in the
+    ``window`` months *before* m. The indicator is (log p_m - fitted_m) / residual SD.
+    """
+
+    window_months: int = 60
+    min_observations: int = 36
+    min_per_calendar_month: int = 2
+    trend_degree: int = 1
+
+
+ALPS_FIT = AlpsFit()
 
 
 @dataclass(frozen=True)
@@ -78,8 +98,52 @@ PUBLICATION_LAG_MONTHS: dict[str, int] = {
     "fao_food_price_index": 1,
     "data_quality": 0,
 }
-# Annual structural data (FAOSTAT) is joined from the previous completed year only.
-STRUCTURAL_YEAR_LAG = 1
+# Annual structural data (FAOSTAT): an origin in year Y uses year Y - 2. FAOSTAT publishes
+# year Y around the end of Y + 1, so "the previous complete year" as it was available at
+# the time is Y - 2; using Y - 1 would leak data that was not yet published.
+STRUCTURAL_YEAR_LAG = 2
+
+# Weather anomalies: same-calendar-month climatology from *earlier years only* (expanding),
+# so an anomaly never depends on later weather. Needs this many earlier years; weather is
+# fetched from 1991 so anomalies exist for the whole 2010+ panel.
+WEATHER_HISTORY_START = "1991-01"
+CLIMATE_MIN_YEARS = 10
+
+# Seasonality context (PROMPT.md §5.3 and §11). Approximate calendars, used only as flags.
+# South Asia: Kharif sown Jun–Jul, harvested Sep–Oct; Rabi sown Oct–Dec, harvested Mar–Apr
+# ("General agricultural calendar; refine with local sources").
+SOUTH_ASIA: tuple[str, ...] = ("AFG", "BGD", "BTN", "IND", "LKA", "MDV", "NPL", "PAK")
+KHARIF_SOWING_MONTHS: tuple[int, ...] = (6, 7)
+KHARIF_HARVEST_MONTHS: tuple[int, ...] = (9, 10)
+RABI_SOWING_MONTHS: tuple[int, ...] = (10, 11, 12)
+RABI_HARVEST_MONTHS: tuple[int, ...] = (3, 4)
+# Generic lean season (months before the main harvest when household stocks run low).
+# Approximate, from general knowledge of FEWS NET-style seasonal calendars; refine per
+# country with local sources. Countries not listed get lean_season = 0.
+LEAN_SEASON_MONTHS: dict[str, tuple[int, ...]] = {
+    "NER": (6, 7, 8, 9),
+    "MLI": (6, 7, 8, 9),
+    "BFA": (6, 7, 8, 9),
+    "TCD": (6, 7, 8, 9),
+    "NGA": (6, 7, 8),
+    "ETH": (6, 7, 8, 9),
+    "SSD": (5, 6, 7, 8),
+    "MWI": (11, 12, 1, 2, 3),
+    "ZMB": (11, 12, 1, 2, 3),
+    "MOZ": (11, 12, 1, 2, 3),
+}
+
+# International reference price (Pink Sheet column) for each commodity.
+INTL_SERIES: dict[str, str] = {
+    "rice": "intl_rice",
+    "wheat": "intl_wheat",
+    "maize": "intl_maize",
+    "vegetable_oil": "intl_palm_oil",
+}
+
+# Price the models work on: "local" (default, PROMPT.md §4.9) or "usd".
+PRICE_CURRENCY = os.getenv("FOODGUARD_PRICE_CURRENCY", "local")
+FEATURE_SET = "v1"
 
 
 @dataclass(frozen=True)
@@ -118,7 +182,7 @@ class PipelineConfig:
     """Run-time switches for one pipeline run."""
 
     demo_mode: bool = True
-    price_currency: str = "local"  # "local" (default) or "usd"
+    price_currency: str = PRICE_CURRENCY  # "local" (default) or "usd"
     countries: list[str] = field(default_factory=lambda: [c.iso3 for c in DEMO_COUNTRIES])
     commodities: list[str] = field(default_factory=lambda: list(COMMODITIES))
 
@@ -174,7 +238,6 @@ OPEN_METEO_ARCHIVE = os.getenv(
     "OPEN_METEO_ARCHIVE", "https://archive-api.open-meteo.com/v1/archive"
 )
 ERA5_DATASET = "reanalysis-era5-single-levels-monthly-means"
-CLIMATOLOGY_YEARS = (1991, 2020)
 
 ACLED_TOKEN_URL = os.getenv("ACLED_TOKEN_URL", "https://acleddata.com/oauth/token")
 ACLED_API_URL = os.getenv("ACLED_API_URL", "https://acleddata.com/api/acled/read")

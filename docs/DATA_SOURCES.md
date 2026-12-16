@@ -25,14 +25,14 @@ synthetic, and every view labels it so.
 | Domestic prices | FAO GIEWS FPMA (manual export) | Cross-check and international export quotes | 0 months |
 | International | World Bank Pink Sheet | International grain and oil prices, Brent crude, urea | 1 month |
 | International | FAO Food Price Index | Global food price level | 1 month |
-| Structural | FAOSTAT production and trade | Import dependency ratio (annual) | Previous complete year only |
+| Structural | FAOSTAT production and trade | Import dependency ratio (annual) | Year − 2 (what was published by then) |
 | Exchange rate | Implied from WFP + World Bank WDI | Local-currency / USD rate | 0 months |
 | Weather | ERA5 (Copernicus) or Open-Meteo archive | Rainfall and temperature anomalies | 1 month |
 | Conflict | ACLED (API or HDX aggregates) | Events and fatalities per month | 1 month |
 
 "Publication lag" means a forecast made in month *t* only sees source data dated
 *t − lag* or earlier. That is what keeps the back-tests honest. The lags live in
-`ml/foodguard_ml/config.py` (`PUBLICATION_LAG_MONTHS`), and the Phase 2 feature builder
+`ml/foodguard_ml/config.py` (`PUBLICATION_LAG_MONTHS`), and the feature builder
 enforces them.
 
 Every download is logged in the `ingestion_runs` table: source, start and finish time,
@@ -129,8 +129,9 @@ no key). Raw files go to `ml/data/raw/<source>/`, and cleaned tables go to
 - **Updates:** annual, with a lag of 1–2 years.
 - **Used for:** the import dependency ratio, imports / (production + imports − exports),
   per country, commodity and year.
-  - It is joined only from the previous complete year (`STRUCTURAL_YEAR_LAG`), so a
-    forecast never sees a year that was not yet published.
+  - A forecast made in year Y uses year Y − 2 or earlier (`STRUCTURAL_YEAR_LAG`). FAOSTAT
+    publishes year Y around the end of Y + 1, so this is the latest year that was
+    actually available. A forecast never sees a year that was not yet published.
 - **Caveat on rice:**
   - FAOSTAT production is *paddy* rice (item 27), while trade is mostly *milled* rice.
     The two are not on the same basis, so the rice ratio overstates production slightly.
@@ -185,7 +186,8 @@ no key). Raw files go to `ml/data/raw/<source>/`, and cleaned tables go to
     4. Install the extra packages: `pip install -e "ml[era5]"`.
   - We average over each country's land area. Natural Earth country masks come from
     `regionmask`, and each grid cell is weighted by cos(latitude).
-  - Anomalies are measured against the 1991–2020 climatology.
+  - Anomalies are measured against the same calendar month in *earlier years only*
+    (at least 10 years), so they never depend on later weather. See `docs/FEATURES.md`.
 - **Open-Meteo** (fallback when ERA5 is not configured):
   - The historical archive API, free and with no key. Licence CC BY 4.0, "Weather data by
     Open-Meteo.com".

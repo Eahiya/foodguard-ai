@@ -1,7 +1,7 @@
 """Pipeline command line (PROMPT.md §5.7).
 
     python -m foodguard_ml.pipeline ingest   --sources all
-    python -m foodguard_ml.pipeline build    # harmonise (+ features/labels from Phase 2)
+    python -m foodguard_ml.pipeline build    # harmonise + features + labels
     python -m foodguard_ml.pipeline train    --models all      (Phase 3)
     python -m foodguard_ml.pipeline evaluate                   (Phase 3)
     python -m foodguard_ml.pipeline publish                    (Phase 3)
@@ -19,6 +19,8 @@ import logging
 import os
 import sys
 from collections.abc import Callable, Sequence
+
+import pandas as pd
 
 from foodguard_ml import config
 from foodguard_ml.db import get_engine
@@ -90,6 +92,13 @@ def cmd_build(demo: bool, load_db: bool) -> None:
         f"Built {len(result.coverage)} series; {len(qualifying)} qualify across "
         f"{qualifying['iso3'].nunique()} countries ({'demo' if demo else 'real'} data)"
     )
+    spike = result.labels["spike_3m"].dropna() if not result.labels.empty else pd.Series()
+    print(
+        f"Features: {len(result.features)} rows × {result.features.shape[1] - 3} features; "
+        f"labels: {len(spike)} with a known 3-month spike label ({spike.mean():.0%} positive)"
+        if len(spike)
+        else f"Features: {len(result.features)} rows; no spike labels yet (history too short)"
+    )
     if load_db:
         engine = get_engine()
         if engine is None:
@@ -111,7 +120,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     sub = parser.add_subparsers(dest="command", required=True)
     p_ingest = sub.add_parser("ingest", help="download raw data")
     p_ingest.add_argument("--sources", default="all", help=f"all or {','.join(SOURCES)}")
-    p_build = sub.add_parser("build", help="harmonise into the monthly panel")
+    p_build = sub.add_parser("build", help="harmonise + leakage-safe features + labels")
     p_build.add_argument("--load-db", action="store_true", help="also load into Postgres")
     p_train = sub.add_parser("train")
     p_train.add_argument("--models", default="all")
