@@ -48,7 +48,10 @@ async def _check_database(url: str) -> ComponentStatus:
 
 
 async def _check_redis(url: str) -> ComponentStatus:
-    client = aioredis.from_url(url, socket_connect_timeout=2, socket_timeout=2)
+    # redis-py < 7 ships from_url untyped; newer versions type it (hence unused-ignore).
+    client = aioredis.from_url(  # type: ignore[no-untyped-call, unused-ignore]
+        url, socket_connect_timeout=2, socket_timeout=2
+    )
     try:
         await client.ping()
         return "ok"
