@@ -23,6 +23,10 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379/0"
 
     jwt_secret: str = "change-me"
+    admin_email: str = "admin@foodguard.local"
+    admin_password: str = ""
+    analyst_password: str = ""
+    viewer_password: str = ""
     frontend_origin: str = "http://localhost:3000"
 
     demo_mode: bool = True

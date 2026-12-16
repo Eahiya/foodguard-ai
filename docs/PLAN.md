@@ -28,15 +28,17 @@ foodguard-ai/
 ├── .github/workflows/ci.yml       # lint, types, tests, image build, stack smoke test
 ├── .pre-commit-config.yaml  .editorconfig  .gitignore  .dockerignore
 ├── docker/
-│   ├── entrypoint.sh              # api | worker | beat roles for the Python image
+│   ├── entrypoint.sh              # init | api | worker | beat roles for the Python image
 │   └── compose.extra-ca.yml       # optional: CA bundle for TLS-inspecting networks
-├── docs/                          # PLAN, ARCHITECTURE (+ DATA_SOURCES, MODEL_CARD, EVALUATION, API later)
+├── docs/                          # PLAN, ARCHITECTURE, DATA_SOURCES (+ coverage.csv, MODEL_CARD, EVALUATION, API later)
 ├── backend/                       # FastAPI app, Celery, Alembic   (Dockerfile here)
+│   ├── alembic/                   # migrations (own the whole schema)
 │   ├── app/{core,db,schemas,api/v1,services,workers,reports}/
 │   └── tests/
 ├── ml/                            # foodguard_ml package
 │   ├── foodguard_ml/{ingest,harmonise,features,labels,models,evaluation,explain}/
 │   ├── foodguard_ml/config.py     # countries, commodities, horizons, ALPS bands, lags
+│   ├── foodguard_ml/{demo,pipeline,loader,db,schemas}.py  reference/*.csv
 │   ├── data/{raw,interim,processed,manual/fpma}/   (git-ignored contents)
 │   ├── artefacts/                 (git-ignored)
 │   └── tests/
@@ -61,6 +63,16 @@ foodguard-ai/
 | Request-ID middleware writes the access log; uvicorn's access log is off | Uvicorn logs after the request context is cleared, so its lines lost the request ID. |
 | MLflow service is behind the `ml` compose profile until Phase 3 | Nothing logs to it yet; avoids a large image pull in Phase 0. Enabled by default in Phase 3. |
 | Optional CA-bundle build secret (`docker/compose.extra-ca.yml`) | Lets `docker build` work behind TLS-inspecting campus/corporate proxies without changing the default build. |
+| Backend Alembic migrations own the whole schema; the ML package reads table definitions from the database (SQLAlchemy reflection) | One source of truth for tables; the ML package needs no backend import. |
+| Extra table `drivers_monthly` (global + country drivers per month, JSONB `driver_values` + `sources`, `is_demo`) | PROMPT.md lists `features_monthly` but the raw driver values need a home before Phase 2 builds lagged features from them. Named `driver_values` because `values` is a reserved SQL word. |
+| `panel_monthly` carries `qualifies` and `is_demo` | Coverage decisions and synthetic data are visible in every query, never implied. |
+| Panel date = 15th of the month; national value = median across markets; `n_markets` kept | Median resists single-market outliers; mid-month avoids month-end timezone slips. |
+| Forward-fill at most 2 months, flagged `imputed`; coverage rule ≥ 60 months and ≤ 20 % missing | From PROMPT.md; longer gaps stay empty rather than invented. |
+| One series per country–commodity: longest (WFP commodity, price type) pair, Retail wins ties | Mixing wholesale and retail, or different rice varieties, would create fake jumps. Choices saved to `series_choices.csv`. |
+| Real coverage report in `docs/coverage.csv`; demo coverage in `ml/data/processed/coverage_demo.csv` | Synthetic coverage must never be mistaken for real coverage. |
+| Compose `init` service (migrate → seed → demo data) gates `api` | `docker compose up` gives a working app from an empty database with no manual steps. |
+| Containers drop root to the owner of the mounted `ml/data` | Files the pipeline writes on Linux hosts belong to you, not root. |
+| Seed users come only from `.env` passwords; `change-me*` passwords are refused when `ENVIRONMENT=production` | No password is ever in code; placeholders cannot reach production. |
 
 ## 4. Phase checklist
 
@@ -69,13 +81,13 @@ Legend: ✅ done · 🟡 partly done (see notes) · ⬜ not started
 ### Phase 0 — Plan and scaffold
 - ✅ `docs/PLAN.md`, `docs/ARCHITECTURE.md` (Mermaid), folder tree, tooling, pre-commit, Makefile, `.env.example`
 - ✅ docker compose with db, redis, api (`/health`) and frontend (hello page) running — plus worker and beat (Celery ping round trip verified)
-- 🟡 CI skeleton — workflow written and every step run locally and passing; **not yet run on GitHub** (repo has no remote yet)
+- ✅ CI skeleton — runs on GitHub (`Eahiya/foodguard-ai`)
 
 ### Phase 1 — Data layer
-- ⬜ DB models + Alembic migrations + seed script
-- ⬜ Demo Mode synthetic generator
-- ⬜ Probe scripts and connectors: WFP/HDX, World Bank Pink Sheet, FAOSTAT, implied FX; ERA5 (+ Open-Meteo fallback); ACLED (OAuth, optional, with fallback); FPMA manual import
-- ⬜ Harmonisation to the monthly panel + coverage report + `DATA_SOURCES.md`
+- ✅ DB models (16 tables) + Alembic migration `0001` + idempotent seed script; tested against a real Postgres (round-trip, models-vs-migration diff, seed twice)
+- ✅ Demo Mode synthetic generator (6 countries × 4 commodities, 2010-01 → last complete month), loaded by the compose `init` service
+- 🟡 Probe scripts and connectors: WFP/HDX, World Bank Pink Sheet, FAOSTAT (+ FFPI), implied FX + WDI, ERA5 (+ Open-Meteo fallback), ACLED (OAuth, HDX fallback), FPMA manual import — written and tested on fixtures; **not yet run against live data** (hosts unreachable from the build sandbox)
+- 🟡 Harmonisation to the monthly panel + coverage report + `DATA_SOURCES.md` — done; `docs/coverage.csv` needs a real-data run
 
 ### Phase 2 — Features and labels
 - ⬜ Leakage-safe feature builder with publication lags + leakage test
@@ -114,6 +126,15 @@ Legend: ✅ done · 🟡 partly done (see notes) · ⬜ not started
   environment must be able to reach them for Phase 1 probes; otherwise connectors are
   written against documented formats and verified later on a machine with access, which
   `DATA_SOURCES.md` will say explicitly.
+  **Outcome in Phase 1:** none of these hosts were reachable from the build sandbox, so
+  every connector is unverified against live data. First real step: `make probe` on a
+  machine with internet, then `make pipeline` to produce `docs/coverage.csv`.
+- **FAO FFPI URL** changes between releases; it must be set in `.env` (`FAO_FFPI_URL`) or
+  placed manually.
+- **Rice trade basis:** FAOSTAT production is paddy, trade mostly milled; the import
+  dependency ratio for rice is not yet converted (documented in `DATA_SOURCES.md`).
+- **Open-Meteo fallback** uses one capital-city point per country, a weak proxy for
+  growing-area weather; ERA5 is strongly preferred.
 - **ALPS thresholds** (0.25 / 1.0 / 2.0) are from PROMPT.md and must be checked against
   the WFP ALPS guidance note in Phase 2.
-- **Country list** for real data is chosen from `docs/coverage.csv` in Phase 1, not guessed.
+- **Country list** for real data is chosen from `docs/coverage.csv` (coverage rule), not guessed; until a real run exists, only Demo Mode countries are shown.

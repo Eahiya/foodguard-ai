@@ -8,10 +8,21 @@ dependencies = [
   "pandas>=2.2",
   "pyarrow>=17",
   "scikit-learn>=1.5",
+  "httpx>=0.28",
+  "openpyxl>=3.1",
+  "sqlalchemy>=2.0.36",
+  "psycopg[binary]>=3.2",
 ]
 
 [project.optional-dependencies]
-# Heavier ML/ingestion libraries are added as the phases need them (Phase 1–3).
+# ERA5 needs a CDS account and Natural Earth polygons; install with:  pip install -e "ml[era5]"
+era5 = [
+  "cdsapi>=0.7.5",
+  "xarray>=2024.10",
+  "netCDF4>=1.7",
+  "regionmask>=0.12",
+  "geopandas>=1.0",
+]
 dev = [
   "pytest>=8.3",
   "pytest-cov>=6.0",
@@ -28,6 +39,9 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools.packages.find]
 include = ["foodguard_ml*"]
 
+[tool.setuptools.package-data]
+"foodguard_ml.reference" = ["*.csv"]
+
 [tool.black]
 line-length = 100
 target-version = ["py311"]
@@ -43,6 +57,9 @@ select = ["E", "F", "W", "I", "B", "UP", "N", "SIM"]
 python_version = "3.11"
 strict = true
 ignore_missing_imports = true
+# pandas typing is loose; keep strict elsewhere but allow untyped pandas calls.
+disallow_untyped_calls = false
+warn_return_any = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

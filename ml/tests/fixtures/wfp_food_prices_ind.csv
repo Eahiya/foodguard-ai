@@ -1,0 +1,9 @@
+date,admin1,admin2,market,market_id,latitude,longitude,category,commodity,commodity_id,unit,priceflag,pricetype,currency,price,usdprice
+#date,#adm1+name,#adm2+name,#loc+market+name,#loc+market+code,#geo+lat,#geo+lon,#item+type,#item+name,#item+code,#item+unit,#item+price+flag,#item+price+type,#currency+code,#value,#value+usd
+2020-01-15,Delhi,Delhi,Delhi,1,28.66,77.23,cereals and tubers,Rice,52,KG,actual,Retail,INR,34.0,0.4783
+2020-01-15,Maharashtra,Mumbai,Mumbai,2,19.07,72.88,cereals and tubers,Rice,52,KG,actual,Retail,INR,38.0,0.5345
+2020-01-15,Delhi,Delhi,Delhi,1,28.66,77.23,cereals and tubers,Wheat flour,58,KG,actual,Retail,INR,27.0,0.3798
+2020-01-15,Delhi,Delhi,Delhi,1,28.66,77.23,oil and fats,Oil (mustard),95,L,actual,Retail,INR,120.0,1.6880
+2020-01-15,Delhi,Delhi,Delhi,1,28.66,77.23,vegetables and fruits,Onions,145,KG,actual,Retail,INR,40.0,0.5627
+2020-02-15,Delhi,Delhi,Delhi,1,28.66,77.23,cereals and tubers,Rice,52,KG,actual,Retail,INR,35.0,0.4895
+2020-02-15,Maharashtra,Mumbai,Mumbai,2,19.07,72.88,cereals and tubers,Rice,52,KG,actual,Retail,INR,,

@@ -1,0 +1,32 @@
+"""All ORM models. Importing this package registers every table on ``Base.metadata``."""
+
+from app.db.models.alerts import Alert, AlertRule
+from app.db.models.data import (
+    DriversMonthly,
+    FeaturesMonthly,
+    IngestionRun,
+    PanelMonthly,
+    PriceObservation,
+)
+from app.db.models.ml import Explanation, Forecast, ModelVersion
+from app.db.models.reference import Commodity, Country, IksNote, Market
+from app.db.models.users import AuditLog, User
+
+__all__ = [
+    "Alert",
+    "AlertRule",
+    "AuditLog",
+    "Commodity",
+    "Country",
+    "DriversMonthly",
+    "Explanation",
+    "FeaturesMonthly",
+    "Forecast",
+    "IksNote",
+    "IngestionRun",
+    "Market",
+    "ModelVersion",
+    "PanelMonthly",
+    "PriceObservation",
+    "User",
+]

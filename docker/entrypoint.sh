@@ -1,10 +1,43 @@
 #!/bin/sh
-# Start one FoodGuard role: api | worker | beat. Any other command is run as-is.
+# Start one FoodGuard role: init | api | worker | beat. Any other command is run as-is.
+#
+# The container starts as root only to pick a user: it then drops to the owner of the
+# bind-mounted ml/data folder, so files written there belong to you on the host (Linux).
+# If that folder is owned by root (e.g. the host user is root), it keeps running as root.
 set -e
 
+DATA_DIR=/srv/ml/data
+
+if [ "$(id -u)" = "0" ] && [ -z "$FOODGUARD_PRIVS_DROPPED" ]; then
+  owner_uid=$(stat -c %u "$DATA_DIR" 2>/dev/null || echo 0)
+  owner_gid=$(stat -c %g "$DATA_DIR" 2>/dev/null || echo 0)
+  if [ "$owner_uid" != "0" ]; then
+    export FOODGUARD_PRIVS_DROPPED=1 HOME=/tmp
+    exec setpriv --reuid="$owner_uid" --regid="$owner_gid" --clear-groups "$0" "$@"
+  fi
+fi
+
+is_true() { case "$(echo "$1" | tr '[:upper:]' '[:lower:]')" in 1|true|yes) return 0;; *) return 1;; esac; }
+
 case "$1" in
+  init)
+    # One-shot: migrations, seed, and (Demo Mode or empty database) the demo pipeline.
+    alembic upgrade head
+    python -m app.db.seed
+    panel_rows=$(python -c "
+from foodguard_ml.db import get_engine
+from sqlalchemy import text
+e = get_engine()
+print(e.connect().execute(text('select count(*) from panel_monthly')).scalar() if e else 0)
+")
+    if is_true "${DEMO_MODE:-true}" || [ "$panel_rows" = "0" ]; then
+      echo "init: building the Demo Mode panel (DEMO_MODE=${DEMO_MODE:-true}, panel rows=$panel_rows)"
+      python -m foodguard_ml.pipeline --demo all --load-db
+    else
+      echo "init: real data already loaded ($panel_rows panel rows); skipping demo build"
+    fi
+    ;;
   api)
-    # Phase 1 adds: alembic upgrade head && python -m app.db.seed (+ demo pipeline)
     exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --no-access-log
     ;;
   worker)

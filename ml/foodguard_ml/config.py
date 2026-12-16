@@ -10,6 +10,7 @@ Phase 1 from `docs/coverage.csv`, not guessed.
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -20,6 +21,8 @@ INTERIM_DIR = DATA_DIR / "interim"
 PROCESSED_DIR = DATA_DIR / "processed"
 MANUAL_DIR = DATA_DIR / "manual"
 ARTEFACTS_DIR = ML_ROOT / "artefacts"
+REPO_ROOT = ML_ROOT.parent
+DOCS_DIR = REPO_ROOT / "docs"
 
 COMMODITIES: tuple[str, ...] = ("rice", "wheat", "maize", "vegetable_oil")
 COMMODITY_LABELS: dict[str, str] = {
@@ -99,6 +102,17 @@ DEMO_COUNTRIES: tuple[Country, ...] = (
 )
 
 
+# Real-data candidates: India, South Asia and East Africa first (PROMPT.md §4.9), plus
+# other countries with long WFP histories. The *modelled* set is whatever passes the
+# coverage rule in docs/coverage.csv; override the candidates with FOODGUARD_COUNTRIES.
+# Scaling to 50+ countries = adding ISO3 codes here (all must exist in countries.csv).
+CANDIDATE_COUNTRIES: tuple[str, ...] = (
+    "IND", "BGD", "PAK", "NPL", "LKA", "AFG", "MMR",
+    "KEN", "ETH", "UGA", "TZA", "RWA", "SOM", "SSD",
+    "MWI", "NGA", "NER", "MLI", "YEM", "PHL",
+)  # fmt: skip
+
+
 @dataclass
 class PipelineConfig:
     """Run-time switches for one pipeline run."""
@@ -107,3 +121,66 @@ class PipelineConfig:
     price_currency: str = "local"  # "local" (default) or "usd"
     countries: list[str] = field(default_factory=lambda: [c.iso3 for c in DEMO_COUNTRIES])
     commodities: list[str] = field(default_factory=lambda: list(COMMODITIES))
+
+
+# ---------------------------------------------------------------------------- sources
+# Endpoints are configurable (env vars) because publishers move files. Connectors look up
+# download links through these entry points instead of hard-coding file URLs where the
+# source offers an index (HDX CKAN API).
+HDX_API = os.getenv("HDX_API", "https://data.humdata.org/api/3/action")
+WFP_HDX_ORGANIZATION = "wfp"
+ACLED_HDX_ORGANIZATION = "acled"
+
+# World Bank Pink Sheet monthly history. The file URL changes occasionally; override with
+# PINKSHEET_URL. The probe locates the sheet and header row instead of assuming them.
+PINKSHEET_URL = os.getenv(
+    "PINKSHEET_URL",
+    "https://thedocs.worldbank.org/en/doc/5d903e848db1d1b83e0ec8f744e55570-0350012021/"
+    "related/CMO-Historical-Data-Monthly.xlsx",
+)
+# Pink Sheet column (prefix, case-insensitive) -> our driver name.
+PINKSHEET_SERIES: dict[str, str] = {
+    "crude oil, brent": "brent",
+    "urea": "urea",
+    "rice, thai 5%": "intl_rice",
+    "wheat, us hrw": "intl_wheat",
+    "maize": "intl_maize",
+    "palm oil": "intl_palm_oil",
+    "soybean oil": "intl_soybean_oil",
+}
+
+FAOSTAT_BULK = os.getenv("FAOSTAT_BULK", "https://bulks-faostat.fao.org/production")
+FAOSTAT_FILES: dict[str, str] = {
+    "production": "Production_Crops_Livestock_E_All_Data_(Normalized).zip",
+    "trade": "Trade_CropsLivestock_E_All_Data_(Normalized).zip",
+}
+# FAOSTAT item codes per canonical commodity (production uses primary crops; trade uses
+# the same codes where FAOSTAT reports them).
+FAOSTAT_ITEMS: dict[str, tuple[int, ...]] = {
+    "rice": (27,),  # Rice (paddy)
+    "wheat": (15,),  # Wheat
+    "maize": (56,),  # Maize (corn)
+    "vegetable_oil": (257, 237, 268),  # Palm oil, Soya bean oil, Sunflower-seed oil
+}
+FAOSTAT_ELEMENTS: dict[str, int] = {"production": 5510, "imports": 5610, "exports": 5910}
+# FAO Food Price Index (monthly). FAO publishes it as a CSV on the World Food Situation
+# page; the URL changes with each release, so it must be configured (or placed manually).
+FAO_FFPI_URL = os.getenv("FAO_FFPI_URL", "")
+
+WDI_API = os.getenv("WDI_API", "https://api.worldbank.org/v2")
+WDI_FX_INDICATOR = "PA.NUS.FCRF"  # Official exchange rate (LCU per US$, period average)
+
+OPEN_METEO_ARCHIVE = os.getenv(
+    "OPEN_METEO_ARCHIVE", "https://archive-api.open-meteo.com/v1/archive"
+)
+ERA5_DATASET = "reanalysis-era5-single-levels-monthly-means"
+CLIMATOLOGY_YEARS = (1991, 2020)
+
+ACLED_TOKEN_URL = os.getenv("ACLED_TOKEN_URL", "https://acleddata.com/oauth/token")
+ACLED_API_URL = os.getenv("ACLED_API_URL", "https://acleddata.com/api/acled/read")
+
+HTTP_TIMEOUT_S = float(os.getenv("FOODGUARD_HTTP_TIMEOUT", "60"))
+HTTP_USER_AGENT = "FoodGuardAI-research-prototype/0.1"
+
+# First month of the modelled history.
+HISTORY_START = "2010-01"

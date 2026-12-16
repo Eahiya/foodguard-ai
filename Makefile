@@ -9,8 +9,8 @@ BIN   := $(VENV)/bin
 COMPOSE := docker compose
 
 .DEFAULT_GOAL := help
-.PHONY: help install hooks dev up down logs build migrate seed demo pipeline \
-        test test-backend test-ml test-frontend lint typecheck format e2e clean
+.PHONY: help install hooks dev up down logs build migrate seed init demo pipeline \
+        test test-backend test-ml test-frontend lint typecheck format e2e clean probe
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -46,18 +46,26 @@ logs: ## Follow logs from all services
 build: ## Build Docker images
 	$(COMPOSE) build
 
-# ------------------------------------------------------------------ data & ML (filled in from Phase 1)
-migrate: ## Apply database migrations (Phase 1)
+# ------------------------------------------------------------------ data & ML
+migrate: ## Apply database migrations
 	cd backend && ../$(BIN)/alembic upgrade head
 
-seed: ## Seed reference data and demo users (Phase 1)
+seed: ## Seed countries, commodities, IKS notes and the three users from .env
 	cd backend && ../$(PY) -m app.db.seed
 
-demo: ## Build the synthetic Demo Mode panel and publish forecasts (Phase 1–3)
-	DEMO_MODE=true $(PY) -m foodguard_ml.pipeline all
+init: ## Start db + redis, then migrate + seed + Demo Mode data (what the compose `init` service does)
+	$(COMPOSE) up -d --wait db redis
+	$(MAKE) migrate seed demo
 
-pipeline: ## Real-data pipeline: ingest → build → train → evaluate → publish (Phase 1–3)
-	$(PY) -m foodguard_ml.pipeline all
+demo: ## Build the synthetic Demo Mode panel and load it into the database
+	$(PY) -m foodguard_ml.pipeline --demo all --load-db
+
+pipeline: ## Real data: ingest → build → load (train/evaluate/publish arrive in Phase 3)
+	$(PY) -m foodguard_ml.pipeline --real all --load-db
+
+probe: ## Print what each live source returns now (needs network access to the sources)
+	@for s in wfp_hdx pinksheet faostat fx weather acled fpma; do \
+	  echo "== $$s"; $(PY) -m foodguard_ml.ingest.$$s --probe || true; done
 
 # ------------------------------------------------------------------ quality
 test: test-backend test-ml test-frontend ## Run all unit tests

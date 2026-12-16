@@ -17,9 +17,24 @@ jobs:
       fail-fast: false
       matrix:
         package: [backend, ml]
+    # Database tests (migrations, seed, demo load) run against a real Postgres.
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: foodguard
+          POSTGRES_PASSWORD: foodguard
+          POSTGRES_DB: foodguard
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U foodguard" --health-interval 5s
+          --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgresql+asyncpg://foodguard:foodguard@localhost:5432/foodguard
+      REQUIRE_DB_TESTS: ${{ matrix.package == 'backend' && '1' || '0' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
           cache: pip
@@ -45,8 +60,8 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: "22"
           cache: npm
@@ -66,7 +81,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: [python, frontend]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Build images
         run: docker compose build
         env:
@@ -79,6 +94,10 @@ jobs:
         run: |
           curl -fsS http://localhost:8000/api/v1/health | tee /dev/stderr | grep -q '"database":"ok"'
           curl -fsS http://localhost:3000/ | grep -q "FoodGuard AI"
+          test "$(docker compose ps -a init --format '{{.ExitCode}}')" = "0"
+          rows=$(docker compose exec -T db psql -U foodguard -d foodguard -tAc \
+            "select count(*) from panel_monthly where is_demo")
+          echo "demo panel rows: $rows"; test "$rows" -gt 1000
       # Playwright e2e against this stack is added in Phase 6.
       - name: Logs on failure
         if: failure()

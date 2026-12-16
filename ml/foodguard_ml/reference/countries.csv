@@ -1,0 +1,70 @@
+iso3,m49,name,region,lat,lon,point
+IND,356,India,South Asia,28.61,77.21,New Delhi
+BGD,50,Bangladesh,South Asia,23.81,90.41,Dhaka
+PAK,586,Pakistan,South Asia,33.68,73.05,Islamabad
+NPL,524,Nepal,South Asia,27.72,85.32,Kathmandu
+LKA,144,Sri Lanka,South Asia,6.93,79.86,Colombo
+AFG,4,Afghanistan,South Asia,34.53,69.17,Kabul
+BTN,64,Bhutan,South Asia,27.47,89.64,Thimphu
+MMR,104,Myanmar,South-East Asia,19.76,96.08,Naypyidaw
+KEN,404,Kenya,East Africa,-1.29,36.82,Nairobi
+ETH,231,Ethiopia,East Africa,9.03,38.74,Addis Ababa
+UGA,800,Uganda,East Africa,0.35,32.58,Kampala
+TZA,834,United Republic of Tanzania,East Africa,-6.16,35.75,Dodoma
+RWA,646,Rwanda,East Africa,-1.95,30.06,Kigali
+BDI,108,Burundi,East Africa,-3.43,29.93,Gitega
+SOM,706,Somalia,East Africa,2.05,45.32,Mogadishu
+SSD,728,South Sudan,East Africa,4.85,31.58,Juba
+SDN,729,Sudan,East Africa,15.50,32.56,Khartoum
+DJI,262,Djibouti,East Africa,11.59,43.15,Djibouti
+MWI,454,Malawi,Southern Africa,-13.96,33.79,Lilongwe
+MOZ,508,Mozambique,Southern Africa,-25.97,32.57,Maputo
+ZMB,894,Zambia,Southern Africa,-15.39,28.32,Lusaka
+ZWE,716,Zimbabwe,Southern Africa,-17.83,31.05,Harare
+MDG,450,Madagascar,Southern Africa,-18.88,47.51,Antananarivo
+LSO,426,Lesotho,Southern Africa,-29.31,27.48,Maseru
+NGA,566,Nigeria,West Africa,9.06,7.49,Abuja
+GHA,288,Ghana,West Africa,5.60,-0.19,Accra
+MLI,466,Mali,West Africa,12.64,-8.00,Bamako
+NER,562,Niger,West Africa,13.51,2.11,Niamey
+BFA,854,Burkina Faso,West Africa,12.37,-1.52,Ouagadougou
+TCD,148,Chad,West Africa,12.13,15.06,N'Djamena
+SEN,686,Senegal,West Africa,14.72,-17.47,Dakar
+CMR,120,Cameroon,West Africa,3.85,11.50,Yaounde
+BEN,204,Benin,West Africa,6.50,2.60,Porto-Novo
+TGO,768,Togo,West Africa,6.13,1.22,Lome
+GIN,324,Guinea,West Africa,9.64,-13.58,Conakry
+SLE,694,Sierra Leone,West Africa,8.48,-13.23,Freetown
+LBR,430,Liberia,West Africa,6.30,-10.80,Monrovia
+MRT,478,Mauritania,West Africa,18.08,-15.98,Nouakchott
+CIV,384,Cote d'Ivoire,West Africa,6.83,-5.29,Yamoussoukro
+GMB,270,Gambia,West Africa,13.45,-16.58,Banjul
+GNB,624,Guinea-Bissau,West Africa,11.86,-15.60,Bissau
+COD,180,Democratic Republic of the Congo,Central Africa,-4.44,15.27,Kinshasa
+CAF,140,Central African Republic,Central Africa,4.39,18.56,Bangui
+COG,178,Congo,Central Africa,-4.27,15.28,Brazzaville
+YEM,887,Yemen,Middle East and North Africa,15.37,44.19,Sana'a
+SYR,760,Syrian Arab Republic,Middle East and North Africa,33.51,36.29,Damascus
+IRQ,368,Iraq,Middle East and North Africa,33.31,44.36,Baghdad
+JOR,400,Jordan,Middle East and North Africa,31.95,35.93,Amman
+LBN,422,Lebanon,Middle East and North Africa,33.89,35.50,Beirut
+EGY,818,Egypt,Middle East and North Africa,30.04,31.24,Cairo
+PSE,275,State of Palestine,Middle East and North Africa,31.90,35.20,Ramallah
+LBY,434,Libya,Middle East and North Africa,32.89,13.19,Tripoli
+PHL,608,Philippines,South-East Asia,14.60,120.98,Manila
+IDN,360,Indonesia,South-East Asia,-6.21,106.85,Jakarta
+KHM,116,Cambodia,South-East Asia,11.56,104.92,Phnom Penh
+LAO,418,Lao People's Democratic Republic,South-East Asia,17.97,102.63,Vientiane
+TJK,762,Tajikistan,Central Asia,38.56,68.79,Dushanbe
+KGZ,417,Kyrgyzstan,Central Asia,42.87,74.59,Bishkek
+UKR,804,Ukraine,Europe,50.45,30.52,Kyiv
+ARM,51,Armenia,Central Asia,40.18,44.51,Yerevan
+HTI,332,Haiti,Latin America and Caribbean,18.59,-72.31,Port-au-Prince
+GTM,320,Guatemala,Latin America and Caribbean,14.63,-90.51,Guatemala City
+HND,340,Honduras,Latin America and Caribbean,14.07,-87.19,Tegucigalpa
+COL,170,Colombia,Latin America and Caribbean,4.71,-74.07,Bogota
+PER,604,Peru,Latin America and Caribbean,-12.05,-77.04,Lima
+BOL,68,Bolivia,Latin America and Caribbean,-16.50,-68.15,La Paz
+VEN,862,Venezuela,Latin America and Caribbean,10.48,-66.90,Caracas
+NIC,558,Nicaragua,Latin America and Caribbean,12.11,-86.24,Managua
+SLV,222,El Salvador,Latin America and Caribbean,13.69,-89.22,San Salvador

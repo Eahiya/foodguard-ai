@@ -9,7 +9,7 @@ forecast with SHAP, and presents it in a dashboard for policy and humanitarian r
 > A research prototype by Team 12, B.E. CSE (AI & ML), Sri Krishna College of
 > Technology, Coimbatore. It **complements** FAO and WFP monitoring; it does not replace it.
 
-**Status:** Phase 0 (scaffold) of 6. See [`docs/PLAN.md`](docs/PLAN.md) for progress
+**Status:** Phase 1 (data layer) of 6 done. See [`docs/PLAN.md`](docs/PLAN.md) for progress
 and [`PROMPT.md`](PROMPT.md) for the full specification.
 
 ## Quick start (Docker)
@@ -32,8 +32,11 @@ Then open:
 | http://localhost:8000/api/v1/health | API health (also reports database and Redis) |
 | http://localhost:8000/api/v1/docs | Interactive API docs |
 
+On first start, a one-shot `init` service applies the database migrations, seeds
+countries, commodities and the three users from `.env`, and loads Demo Mode data.
 `DEMO_MODE=true` (the default) uses synthetic data, so no internet access or API keys
-are needed. Real-data setup (ERA5 token, myACLED account) is documented from Phase 1.
+are needed. For real data (sources, licences, ERA5 token, myACLED account), see
+[`docs/DATA_SOURCES.md`](docs/DATA_SOURCES.md).
 
 ## Local development without Docker for the app
 
@@ -44,9 +47,14 @@ make install
 ```
 
 ```bash
+make init
+```
+
+```bash
 make dev
 ```
 
+`make init` applies migrations, seeds the database and loads Demo Mode data (once).
 `make dev` starts Postgres and Redis in Docker, the API with auto-reload on
 :8000 and the Next.js dev server on :3000. Run `make help` for every target.
 

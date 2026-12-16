@@ -21,10 +21,10 @@ COPY backend/ backend/
 COPY ml/ ml/
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh \
- && mkdir -p ml/data ml/artefacts \
+ && mkdir -p ml/data ml/artefacts /srv/docs \
  && chown -R app:app /srv
 
-USER app
+# No USER line: entrypoint.sh drops root to the owner of the mounted ml/data folder.
 WORKDIR /srv/backend
 ARG GIT_SHA=unknown
 ENV GIT_SHA=$GIT_SHA

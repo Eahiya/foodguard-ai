@@ -40,6 +40,20 @@ services:
       timeout: 3s
       retries: 20
 
+  # One-shot: migrations, seed, then the Demo Mode pipeline (or nothing, if real data exists).
+  init:
+    image: foodguard-backend:local
+    <<: *python-env
+    command: ["init"]
+    volumes: &ml-volumes
+      - ./ml/data:/srv/ml/data
+      - ./ml/artefacts:/srv/ml/artefacts
+      - ./docs:/srv/docs
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    restart: "no"
+
   api:
     build:
       context: .
@@ -51,12 +65,9 @@ services:
     command: ["api"]
     ports:
       - "8000:8000"
-    volumes:
-      - ./ml/data:/srv/ml/data
-      - ./ml/artefacts:/srv/ml/artefacts
+    volumes: *ml-volumes
     depends_on:
-      db: { condition: service_healthy }
-      redis: { condition: service_healthy }
+      init: { condition: service_completed_successfully }
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
       interval: 10s
@@ -67,9 +78,7 @@ services:
     image: foodguard-backend:local
     <<: *python-env
     command: ["worker"]
-    volumes:
-      - ./ml/data:/srv/ml/data
-      - ./ml/artefacts:/srv/ml/artefacts
+    volumes: *ml-volumes
     depends_on:
       api: { condition: service_healthy }
     healthcheck:

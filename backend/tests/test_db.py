@@ -1,0 +1,146 @@
+"""Migrations, seed and the ML → Postgres load, against a real (throwaway) database."""
+
+from __future__ import annotations
+
+import asyncio
+
+import pytest
+from alembic import command
+from sqlalchemy import Engine, inspect, text
+
+from app.core.security import hash_password, needs_rehash, verify_password
+from app.db import seed
+from app.db.base import Base
+from tests.conftest import alembic_config
+
+EXPECTED_TABLES = {
+    "users", "countries", "commodities", "markets", "price_observations", "panel_monthly",
+    "drivers_monthly", "features_monthly", "model_versions", "forecasts", "explanations",
+    "alert_rules", "alerts", "ingestion_runs", "audit_log", "iks_notes",
+}  # fmt: skip
+
+
+def test_password_hashing() -> None:
+    h = hash_password("s3cret!")
+    assert h.startswith("$argon2id$")
+    assert verify_password("s3cret!", h)
+    assert not verify_password("wrong", h)
+    assert not verify_password("s3cret!", "not-a-hash")
+    assert not needs_rehash(h)
+
+
+def test_models_define_every_spec_table() -> None:
+    import app.db.models  # noqa: F401
+
+    assert set(Base.metadata.tables) >= EXPECTED_TABLES
+
+
+def test_migration_creates_all_tables_and_round_trips(
+    database_url: str, sync_engine: Engine
+) -> None:
+    assert set(inspect(sync_engine).get_table_names()) >= EXPECTED_TABLES
+    cfg = alembic_config(database_url)
+    command.downgrade(cfg, "base")
+    assert set(inspect(sync_engine).get_table_names()) <= {"alembic_version"}
+    command.upgrade(cfg, "head")
+    assert set(inspect(sync_engine).get_table_names()) >= EXPECTED_TABLES
+
+
+def test_migration_matches_models(database_url: str) -> None:
+    """Autogenerate finds nothing to add: models and migrations are in sync."""
+    from alembic.autogenerate import compare_metadata
+    from alembic.migration import MigrationContext
+    from sqlalchemy import create_engine
+
+    import app.db.models  # noqa: F401
+
+    engine = create_engine(database_url.replace("+asyncpg", "+psycopg"))
+    with engine.connect() as conn:
+        diff = compare_metadata(MigrationContext.configure(conn), Base.metadata)
+    engine.dispose()
+    assert diff == []
+
+
+def _seed(monkeypatch: pytest.MonkeyPatch, **env: str) -> None:
+    for key, value in env.items():
+        monkeypatch.setenv(key, value)
+    from app.core.config import get_settings
+
+    get_settings.cache_clear()
+    asyncio.run(seed.run())
+
+
+def test_seed_is_idempotent_and_hashes_passwords(
+    db_env: str, sync_engine: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pw = {"ADMIN_PASSWORD": "admin-pw", "ANALYST_PASSWORD": "an-pw", "VIEWER_PASSWORD": ""}
+    _seed(monkeypatch, **pw)
+    _seed(monkeypatch, **pw)
+    with sync_engine.connect() as conn:
+        assert conn.scalar(text("select count(*) from countries")) == 69
+        assert conn.scalar(text("select count(*) from commodities")) == 4
+        users: dict[str, str] = dict(
+            conn.execute(text("select email, password_hash from users")).all()
+        )
+        roles: dict[str, str] = dict(conn.execute(text("select email, role from users")).all())
+        iks = conn.execute(
+            text("select season, sow_start, harvest_end, credit from iks_notes")
+        ).all()
+    assert set(users) == {"admin@foodguard.local", "analyst@foodguard.local"}  # viewer skipped
+    assert roles["admin@foodguard.local"] == "admin"
+    assert verify_password("admin-pw", users["admin@foodguard.local"])
+    assert {r.season for r in iks} == {"Kharif", "Rabi"}
+    assert all(r.credit.startswith("General agricultural calendar") for r in iks)
+
+
+def test_seed_refuses_placeholder_passwords_in_production(
+    db_env: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with pytest.raises(RuntimeError, match="placeholder"):
+        _seed(
+            monkeypatch,
+            ENVIRONMENT="production",
+            ADMIN_EMAIL="ops@example.org",
+            ADMIN_PASSWORD="change-me-admin",
+        )
+
+
+def test_role_check_constraint(sync_engine: Engine) -> None:
+    with pytest.raises(Exception, match="role_valid"), sync_engine.begin() as conn:
+        conn.execute(
+            text("insert into users (email, password_hash, full_name, role, is_active) "
+                 "values ('x@y.z', 'h', '', 'superuser', true)")  # fmt: skip
+        )
+
+
+def test_demo_build_loads_into_postgres(
+    db_env: str, sync_engine: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The ML package writes through reflected tables: panel, drivers and the run log."""
+    from foodguard_ml.db import get_engine
+    from foodguard_ml.harmonise.build import build_demo
+    from foodguard_ml.ingest.base import ingestion_run
+    from foodguard_ml.loader import load_build
+
+    _seed(monkeypatch, ADMIN_PASSWORD="x")
+    engine = get_engine()
+    assert engine is not None
+    with ingestion_run("demo") as run:
+        result = build_demo(end_month="2016-12")
+        counts = load_build(engine, result)
+        run.rows = counts["panel_monthly"]
+    load_build(engine, result)  # loading twice replaces, never duplicates
+
+    with sync_engine.connect() as conn:
+        n_panel = conn.scalar(text("select count(*) from panel_monthly"))
+        demo_flags = conn.scalar(text("select bool_and(is_demo) from panel_monthly"))
+        qualifying = conn.scalar(
+            text("select count(distinct (iso3, commodity)) from panel_monthly where qualifies")
+        )
+        run_row = conn.execute(text("select source, status, rows from ingestion_runs")).one()
+        driver_keys = conn.scalar(text("select driver_values from drivers_monthly limit 1"))
+    assert n_panel == counts["panel_monthly"] == len(result.panel)
+    assert demo_flags is True
+    assert qualifying == 24  # 84 months >= 60 for every demo series
+    assert tuple(run_row) == ("demo", "success", n_panel)
+    assert {"brent", "fx_implied", "precip_mm", "conflict_events"} <= set(driver_keys)

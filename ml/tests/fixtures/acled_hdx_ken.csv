@@ -1,0 +1,5 @@
+Country,Admin1,ISO3,Event Type,Year,Month,Events,Fatalities
+#country+name,#adm1+name,#country+code,#event+type,#date+year,#date+month,#event+num,#affected+killed
+Kenya,Nairobi,KEN,Protests,2023,January,12,0
+Kenya,Nairobi,KEN,Riots,2023,January,3,1
+Kenya,Mombasa,KEN,Protests,2023,February,5,0
