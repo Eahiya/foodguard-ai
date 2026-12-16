@@ -113,8 +113,8 @@ format: ## Auto-format all code
 	cd ml && ../$(BIN)/ruff check --fix . && ../$(BIN)/black .
 	cd frontend && npm run format
 
-e2e: ## Playwright end-to-end tests against the running stack (Phase 6)
-	cd frontend && npx playwright test
+e2e: ## Playwright journey + accessibility scan against the running stack (make up or make dev first)
+	cd frontend && npx playwright install chromium && E2E_ADMIN_PASSWORD=$${ADMIN_PASSWORD:-change-me-admin} npm run e2e
 
 clean: ## Remove caches and build output (not data or the DB volume)
 	find . -name __pycache__ -type d -prune -exec rm -rf {} + ; \

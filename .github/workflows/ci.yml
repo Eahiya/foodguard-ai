@@ -80,7 +80,7 @@ jobs:
         run: npm run build
 
   docker:
-    name: Docker stack smoke test (Demo Mode)
+    name: Docker stack smoke test and e2e (Demo Mode)
     runs-on: ubuntu-latest
     needs: [python, frontend]
     steps:
@@ -125,7 +125,29 @@ jobs:
           curl -fsS -b "$jar" -o brief.pdf \
             "http://localhost:8000/api/v1/reports/BGD.pdf?commodity=rice"
           head -c 4 brief.pdf | grep -q '%PDF'
-      # Playwright e2e against this stack is added in Phase 6.
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install Playwright
+        working-directory: frontend
+        run: npm ci && npx playwright install --with-deps chromium
+      - name: Playwright e2e (journey + WCAG 2.1 AA scan)
+        working-directory: frontend
+        run: npm run e2e
+        env:
+          E2E_BASE_URL: http://localhost:3000
+          E2E_ADMIN_PASSWORD: change-me-admin
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            frontend/playwright-report
+            frontend/test-results
+          retention-days: 7
       - name: Logs on failure
         if: failure()
         run: docker compose logs --no-color
