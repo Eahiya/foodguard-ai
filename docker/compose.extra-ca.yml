@@ -1,0 +1,18 @@
+# Only needed behind a proxy that re-signs TLS (some campus/corporate networks), where
+# pip/npm inside `docker build` fail with "self-signed certificate in certificate chain".
+#
+#   EXTRA_CA_FILE=/path/to/full-ca-bundle.pem \
+#     docker compose -f docker-compose.yml -f docker/compose.extra-ca.yml up --build
+#
+# The file must be a *full* CA bundle (pip replaces its default bundle with it).
+services:
+  api:
+    build:
+      secrets: [extra_ca]
+  frontend:
+    build:
+      secrets: [extra_ca]
+
+secrets:
+  extra_ca:
+    file: ${EXTRA_CA_FILE:?Set EXTRA_CA_FILE to your CA bundle path}

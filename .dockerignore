@@ -1,0 +1,14 @@
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+**/node_modules
+**/.next
+.git
+ml/data/raw
+ml/data/interim
+ml/data/processed
+ml/artefacts
+ml/mlruns
+.env

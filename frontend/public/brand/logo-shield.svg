@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 72" role="img" aria-label="FoodGuard AI shield">
+  <!-- Placeholder shield: replace with logo-shield.png when the team adds it. -->
+  <path d="M32 2 L60 12 V34 C60 52 48 64 32 70 C16 64 4 52 4 34 V12 Z" fill="#0A3B74"/>
+  <path d="M32 8 L54 16 V34 C54 48 45 58 32 63 C19 58 10 48 10 34 V16 Z" fill="#072A55"/>
+  <!-- Grain stalk -->
+  <path d="M32 54 V24" stroke="#F2A93B" stroke-width="2.5" stroke-linecap="round"/>
+  <ellipse cx="26.5" cy="30" rx="4" ry="7" transform="rotate(-30 26.5 30)" fill="#1F8A3C"/>
+  <ellipse cx="37.5" cy="30" rx="4" ry="7" transform="rotate(30 37.5 30)" fill="#1F8A3C"/>
+  <ellipse cx="26.5" cy="41" rx="4" ry="7" transform="rotate(-30 26.5 41)" fill="#1F8A3C"/>
+  <ellipse cx="37.5" cy="41" rx="4" ry="7" transform="rotate(30 37.5 41)" fill="#1F8A3C"/>
+  <ellipse cx="32" cy="20" rx="3.5" ry="6" fill="#1F8A3C"/>
+</svg>

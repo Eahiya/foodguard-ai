@@ -1,0 +1,9 @@
+# Repository-level tool settings only (no package here). Keeps black/ruff identical
+# whether they run from the repo root (pre-commit) or inside backend/ or ml/ (make lint).
+[tool.black]
+line-length = 100
+target-version = ["py311"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"

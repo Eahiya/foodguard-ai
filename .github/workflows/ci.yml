@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: Python (${{ matrix.package }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [backend, ml]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            backend/pyproject.toml
+            ml/pyproject.toml
+      - name: Install
+        run: pip install -e "backend[dev]" -e "ml[dev]"
+      - name: Lint (ruff + black)
+        working-directory: ${{ matrix.package }}
+        run: ruff check . && black --check .
+      - name: Type-check (mypy)
+        working-directory: ${{ matrix.package }}
+        run: mypy .
+      - name: Unit tests
+        working-directory: ${{ matrix.package }}
+        run: pytest -q
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Lint (ESLint + Prettier)
+        run: npm run lint && npm run format:check
+      - name: Type-check
+        run: npm run typecheck
+      - name: Unit tests (Vitest)
+        run: npm test
+      - name: Build
+        run: npm run build
+
+  docker:
+    name: Docker stack smoke test (Demo Mode)
+    runs-on: ubuntu-latest
+    needs: [python, frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build images
+        run: docker compose build
+        env:
+          GIT_SHA: ${{ github.sha }}
+      - name: Start stack
+        run: docker compose up -d --wait --wait-timeout 180
+        env:
+          DEMO_MODE: "true"
+      - name: Smoke test
+        run: |
+          curl -fsS http://localhost:8000/api/v1/health | tee /dev/stderr | grep -q '"database":"ok"'
+          curl -fsS http://localhost:3000/ | grep -q "FoodGuard AI"
+      # Playwright e2e against this stack is added in Phase 6.
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --no-color
+      - name: Stop stack
+        if: always()
+        run: docker compose down -v

@@ -1,0 +1,111 @@
+# FoodGuard AI — full stack. Start everything with:  docker compose up
+# Settings come from .env (optional; copy .env.example). Hostnames inside the compose
+# network (db, redis) override the localhost URLs used by `make dev`.
+
+x-python-env: &python-env
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-foodguard}:${POSTGRES_PASSWORD:-foodguard}@db:5432/${POSTGRES_DB:-foodguard}
+    REDIS_URL: redis://redis:6379/0
+    FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:3000}
+    DEMO_MODE: ${DEMO_MODE:-true}
+    MLFLOW_TRACKING_URI: ${MLFLOW_TRACKING_URI:-file:/srv/ml/mlruns}
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-foodguard}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-foodguard}
+      POSTGRES_DB: ${POSTGRES_DB:-foodguard}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-foodguard} -d ${POSTGRES_DB:-foodguard}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      args:
+        GIT_SHA: ${GIT_SHA:-unknown}
+    image: foodguard-backend:local
+    <<: *python-env
+    command: ["api"]
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./ml/data:/srv/ml/data
+      - ./ml/artefacts:/srv/ml/artefacts
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  worker:
+    image: foodguard-backend:local
+    <<: *python-env
+    command: ["worker"]
+    volumes:
+      - ./ml/data:/srv/ml/data
+      - ./ml/artefacts:/srv/ml/artefacts
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A app.workers.celery_app:celery_app inspect ping -t 5 | grep -q pong"]
+      interval: 30s
+      timeout: 15s
+      retries: 5
+
+  beat:
+    image: foodguard-backend:local
+    <<: *python-env
+    command: ["beat"]
+    depends_on:
+      api: { condition: service_healthy }
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+    image: foodguard-frontend:local
+    ports:
+      - "3000:3000"
+    depends_on:
+      api: { condition: service_healthy }
+
+  # Experiment tracking UI. Enabled by default from Phase 3; until then start it with
+  #   docker compose --profile ml up mlflow
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.19.0
+    profiles: ["ml"]
+    command: ["mlflow", "ui", "--host", "0.0.0.0", "--port", "5000", "--backend-store-uri", "file:/mlruns"]
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./ml/mlruns:/mlruns
+
+volumes:
+  pgdata:
