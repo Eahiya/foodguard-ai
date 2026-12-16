@@ -12,13 +12,15 @@ RUN apt-get update \
  && groupadd -r app && useradd -r -g app -d /srv app
 WORKDIR /srv
 
-# Install dependencies first (cached layer), then the source.
+# Install dependencies first (cached layer), then the source. The base image's pip 24
+# resolver backtracks for an hour on this dependency set; a current pip takes seconds.
 COPY backend/pyproject.toml backend/pyproject.toml
 COPY ml/pyproject.toml ml/pyproject.toml
 # Optional CA bundle for networks with TLS inspection (see docker/compose.extra-ca.yml).
 RUN --mount=type=secret,id=extra_ca,required=false \
     if [ -s /run/secrets/extra_ca ]; then export PIP_CERT=/run/secrets/extra_ca; fi \
  && mkdir -p backend/app ml/foodguard_ml \
+ && pip install --upgrade "pip>=25" \
  && pip install -e ./backend -e "./ml[era5]"
 
 COPY backend/ backend/

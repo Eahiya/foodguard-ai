@@ -25,12 +25,17 @@ dependencies = [
 
 [project.optional-dependencies]
 # ERA5 needs a CDS account and Natural Earth polygons; install with:  pip install -e "ml[era5]"
+# Lower bounds kept close to current releases: with loose ones pip's resolver backtracks
+# through old pooch/regionmask releases until it gives up (ResolutionTooDeep).
 era5 = [
-  "cdsapi>=0.7.5",
-  "xarray>=2024.10",
-  "netCDF4>=1.7",
-  "regionmask>=0.12",
-  "geopandas>=1.0",
+  "cdsapi>=0.7.7",
+  "xarray>=2025.1",
+  "netCDF4>=1.7.2",
+  "regionmask>=0.13",
+  "pooch>=1.8",
+  "rasterio>=1.4",
+  "geopandas>=1.1",
+  "shapely>=2.1",
 ]
 # EDA notebooks (also preinstalled on Colab): pip install -e "ml[notebooks]"
 notebooks = [
