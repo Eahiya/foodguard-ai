@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
@@ -274,3 +276,48 @@ async def drivers(session: AsyncSession, iso3: str, months: int) -> DriversOut:
         ],
         spike_drivers=spike,
     )
+
+
+@dataclass(frozen=True)
+class Coverage:
+    """How much real history stands behind a series' forecast (shown with every forecast)."""
+
+    level: str  # "good" | "fair" | "thin"
+    observed: int
+    span: int
+    missing_share: float
+    first_month: date | None
+
+    def sentence(self) -> str:
+        if not self.span or self.first_month is None:
+            return "Coverage: no price history."
+        return (
+            f"Coverage: {self.level}. {self.observed} of {self.span} months observed since "
+            f"{self.first_month:%b %Y} ({self.missing_share:.0%} missing or filled in)."
+        )
+
+
+# Display convention, not a statistical test: "fair" is the modelling rule itself
+# (config.COVERAGE: at least 60 months, at most 20 % missing); "good" asks for twice
+# the history and almost no gaps. The model card explains why this is always shown.
+GOOD_MIN_MONTHS = 120
+GOOD_MAX_MISSING = 0.05
+FAIR_MIN_MONTHS = 60
+FAIR_MAX_MISSING = 0.20
+
+
+def coverage_summary(points: Sequence[SeriesPoint]) -> Coverage:
+    """Observed months, span and missing share of a monthly series."""
+    if not points:
+        return Coverage("thin", 0, 0, 1.0, None)
+    first, last = points[0].month, points[-1].month
+    span = (last.year - first.year) * 12 + last.month - first.month + 1
+    observed = sum(1 for p in points if not p.imputed)
+    missing = 1 - observed / span
+    if observed >= GOOD_MIN_MONTHS and missing <= GOOD_MAX_MISSING:
+        level = "good"
+    elif observed >= FAIR_MIN_MONTHS and missing <= FAIR_MAX_MISSING:
+        level = "fair"
+    else:
+        level = "thin"
+    return Coverage(level, observed, span, missing, first)

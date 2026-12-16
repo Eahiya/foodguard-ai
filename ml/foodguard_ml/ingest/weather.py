@@ -148,7 +148,8 @@ def fetch_era5(countries: Sequence[str], start_year: int = 1991) -> pd.DataFrame
     time_dim = "valid_time" if "valid_time" in ds.dims else "time"
     regions = regionmask.defined_regions.natural_earth_v5_0_0.countries_50
     mask = regions.mask(ds["longitude"], ds["latitude"])
-    weights = np.cos(np.deg2rad(ds["latitude"]))
+    lat = ds["latitude"]
+    weights = lat.copy(data=np.cos(np.deg2rad(lat.to_numpy())))  # cell area ~ cos(latitude)
     abbrevs = dict(zip(regions.abbrevs, regions.numbers, strict=False))
     names = dict(zip(regions.names, regions.numbers, strict=False))
     country_names = reference.countries().set_index("iso3")["name"]

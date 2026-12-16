@@ -28,6 +28,7 @@ import {
   useSeries,
 } from "@/lib/api/hooks";
 import type { Grouped, ShapPayload } from "@/lib/api/types";
+import { coverageSummary } from "@/lib/coverage";
 import { formatChange, formatPrice } from "@/lib/format";
 import { COMMODITIES, commodityLabel } from "@/lib/risk";
 
@@ -71,6 +72,7 @@ function CommodityView({
         modelVersion={first?.model_version}
         dataAsOf={first?.data_as_of ?? f.last_month}
         isDemo={s.is_demo}
+        coverage={coverageSummary(s.points)}
       />
       {f.forecasts.length === 0 ? (
         <Card>

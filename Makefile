@@ -18,8 +18,8 @@ help: ## Show this help
 # ------------------------------------------------------------------ setup
 install: ## Create .venv (Python 3.11) with backend + ml, and install frontend deps
 	@command -v uv >/dev/null && uv venv -p 3.11 $(VENV) || python3.11 -m venv $(VENV)
-	@if command -v uv >/dev/null; then uv pip install -p $(PY) -e "backend[dev]" -e "ml[dev]" pre-commit; \
-	 else $(PY) -m pip install -e "backend[dev]" -e "ml[dev]" pre-commit; fi
+	@if command -v uv >/dev/null; then uv pip install -p $(PY) -e "backend[dev]" -e "ml[dev,era5]" pre-commit; \
+	 else $(PY) -m pip install -e "backend[dev]" -e "ml[dev,era5]" pre-commit; fi
 	cd frontend && npm ci
 	@test -f .env || (cp .env.example .env && echo "Created .env from .env.example")
 

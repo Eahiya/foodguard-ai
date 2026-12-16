@@ -19,7 +19,7 @@ COPY ml/pyproject.toml ml/pyproject.toml
 RUN --mount=type=secret,id=extra_ca,required=false \
     if [ -s /run/secrets/extra_ca ]; then export PIP_CERT=/run/secrets/extra_ca; fi \
  && mkdir -p backend/app ml/foodguard_ml \
- && pip install -e ./backend -e ./ml
+ && pip install -e ./backend -e "./ml[era5]"
 
 COPY backend/ backend/
 COPY ml/ ml/

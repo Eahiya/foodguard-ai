@@ -262,6 +262,7 @@ async def test_country_brief_pdf_text(api_database: dict[str, Any]) -> None:
     text_ = "".join(p.extract_text() for p in pypdf.PdfReader(io.BytesIO(pdf)).pages)
     assert "DEMO MODE" in text_ and "Sources and licences" in text_
     assert api_database["version"] in text_
+    assert "Coverage:" in text_ and "months observed since" in text_
 
 
 async def test_forecast_csv_export(analyst: httpx.AsyncClient) -> None:

@@ -70,6 +70,15 @@ class Settings(BaseSettings):
         """`COOKIE_SECURE=` (empty, as in .env.example) means "use the default"."""
         return None if value == "" else value
 
+    @field_validator("database_url", mode="after")
+    @classmethod
+    def _async_driver(cls, value: str) -> str:
+        """Accept the plain URLs hosting platforms give (``postgres://``, ``postgresql://``)."""
+        for prefix in ("postgresql://", "postgres://"):
+            if value.startswith(prefix):
+                return "postgresql+asyncpg://" + value[len(prefix) :]
+        return value
+
     @property
     def secure_cookies(self) -> bool:
         """Cookies carry the Secure flag (always in production unless overridden)."""

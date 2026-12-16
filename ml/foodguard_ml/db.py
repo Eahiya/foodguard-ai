@@ -18,11 +18,18 @@ logger = logging.getLogger(__name__)
 
 
 def sync_database_url(url: str | None = None) -> str | None:
-    """Turn the app's async URL (``postgresql+asyncpg://``) into a psycopg (sync) URL."""
+    """Turn the app's database URL into a psycopg (sync) URL.
+
+    Accepts the app's async form (``postgresql+asyncpg://``) and the plain forms that
+    hosting platforms hand out (``postgresql://`` and ``postgres://``).
+    """
     url = url or os.getenv("DATABASE_URL")
     if not url:
         return None
-    return url.replace("postgresql+asyncpg://", "postgresql+psycopg://", 1)
+    for prefix in ("postgresql+asyncpg://", "postgresql://", "postgres://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url[len(prefix) :]
+    return url
 
 
 @lru_cache

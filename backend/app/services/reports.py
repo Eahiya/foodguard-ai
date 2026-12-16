@@ -138,6 +138,7 @@ async def country_brief(
             f"Model version {mv.version if mv else 'none'}.",
             small,
         ),
+        Paragraph(fc.coverage_summary(series.points).sentence(), small),
         Spacer(1, 0.3 * cm),
     ]
     if series.is_demo or (mv is not None and mv.is_demo):

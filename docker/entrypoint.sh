@@ -1,5 +1,5 @@
 #!/bin/sh
-# Start one FoodGuard role: init | api | worker | beat. Any other command is run as-is.
+# Start one FoodGuard role: init | api | worker | beat | all. Any other command is run as-is.
 #
 # The container starts as root only to pick a user: it then drops to the owner of the
 # bind-mounted ml/data folder, so files written there belong to you on the host (Linux).
@@ -7,6 +7,19 @@
 set -e
 
 DATA_DIR=/srv/ml/data
+
+# Hosting platforms give a service one persistent volume: with FOODGUARD_STATE_DIR set to
+# its mount point, ml/data, ml/artefacts and ml/mlruns live there (see README, Deploy).
+if [ -n "$FOODGUARD_STATE_DIR" ] && [ "$(id -u)" = "0" ] && [ -z "$FOODGUARD_PRIVS_DROPPED" ]; then
+  for d in data artefacts mlruns; do
+    mkdir -p "$FOODGUARD_STATE_DIR/$d"
+    if [ ! -L "/srv/ml/$d" ]; then
+      [ -d "/srv/ml/$d" ] && cp -an "/srv/ml/$d/." "$FOODGUARD_STATE_DIR/$d/"
+      rm -rf "/srv/ml/$d"
+      ln -s "$FOODGUARD_STATE_DIR/$d" "/srv/ml/$d"
+    fi
+  done
+fi
 
 if [ "$(id -u)" = "0" ] && [ -z "$FOODGUARD_PRIVS_DROPPED" ]; then
   owner_uid=$(stat -c %u "$DATA_DIR" 2>/dev/null || echo 0)
@@ -51,7 +64,15 @@ print('init: back-test queued for the worker' if queue_first_evaluation() else '
 " || echo "init: could not queue the back-test (run 'make evaluate')"
     ;;
   api)
-    exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --no-access-log
+    exec uvicorn app.main:app --host 0.0.0.0 --port "${PORT:-8000}" --proxy-headers --no-access-log
+    ;;
+  all)
+    # One container for a small deployment on a hosting platform: init, then the worker
+    # with the scheduler embedded (-B) in the background and the API in the foreground.
+    "$0" init
+    celery -A app.workers.celery_app:celery_app worker -B --loglevel=INFO --concurrency=1 \
+      --schedule=/tmp/celerybeat-schedule &
+    exec uvicorn app.main:app --host 0.0.0.0 --port "${PORT:-8000}" --proxy-headers --no-access-log
     ;;
   worker)
     exec celery -A app.workers.celery_app:celery_app worker --loglevel=INFO --concurrency=2

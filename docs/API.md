@@ -1,0 +1,182 @@
+# FoodGuard AI API
+
+The REST API behind the web app. Every endpoint is under **`/api/v1`**. The exact
+request and response schemas are in the OpenAPI document. The running API serves it
+interactively at `/api/v1/docs`, and a copy is committed at
+[`frontend/lib/api/openapi.json`](../frontend/lib/api/openapi.json); a backend test
+fails if that copy drifts from the code. This page explains what the schema cannot:
+authentication, CSRF, roles, errors and limits.
+
+## Conventions
+
+- JSON in and out, except the PDF brief and the CSV export.
+- Country codes are ISO 3166-1 alpha-3 (`BGD`, `NGA`). Commodity codes are lower-case
+  slugs (`rice`, `wheat`, `maize`, `vegetable_oil`); `GET /commodities` lists them.
+- Months are ISO dates on the first of the month (`2025-06-01`).
+- Forecast horizons are `1` and `3` months.
+- Paginated lists take `limit` (1–500, default 50) and `offset`, and return
+  `{"items": [...], "total": n}`.
+- Every response carries an `X-Request-ID` header. Send your own `X-Request-ID` to
+  correlate with the API's logs.
+- Cross-origin browser requests are accepted only from `FRONTEND_ORIGIN`.
+
+## Authentication
+
+Sign-in sets three cookies:
+
+| Cookie | Holds | Flags |
+|---|---|---|
+| `fg_access` | access token (JWT, `ACCESS_TOKEN_MINUTES`, default 15) | httpOnly, path `/` |
+| `fg_refresh` | refresh token (`REFRESH_TOKEN_DAYS`, default 7) | httpOnly, path `/api/v1/auth` only |
+| `fg_csrf` | CSRF token | readable by the page, path `/` |
+
+All three cookies are `SameSite=Lax`, and they are `Secure` in production (or when
+`COOKIE_SECURE=true`). Passwords are hashed with argon2.
+
+- **`POST /auth/login`** `{"email", "password"}` → `{"user": {...}, "csrf_token": "..."}`.
+- **`POST /auth/refresh`** returns a new access token and a new refresh token. Refresh
+  tokens **rotate**: each one works once. If a refresh token that was already used is
+  presented again, it has been replayed, so every session of that user is ended.
+- **`POST /auth/logout`** revokes the refresh token and clears the cookies.
+- **`GET /auth/me`** returns the signed-in user and a CSRF token.
+- **`POST /auth/register`** `{"email", "password", "full_name"}` creates a **viewer**
+  account (password at least 10 characters). It is refused when `ALLOW_REGISTRATION=false`.
+
+Scripts can keep the cookies in a cookie jar, as the example below does. They can also
+send the access token as `Authorization: Bearer <token>`. Requests with a Bearer token
+are not subject to the CSRF check, because browsers never add that header on their own.
+
+## CSRF
+
+Every `POST`, `PATCH` and `DELETE` request authenticated by cookie must send the CSRF
+token in an **`X-CSRF-Token`** header. The API checks it against the `fg_csrf` cookie
+(double-submit). Login and register are exempt, because no session exists yet. Without a
+matching token, the API answers `403` with the code `csrf_failed`. The token is in the
+`csrf_token` field of the login, refresh and me responses, and in the `fg_csrf` cookie.
+
+## Roles
+
+Roles are ranked: **viewer < analyst < admin**. Each role can do everything the roles
+below it can.
+
+| Role | Can |
+|---|---|
+| viewer | read every page's data, download PDF briefs |
+| analyst | what-if scenarios, alert rules and the alert inbox, CSV export |
+| admin | users and roles, model promotion, pipeline jobs, audit log |
+
+Admin actions (role changes, deactivations, promotions, jobs) are written to the audit
+log with the admin, time, target and client address.
+
+## Errors
+
+Every error has the same shape:
+
+```json
+{"error": {"code": "not_found", "message": "No forecasts for XYZ / rice", "details": null}}
+```
+
+| Status | `code` | When |
+|---|---|---|
+| 400 | (varies) | a request the API understood but cannot serve |
+| 401 | `unauthorized` | not signed in, or the access token expired (call `/auth/refresh`) |
+| 403 | `forbidden` | the role is too low |
+| 403 | `csrf_failed` | missing or wrong `X-CSRF-Token` |
+| 404 | `not_found` | unknown country, commodity, forecast, model or resource |
+| 409 | `cannot_change_self` | an admin tried to demote or deactivate their own account |
+| 422 | `validation_error` | the input failed validation; `details` lists each field |
+| 429 | `rate_limited` | too many requests; retry after the `Retry-After` seconds |
+| 503 | `model_unavailable` | what-if: the model files are not available to the API |
+
+## Rate limits
+
+| Endpoints | Default | Setting |
+|---|---|---|
+| `/auth/login`, `/auth/register`, `/auth/refresh` | 10 per minute per client | `RATE_LIMIT_AUTH` |
+| `/whatif` | 20 per minute per client | `RATE_LIMIT_WHATIF` |
+
+The counters are kept in Redis, so they hold across API processes.
+
+## Endpoints
+
+Role: **public** needs no sign-in; otherwise the lowest role allowed.
+
+### Health
+
+| Method and path | Role | Returns |
+|---|---|---|
+| `GET /health` | public | status of the API, the database and Redis |
+| `GET /version` | public | app name, version, build commit and environment |
+
+### Reference and forecasts
+
+| Method and path | Role | Returns |
+|---|---|---|
+| `GET /summary` | public | headline numbers for the landing page: countries, commodities, latest month, model version, Demo Mode |
+| `GET /countries?with_data=` | viewer | countries; `with_data=true` keeps those with forecasts |
+| `GET /commodities` | viewer | commodities, their units and country coverage |
+| `GET /overview?commodity=&month=&horizon=` | viewer | the dashboard: per country, the spike probability, ALPS band, median forecast, anomaly flag and data date; plus the model version and the months available |
+| `GET /series/{iso3}/{commodity}?start=` | viewer | monthly price history in local currency and US$, with each month's ALPS value and band, imputed months flagged, and its source |
+| `GET /forecasts/{iso3}/{commodity}?version=` | viewer | 1- and 3-month forecasts: median, 80% interval, spike probability, model version, data date |
+| `GET /explanations/{forecast_id}` | viewer | SHAP values grouped by driver, the base value and the plain-language narrative |
+| `GET /drivers/{iso3}?months=` | viewer | recent fuel, exchange-rate, rainfall and conflict indicators |
+| `GET /iks/{iso3}` | viewer | Indigenous Knowledge Systems notes (context only, never a model input) |
+| `GET /models` | viewer | model versions, which one is active, headline metrics |
+| `GET /models/{version}/metrics` | viewer | full back-test metrics: per horizon, against baselines, calibration, over time |
+| `GET /data/status` | viewer | per-source freshness, coverage and the ingestion run log |
+
+### Actions and reports
+
+| Method and path | Role | Does |
+|---|---|---|
+| `POST /whatif` | analyst | runs a scenario: `{"iso3", "commodity", "adjustments": {"fuel_pct", "fx_pct", "rainfall_sigma", "conflict_pct", "intl_price_pct"}}`; returns the baseline and scenario forecasts (each with SHAP and a narrative), the change per horizon, and the features the shock moved |
+| `GET /reports/{iso3}.pdf?commodity=` | viewer | a PDF brief with forecasts, drivers, model version, data date, disclaimer and source attributions |
+| `GET /export/forecasts.csv?iso3=&commodity=&horizon=&min_spike=&version=` | analyst | published forecasts as CSV |
+| `POST /models/{version}/promote` | admin | makes a model version the active one |
+
+What-if limits: `fuel_pct`, `fx_pct` and `intl_price_pct` −80 to 300 (percent),
+`rainfall_sigma` −4 to 4 (standard deviations), `conflict_pct` −100 to 500 (percent).
+
+### Alerts
+
+| Method and path | Role | Does |
+|---|---|---|
+| `GET /alert-rules` | analyst | your rules |
+| `POST /alert-rules` | analyst | creates a rule: `{"name", "iso3", "commodity", "threshold" (0–1), "horizon" (1 or 3), "is_active", "email"}`. An empty `iso3` or `commodity` means any. |
+| `PATCH /alert-rules/{rule_id}` | analyst | changes your rule |
+| `DELETE /alert-rules/{rule_id}` | analyst | deletes your rule |
+| `GET /alerts?unread_only=&limit=&offset=` | analyst | your alert inbox |
+| `POST /alerts/{alert_id}/read` | analyst | marks one alert read |
+| `POST /alerts/read-all` | analyst | marks all your alerts read |
+
+Rules are checked each time forecasts are published. An alert is raised when a
+forecast's spike probability reaches the rule's threshold; with `email: true` it is also
+emailed, if SMTP is configured.
+
+### Administration
+
+| Method and path | Role | Does |
+|---|---|---|
+| `GET /users?q=&limit=&offset=` | admin | lists users |
+| `PATCH /users/{user_id}` | admin | `{"role", "is_active", "full_name"}`. Admins cannot demote or deactivate themselves. |
+| `GET /audit-log?action=&limit=&offset=` | admin | the audit log, newest first |
+| `POST /jobs/ingest` | admin | queues a data refresh on the worker (`202`) |
+| `POST /jobs/retrain` | admin | queues features, training, back-test and publication; optional `{"trials"}` for Optuna (0–200) (`202`) |
+| `GET /jobs` | admin | recent jobs |
+| `GET /jobs/{job_id}` | admin | one job's state and progress |
+
+## Example: sign in and fetch a forecast with curl
+
+```bash
+curl -s -c jar -H 'Content-Type: application/json' -d '{"email":"viewer@foodguard.local","password":"change-me-viewer"}' http://localhost:8000/api/v1/auth/login
+```
+
+```bash
+curl -s -b jar http://localhost:8000/api/v1/forecasts/BGD/rice
+```
+
+A state-changing call also sends the CSRF token from the jar:
+
+```bash
+curl -s -b jar -c jar -X POST -H "X-CSRF-Token: $(awk '$6=="fg_csrf"{print $7}' jar)" http://localhost:8000/api/v1/auth/refresh
+```

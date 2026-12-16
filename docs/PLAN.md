@@ -114,6 +114,13 @@ foodguard-ai/
 | CSP with `script-src 'self' 'unsafe-inline'` (no nonces), HSTS only in production builds, `frame-ancestors 'none'` | Nonces would force every page to render per request; the pages are static shells that fetch data from the API. |
 | The back-test runs in the background after Docker's first start (`foodguard.evaluate`, queued once with a Redis `SET NX`) and its metrics are attached to versions trained on the same data (`registry.refresh_metrics`) | The Models page has real metrics soon after the first start without slowing start-up. |
 | What-if finds the model files by the stored path, else by the same version under the local `ml/artefacts` (`bundle_dir`), else returns 503 `model_unavailable` | A database published inside Docker (`/srv/ml/artefacts`) also works with the API run on the host. |
+| Playwright e2e pinned to the preinstalled browser build (`@playwright/test` 1.63.0, `@axe-core/playwright` forced to the same `playwright-core`); one worker, retries 1 on CI; the map click finds the country by hovering outward until its popup names it | Reproducible browser; the map projection estimate can be ~35 px off, so the test searches instead of clicking a guessed pixel. |
+| WCAG 2.1 AA scan with axe on every page, signed out and signed in, light and dark, in the e2e suite | Accessibility regressions fail CI like any other bug. |
+| Backend `all` role (`entrypoint.sh all`): init, then the Celery worker with the scheduler embedded (`-B`) in the background and the API in the foreground; `FOODGUARD_STATE_DIR` symlinks `ml/data`, `ml/artefacts` and `ml/mlruns` onto one mounted disk; the API listens on `$PORT` | Railway and Render attach a disk to one service only, and the API must read the model files the worker writes. Compose keeps separate `api`, `worker`, `beat` services. |
+| `postgres://` and `postgresql://` database URLs are rewritten to the app's drivers (`+asyncpg` for the API, `+psycopg` for the ML package) | Hosting platforms hand out plain URLs; users can paste them unchanged. |
+| ERA5 packages (`ml[era5]`) installed in the image and by `make install` | Without them the ERA5 connector silently fell back to Open-Meteo in Docker and in the monthly job. |
+| Coverage indicator next to every forecast (country page and PDF): months observed, span, share missing or filled in, rated good / fair / thin (fair = the modelling rule, good = 120 months and ≤ 5 % missing); the same rule in `services/forecasts.py` and `lib/coverage.ts`, both tested | PROMPT.md §9: data-poor countries may get less accurate forecasts, so coverage must always be shown. The rating is a display convention, stated as such in the model card. |
+| Notebooks 02 (feature analysis) and 03 (single-split model comparison) run in CI with the others; 03 is labelled a teaching view, not the evaluation of record | The evaluation of record is the rolling-origin back-test report; a second set of "official" numbers would confuse. |
 
 ## 4. Phase checklist
 
@@ -156,10 +163,12 @@ Legend: ✅ done · 🟡 partly done (see notes) · ⬜ not started
 - ✅ Security headers (CSP, HSTS in production, `X-Frame-Options`, `nosniff`, referrer and permissions policies); login form posts so credentials never reach a URL
 
 ### Phase 6 — Quality, docs and polish
-- ⬜ Playwright e2e in CI, all linters and type checks clean
-- ⬜ README with screenshots, quick start, real-data setup, deployment guide
-- ⬜ `MODEL_CARD.md`, `API.md`
-- ⬜ Final review against PROMPT.md
+- ✅ Playwright e2e in CI: the PROMPT.md §10 journey (sign in → dashboard → click a country on the map → forecast and "Why?" → what-if → alert rule → Data page) and an axe WCAG 2.1 AA scan of every page in light and dark, against `docker compose` in Demo Mode; `make e2e` runs them locally
+- ✅ All linters and type checks clean: ruff, black, mypy (backend), ruff, black (ML), ESLint, Prettier, `tsc --noEmit` (frontend)
+- ✅ README: screenshots, quick start (Demo Mode, about a minute after the images are built), real-data setup (CDS account, ERA5 licence acceptance and token; myACLED account), deployment guide (Vercel; Railway; Render) with a single-service backend role tested from an empty database
+- ✅ `docs/MODEL_CARD.md` (intended use, not-for list, evaluation, limitations, fairness and the coverage indicator now shown with every forecast, ethics) and `docs/API.md` (auth, CSRF, roles, errors, limits, every endpoint)
+- ✅ Notebooks `02_feature_analysis` and `03_model_comparison` added (the repository layout in PROMPT.md §3 lists them)
+- ✅ Final review against PROMPT.md: see "Open items" below
 
 ## 5. Risks and open questions
 
@@ -201,3 +210,47 @@ Legend: ✅ done · 🟡 partly done (see notes) · ⬜ not started
   had a probability ≥ 0.5 in the 3 months before they began. The 0.5 operating threshold
   (`config.SPIKE_THRESHOLD`) is a placeholder until real data shows the precision/recall
   trade-off users want.
+
+## 6. Open items
+
+What PROMPT.md asks for that is not done, or done differently, and why.
+
+**Needs a machine with internet access (not possible from the build environment):**
+- **No real-data run yet.** None of the source hosts were reachable, so every connector
+  is written against the documented formats and tested on fixtures, but none has been
+  run against the live source. As a result, `docs/coverage.csv`, `docs/EVALUATION.md` and
+  the real country list (India, South Asia and East Africa as coverage allows,
+  10–15 countries) do not exist yet. Definition of done item 2 ("`make pipeline` ingests
+  real data, trains, evaluates and publishes") and item 3 (advanced models against
+  baselines on real data) are therefore unverified. First step: `make probe`, then
+  `make pipeline`.
+- **ALPS thresholds not checked against the WFP guidance note** (§5.1): the WFP host was
+  unreachable. They are the values from PROMPT.md, in `config.ALPS`.
+
+**Done differently, on purpose:**
+- **PDF briefs use reportlab, not WeasyPrint** (§2): pure Python, no system libraries in
+  the image. They are built in code in `backend/app/services/reports.py`, so there is no
+  `backend/app/reports/` template folder.
+- **Weather anomalies** (§4.6) are measured against the same calendar month in *earlier
+  years only*, not a fixed 1991–2020 climatology, because a fixed normal leaks later years
+  into earlier origins. Rainfall is a log ratio and temperature a difference in °C, not
+  z-scores. There is no separate hot-month flag or 3-month rainfall sum: the models get
+  lags 1–3 of both anomalies. Grid cells are weighted by cos(latitude), not cropland area.
+- **FAOSTAT structural data use a 2-year lag**, not "previous year" (§4.3, §5.3), because
+  year Y − 1 is not yet published for most of year Y.
+- **One spike probability per series** ("within 3 months"), not one per horizon: the
+  classifier always looks 3 months ahead, as §5.1 defines the label.
+- **The registry lives at `ml/foodguard_ml/models/registry.py`**, not
+  `ml/foodguard_ml/registry.py` (§3), next to the bundle it saves.
+- **UI components are hand-written in the shadcn/ui style** on Radix primitives, because
+  the shadcn registry was unreachable from the build environment.
+
+**Waiting on the team:**
+- **Logo:** `frontend/public/brand/logo-shield.svg` is the placeholder shield. Add
+  `logo-full.png` and `logo-shield.png` (§7.1) and point `components/layout/logo.tsx` at
+  them.
+- **Lean-season table** is approximate general knowledge, flagged as such; refine it per
+  country with local sources.
+- **Spike operating threshold** (0.5) is a placeholder until real data shows the
+  precision and recall trade-off users want.
+
