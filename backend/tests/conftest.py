@@ -22,6 +22,11 @@ from sqlalchemy.engine import make_url
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 
+# The rate limiter picks its storage when ``app.core.ratelimit`` is first imported, so
+# tests must choose in-memory storage before any app module is imported (CI has no Redis).
+os.environ.setdefault("RATE_LIMIT_STORAGE", "memory://")
+os.environ.setdefault("CACHE_BACKEND", "memory")
+
 
 def _server_url() -> str:
     return os.getenv(
