@@ -28,32 +28,40 @@ export function AlertsFeed({ enabled }: { enabled: boolean }) {
       />
       <CardBody>
         {!enabled ? (
-          <EmptyState title="Alerts need the analyst role">Analysts can set alert rules and receive alerts.</EmptyState>
+          <EmptyState title="Alerts need the analyst role">
+            Analysts can set alert rules and receive alerts.
+          </EmptyState>
         ) : (
           <QueryState
             query={q}
             isEmpty={(d) => d.items.length === 0}
             empty={
               <EmptyState title="No alerts yet">
-                Create a rule on the <Link className="underline" href="/alerts">Alerts</Link> page; you will be
-                alerted when a forecast crosses it.
+                Create a rule on the{" "}
+                <Link className="underline" href="/alerts">
+                  Alerts
+                </Link>{" "}
+                page; you will be alerted when a forecast crosses it.
               </EmptyState>
             }
           >
             {(d) => (
-              <ul className="divide-y divide-line">
+              <ul className="divide-line divide-y">
                 {d.items.map((a) => (
                   <li key={a.id} className="flex gap-3 py-3">
                     <span
                       aria-hidden
-                      className={cn("mt-1.5 size-2 shrink-0 rounded-full", a.read_at ? "bg-line" : "bg-crimson")}
+                      className={cn(
+                        "mt-1.5 size-2 shrink-0 rounded-full",
+                        a.read_at ? "bg-line" : "bg-crimson",
+                      )}
                     />
                     <div className="min-w-0">
-                      <p className={cn("text-sm text-ink", !a.read_at && "font-semibold")}>
+                      <p className={cn("text-ink text-sm", !a.read_at && "font-semibold")}>
                         {a.message}
                         {!a.read_at && <span className="sr-only"> (unread)</span>}
                       </p>
-                      <p className="text-xs text-muted">{formatDateTime(a.created_at)}</p>
+                      <p className="text-muted text-xs">{formatDateTime(a.created_at)}</p>
                     </div>
                   </li>
                 ))}

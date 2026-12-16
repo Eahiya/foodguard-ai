@@ -7,7 +7,9 @@ describe("SpikeGauge", () => {
   it("shows the probability and risk level as text", () => {
     render(<SpikeGauge p={0.49} horizon={3} />);
     expect(screen.getByTestId("gauge-value")).toHaveTextContent("49%");
-    expect(screen.getByLabelText("Spike probability within 3 months: 49%, moderate risk")).toBeInTheDocument();
+    expect(
+      screen.getByLabelText("Spike probability within 3 months: 49%, moderate risk"),
+    ).toBeInTheDocument();
   });
 
   it("clamps values outside 0–1", () => {

@@ -12,7 +12,13 @@ export function Kpis({ overview, unread }: { overview: Overview; unread: number 
   const items = overview.items;
   const severe = items.filter((i) => i.alps_band === "alert" || i.alps_band === "crisis");
   const avg = items.length ? items.reduce((s, i) => s + i.spike_prob, 0) / items.length : 0;
-  const cards: { label: string; value: React.ReactNode; note: string; icon: typeof Percent; tone: IconTone }[] = [
+  const cards: {
+    label: string;
+    value: React.ReactNode;
+    note: string;
+    icon: typeof Percent;
+    tone: IconTone;
+  }[] = [
     {
       label: "Countries in Alert or Crisis",
       value: <CountUp value={severe.length} />,
@@ -43,9 +49,9 @@ export function Kpis({ overview, unread }: { overview: Overview; unread: number 
             <Card className="flex h-full items-start gap-4 p-5">
               <IconCircle icon={c.icon} tone={c.tone} />
               <div className="min-w-0">
-                <p className="text-sm text-muted">{c.label}</p>
-                <p className="font-serif text-3xl font-semibold tabular-nums text-ink">{c.value}</p>
-                <p className="mt-0.5 text-xs text-muted">{c.note}</p>
+                <p className="text-muted text-sm">{c.label}</p>
+                <p className="text-ink font-serif text-3xl font-semibold tabular-nums">{c.value}</p>
+                <p className="text-muted mt-0.5 text-xs">{c.note}</p>
               </div>
             </Card>
           </FadeUp>
@@ -54,4 +60,3 @@ export function Kpis({ overview, unread }: { overview: Overview; unread: number 
     </ul>
   );
 }
-

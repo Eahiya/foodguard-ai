@@ -23,7 +23,10 @@ const price: ShapBlock = {
   top: [{ feature: "brent_usd_lag1", family: "Fuel", value: 80, shap: 0.01 }],
 } as ShapBlock;
 const shap = { spike, price } as ShapPayload;
-const grouped = { spike: { Fuel: -0.4, "Price momentum": 1.5, Weather: 0.1 }, price: { Fuel: 0.01 } };
+const grouped = {
+  spike: { Fuel: -0.4, "Price momentum": 1.5, Weather: 0.1 },
+  price: { Fuel: 0.01 },
+};
 
 describe("waterfallSteps", () => {
   it("walks from the base value to the output, adding the remainder", () => {
@@ -42,18 +45,33 @@ describe("waterfallSteps", () => {
 
 describe("groupedRows", () => {
   it("orders families by absolute contribution", () => {
-    expect(groupedRows(grouped.spike).map(([k]) => k)).toEqual(["Price momentum", "Fuel", "Weather"]);
+    expect(groupedRows(grouped.spike).map(([k]) => k)).toEqual([
+      "Price momentum",
+      "Fuel",
+      "Weather",
+    ]);
   });
 });
 
 describe("ShapPanel", () => {
   it("shows the narrative and switches between spike and price explanations", async () => {
-    render(<ShapPanel shap={shap} grouped={grouped} narrative="Rice in Bangladesh: moderate risk." context="Rice in Bangladesh" />);
+    render(
+      <ShapPanel
+        shap={shap}
+        grouped={grouped}
+        narrative="Rice in Bangladesh: moderate risk."
+        context="Rice in Bangladesh"
+      />,
+    );
     expect(screen.getByTestId("narrative")).toHaveTextContent("moderate risk");
-    expect(screen.getByRole("heading", { name: /Spike risk: drivers by family/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: /Spike risk: drivers by family/ }),
+    ).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("radio", { name: "Price forecast" }));
-    expect(screen.getByRole("heading", { name: /Price change: drivers by family/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: /Price change: drivers by family/ }),
+    ).toBeInTheDocument();
 
     const [groupedToggle] = screen.getAllByRole("button", { name: /view data/i });
     await userEvent.click(groupedToggle);

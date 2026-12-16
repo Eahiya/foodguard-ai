@@ -11,7 +11,14 @@ import { Segmented } from "@/components/ui/segmented";
 import { Skeleton } from "@/components/ui/states";
 import type { Overview } from "@/lib/api/types";
 import { formatPct } from "@/lib/format";
-import { ALPS_BANDS, alpsInfo, commodityLabel, RISK_LABEL, riskLevel, SPIKE_STEPS } from "@/lib/risk";
+import {
+  ALPS_BANDS,
+  alpsInfo,
+  commodityLabel,
+  RISK_LABEL,
+  riskLevel,
+  SPIKE_STEPS,
+} from "@/lib/risk";
 
 const WorldMap = dynamic(() => import("@/components/map/world-map").then((m) => m.WorldMap), {
   ssr: false,
@@ -24,12 +31,20 @@ export function MapLegend({ colourBy }: { colourBy: ColourBy }) {
       <ul className="flex flex-wrap gap-x-4 gap-y-1" aria-label="ALPS band legend">
         {ALPS_BANDS.map((b) => (
           <li key={b.band} className="flex items-center gap-1.5">
-            <span aria-hidden className="inline-block size-3 rounded-sm" style={{ background: b.color }} />
+            <span
+              aria-hidden
+              className="inline-block size-3 rounded-sm"
+              style={{ background: b.color }}
+            />
             {b.label}
           </li>
         ))}
         <li className="flex items-center gap-1.5">
-          <span aria-hidden className="inline-block size-3 rounded-sm bg-[#d9e2ee] dark:bg-[#1b2a42]" /> No forecast
+          <span
+            aria-hidden
+            className="inline-block size-3 rounded-sm bg-[#d9e2ee] dark:bg-[#1b2a42]"
+          />{" "}
+          No forecast
         </li>
       </ul>
     );
@@ -82,7 +97,13 @@ export function MapCard({ overview }: { overview: Overview }) {
         columns: ["Country", "Spike probability", "Risk", "ALPS band", "Data as of"],
         rows: [...items]
           .sort((a, b) => b.spike_prob - a.spike_prob)
-          .map((i) => [i.name, formatPct(i.spike_prob), RISK_LABEL[riskLevel(i.spike_prob)], alpsInfo(i.alps_band)?.label ?? "—", i.data_as_of]),
+          .map((i) => [
+            i.name,
+            formatPct(i.spike_prob),
+            RISK_LABEL[riskLevel(i.spike_prob)],
+            alpsInfo(i.alps_band)?.label ?? "—",
+            i.data_as_of,
+          ]),
       }}
       footer={<MapLegend colourBy={colourBy} />}
     >

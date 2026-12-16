@@ -4,12 +4,24 @@ import { describe, expect, it } from "vitest";
 
 import "./echarts-mock";
 
-import { alpsRuns, buildForecastOption, forecastTable, ForecastChart } from "@/components/forecast/forecast-chart";
+import {
+  alpsRuns,
+  buildForecastOption,
+  forecastTable,
+  ForecastChart,
+} from "@/components/forecast/forecast-chart";
 import type { Forecast, SeriesPoint } from "@/lib/api/types";
 import { chartTheme } from "@/lib/chart-theme";
 
 const pt = (month: string, price: number, band: string | null): SeriesPoint =>
-  ({ month, price_local: price, price_usd: price / 100, imputed: false, alps: null, alps_band: band }) as SeriesPoint;
+  ({
+    month,
+    price_local: price,
+    price_usd: price / 100,
+    imputed: false,
+    alps: null,
+    alps_band: band,
+  }) as SeriesPoint;
 
 const points = [
   pt("2026-06-01", 50, "normal"),
@@ -53,7 +65,10 @@ describe("alpsRuns", () => {
 });
 
 describe("buildForecastOption", () => {
-  const option = buildForecastOption({ points, forecasts, currency: "BDT", unit: "KG", label: "x" }, chartTheme(false));
+  const option = buildForecastOption(
+    { points, forecasts, currency: "BDT", unit: "KG", label: "x" },
+    chartTheme(false),
+  );
   const series = option.series as { name?: string; data: [string, number][] }[];
 
   it("anchors the fan at the last observed price and orders horizons", () => {
@@ -81,7 +96,16 @@ describe("forecastTable", () => {
 
 describe("ForecastChart", () => {
   it("offers a data table for the chart", async () => {
-    render(<ForecastChart title="Rice" points={points} forecasts={forecasts} currency="BDT" unit="KG" label="Rice price chart" />);
+    render(
+      <ForecastChart
+        title="Rice"
+        points={points}
+        forecasts={forecasts}
+        currency="BDT"
+        unit="KG"
+        label="Rice price chart"
+      />,
+    );
     expect(screen.getByRole("img", { name: "Rice price chart" })).toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /view data/i }));

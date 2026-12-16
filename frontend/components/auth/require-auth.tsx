@@ -16,7 +16,13 @@ import { hasRole, useAuth } from "./auth-provider";
  * Client-side guard: signed-out visitors go to /login (and come back afterwards); a role
  * below `role` sees an explanation. The API enforces the same rules on every request.
  */
-export function RequireAuth({ role = "viewer", children }: { role?: Role; children: React.ReactNode }) {
+export function RequireAuth({
+  role = "viewer",
+  children,
+}: {
+  role?: Role;
+  children: React.ReactNode;
+}) {
   const { user, loading } = useAuth();
   const router = useRouter();
   const path = usePathname();

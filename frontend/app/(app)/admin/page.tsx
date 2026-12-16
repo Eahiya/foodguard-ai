@@ -24,21 +24,47 @@ const STALE_MS = 30 * 60_000;
 
 /** Celery reports unknown tasks as PENDING too, so a job no worker has picked up for 30 minutes is shown as stale. */
 function isStale(job: Job) {
-  return job.state === "PENDING" && !!job.requested_at && Date.now() - new Date(job.requested_at).getTime() > STALE_MS;
+  return (
+    job.state === "PENDING" &&
+    !!job.requested_at &&
+    Date.now() - new Date(job.requested_at).getTime() > STALE_MS
+  );
 }
 const isRunning = (job: Job) => RUNNING.has(job.state) && !isStale(job);
 
-function Pager({ total, limit, offset, onChange, label }: { total: number; limit: number; offset: number; onChange: (o: number) => void; label: string }) {
+function Pager({
+  total,
+  limit,
+  offset,
+  onChange,
+  label,
+}: {
+  total: number;
+  limit: number;
+  offset: number;
+  onChange: (o: number) => void;
+  label: string;
+}) {
   if (total <= limit) return null;
   return (
     <nav aria-label={label} className="mt-4 flex items-center justify-between text-sm">
-      <Button variant="secondary" size="sm" disabled={offset === 0} onClick={() => onChange(Math.max(0, offset - limit))}>
+      <Button
+        variant="secondary"
+        size="sm"
+        disabled={offset === 0}
+        onClick={() => onChange(Math.max(0, offset - limit))}
+      >
         Previous
       </Button>
       <span className="text-muted">
         {offset + 1}–{Math.min(total, offset + limit)} of {total}
       </span>
-      <Button variant="secondary" size="sm" disabled={offset + limit >= total} onClick={() => onChange(offset + limit)}>
+      <Button
+        variant="secondary"
+        size="sm"
+        disabled={offset + limit >= total}
+        onClick={() => onChange(offset + limit)}
+      >
         Next
       </Button>
     </nav>
@@ -76,14 +102,27 @@ function UsersCard() {
         description="Viewers read forecasts; analysts also use alerts, what-if and CSV export; admins manage users, jobs and models."
         action={
           <div className="relative">
-            <Search aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted" />
-            <Input aria-label="Search users by email or name" placeholder="Search users" value={search} onChange={(e) => setSearch(e.target.value)} className="w-56 pl-8" />
+            <Search
+              aria-hidden
+              className="text-muted pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2"
+            />
+            <Input
+              aria-label="Search users by email or name"
+              placeholder="Search users"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-56 pl-8"
+            />
           </div>
         }
       />
       <CardBody>
         {update.isError && <ErrorState error={update.error} />}
-        <QueryState query={users} isEmpty={(d) => d.items.length === 0} empty={<EmptyState title="No users match" />}>
+        <QueryState
+          query={users}
+          isEmpty={(d) => d.items.length === 0}
+          empty={<EmptyState title="No users match" />}
+        >
           {(d) => (
             <>
               <Table caption="Users">
@@ -101,8 +140,8 @@ function UsersCard() {
                     return (
                       <tr key={u.id}>
                         <Td>
-                          <p className="font-medium text-ink">{u.full_name || "—"}</p>
-                          <p className="text-xs text-muted">{u.email}</p>
+                          <p className="text-ink font-medium">{u.full_name || "—"}</p>
+                          <p className="text-muted text-xs">{u.email}</p>
                         </Td>
                         <Td>
                           <Select
@@ -110,7 +149,9 @@ function UsersCard() {
                             value={u.role}
                             disabled={self || update.isPending}
                             title={self ? "You cannot change your own role" : undefined}
-                            onChange={(e) => update.mutate({ id: u.id, body: { role: e.target.value as Role } })}
+                            onChange={(e) =>
+                              update.mutate({ id: u.id, body: { role: e.target.value as Role } })
+                            }
                           >
                             {ROLES.map((r) => (
                               <option key={r} value={r}>
@@ -121,13 +162,17 @@ function UsersCard() {
                         </Td>
                         <Td>
                           <div className="flex flex-wrap items-center gap-2">
-                            <Badge tone={u.is_active ? "leaf" : "outline"}>{u.is_active ? "Active" : "Disabled"}</Badge>
+                            <Badge tone={u.is_active ? "leaf" : "outline"}>
+                              {u.is_active ? "Active" : "Disabled"}
+                            </Badge>
                             {!self && (
                               <Button
                                 variant="ghost"
                                 size="sm"
                                 disabled={update.isPending}
-                                onClick={() => update.mutate({ id: u.id, body: { is_active: !u.is_active } })}
+                                onClick={() =>
+                                  update.mutate({ id: u.id, body: { is_active: !u.is_active } })
+                                }
                                 aria-label={`${u.is_active ? "Disable" : "Enable"} ${u.email}`}
                               >
                                 {u.is_active ? "Disable" : "Enable"}
@@ -135,13 +180,21 @@ function UsersCard() {
                             )}
                           </div>
                         </Td>
-                        <Td className="hidden text-muted md:table-cell">{u.last_login_at ? formatDateTime(u.last_login_at) : "never"}</Td>
+                        <Td className="text-muted hidden md:table-cell">
+                          {u.last_login_at ? formatDateTime(u.last_login_at) : "never"}
+                        </Td>
                       </tr>
                     );
                   })}
                 </tbody>
               </Table>
-              <Pager total={d.total} limit={d.limit} offset={d.offset} onChange={setOffset} label="User pages" />
+              <Pager
+                total={d.total}
+                limit={d.limit}
+                offset={d.offset}
+                onChange={setOffset}
+                label="User pages"
+              />
             </>
           )}
         </QueryState>
@@ -155,14 +208,23 @@ function JobProgress({ job }: { job: Job }) {
   const running = isRunning(job);
   const stale = isStale(job);
   const pct = p?.steps ? Math.round(((p.step ?? 0) / p.steps) * 100) : running ? 5 : 100;
-  const tone = job.state === "SUCCESS" ? "leaf" : job.state === "FAILURE" ? "crimson" : running ? "amber" : "outline";
+  const tone =
+    job.state === "SUCCESS"
+      ? "leaf"
+      : job.state === "FAILURE"
+        ? "crimson"
+        : running
+          ? "amber"
+          : "outline";
   const stateLabel = stale ? "not picked up" : job.state.toLowerCase();
   return (
     <li className="py-3">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-medium text-ink capitalize">{job.kind ?? "job"}</span>
+        <span className="text-ink font-medium capitalize">{job.kind ?? "job"}</span>
         <Badge tone={tone}>{stateLabel}</Badge>
-        <span className="text-xs text-muted">{job.requested_at ? formatDateTime(job.requested_at) : ""}</span>
+        <span className="text-muted text-xs">
+          {job.requested_at ? formatDateTime(job.requested_at) : ""}
+        </span>
       </div>
       {running && (
         <div className="mt-2">
@@ -172,16 +234,27 @@ function JobProgress({ job }: { job: Job }) {
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={pct}
-            aria-valuetext={p?.name ? `Step ${p.step} of ${p.steps}: ${p.name}` : "Waiting for a worker"}
-            className="h-2 overflow-hidden rounded-full bg-navy/10 dark:bg-white/10"
+            aria-valuetext={
+              p?.name ? `Step ${p.step} of ${p.steps}: ${p.name}` : "Waiting for a worker"
+            }
+            className="bg-navy/10 h-2 overflow-hidden rounded-full dark:bg-white/10"
           >
-            <div className="h-full rounded-full bg-navy transition-[width] dark:bg-[#6fa8ec]" style={{ width: `${pct}%` }} />
+            <div
+              className="bg-navy h-full rounded-full transition-[width] dark:bg-[#6fa8ec]"
+              style={{ width: `${pct}%` }}
+            />
           </div>
-          <p className="mt-1 text-xs text-muted">{p?.name ? `Step ${p.step} of ${p.steps}: ${p.name}` : "Waiting for a worker…"}</p>
+          <p className="text-muted mt-1 text-xs">
+            {p?.name ? `Step ${p.step} of ${p.steps}: ${p.name}` : "Waiting for a worker…"}
+          </p>
         </div>
       )}
-      {stale && <p className="mt-1 text-xs text-muted">No worker started this job. Check that the worker service is running.</p>}
-      {job.error && <p className="mt-1 text-sm text-crimson dark:text-[#f08a80]">{job.error}</p>}
+      {stale && (
+        <p className="text-muted mt-1 text-xs">
+          No worker started this job. Check that the worker service is running.
+        </p>
+      )}
+      {job.error && <p className="text-crimson mt-1 text-sm dark:text-[#f08a80]">{job.error}</p>}
     </li>
   );
 }
@@ -197,8 +270,14 @@ function JobsCard() {
     void qc.invalidateQueries({ queryKey: ["jobs"] });
     void qc.invalidateQueries({ queryKey: ["audit-log"] });
   };
-  const ingest = useMutation({ mutationFn: () => unwrap(api.POST("/api/v1/jobs/ingest")), onSuccess: done });
-  const retrain = useMutation({ mutationFn: () => unwrap(api.POST("/api/v1/jobs/retrain", { body: null })), onSuccess: done });
+  const ingest = useMutation({
+    mutationFn: () => unwrap(api.POST("/api/v1/jobs/ingest")),
+    onSuccess: done,
+  });
+  const retrain = useMutation({
+    mutationFn: () => unwrap(api.POST("/api/v1/jobs/retrain", { body: null })),
+    onSuccess: done,
+  });
   const err = ingest.error ?? retrain.error;
   return (
     <Card>
@@ -212,15 +291,29 @@ function JobsCard() {
           <Button onClick={() => ingest.mutate()} disabled={ingest.isPending || anyRunning}>
             <DownloadCloud /> Run ingest
           </Button>
-          <Button variant="secondary" onClick={() => window.confirm("Retrain all models? This takes several minutes.") && retrain.mutate()} disabled={retrain.isPending || anyRunning}>
+          <Button
+            variant="secondary"
+            onClick={() =>
+              window.confirm("Retrain all models? This takes several minutes.") && retrain.mutate()
+            }
+            disabled={retrain.isPending || anyRunning}
+          >
             <RefreshCw /> Retrain models
           </Button>
         </div>
-        {anyRunning && <p className="text-sm text-muted">A job is running; new jobs can start when it finishes.</p>}
+        {anyRunning && (
+          <p className="text-muted text-sm">
+            A job is running; new jobs can start when it finishes.
+          </p>
+        )}
         {err && <ErrorState error={err} />}
-        <QueryState query={jobs} isEmpty={(d) => d.length === 0} empty={<EmptyState title="No jobs yet" />}>
+        <QueryState
+          query={jobs}
+          isEmpty={(d) => d.length === 0}
+          empty={<EmptyState title="No jobs yet" />}
+        >
           {(list) => (
-            <ul className="divide-y divide-line" aria-live="polite">
+            <ul className="divide-line divide-y" aria-live="polite">
               {list.map((j) => (
                 <JobProgress key={j.id} job={j} />
               ))}
@@ -237,9 +330,17 @@ function AuditCard() {
   const log = useAuditLog(15, offset);
   return (
     <Card>
-      <CardHeader icon={ScrollText} title="Audit log" description="Every admin action, newest first." />
+      <CardHeader
+        icon={ScrollText}
+        title="Audit log"
+        description="Every admin action, newest first."
+      />
       <CardBody>
-        <QueryState query={log} isEmpty={(d) => d.items.length === 0} empty={<EmptyState title="No admin actions yet" />}>
+        <QueryState
+          query={log}
+          isEmpty={(d) => d.items.length === 0}
+          empty={<EmptyState title="No admin actions yet" />}
+        >
           {(d) => (
             <>
               <Table caption="Audit log">
@@ -261,16 +362,28 @@ function AuditCard() {
                         <code className="text-xs">{a.action}</code>
                       </Td>
                       <Td className="hidden md:table-cell">{a.target}</Td>
-                      <Td className="hidden max-w-xs truncate text-xs text-muted lg:table-cell" title={JSON.stringify(a.details)}>
+                      <Td
+                        className="text-muted hidden max-w-xs truncate text-xs lg:table-cell"
+                        title={JSON.stringify(a.details)}
+                      >
                         {Object.entries(a.details)
-                          .map(([k, v]) => `${k}: ${typeof v === "object" ? JSON.stringify(v) : String(v)}`)
+                          .map(
+                            ([k, v]) =>
+                              `${k}: ${typeof v === "object" ? JSON.stringify(v) : String(v)}`,
+                          )
                           .join(", ")}
                       </Td>
                     </tr>
                   ))}
                 </tbody>
               </Table>
-              <Pager total={d.total} limit={d.limit} offset={d.offset} onChange={setOffset} label="Audit log pages" />
+              <Pager
+                total={d.total}
+                limit={d.limit}
+                offset={d.offset}
+                onChange={setOffset}
+                label="Audit log pages"
+              />
             </>
           )}
         </QueryState>

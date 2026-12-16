@@ -15,7 +15,8 @@ export const useCommodities = () =>
 export const useCountries = (withData = true) =>
   useQuery({
     queryKey: ["countries", withData],
-    queryFn: () => unwrap(api.GET("/api/v1/countries", { params: { query: { with_data: withData } } })),
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/countries", { params: { query: { with_data: withData } } })),
     staleTime: 10 * 60_000,
   });
 
@@ -47,7 +48,9 @@ export const useForecasts = (iso3: string, commodity: string) =>
   useQuery({
     queryKey: ["forecasts", iso3, commodity],
     queryFn: () =>
-      unwrap(api.GET("/api/v1/forecasts/{iso3}/{commodity}", { params: { path: { iso3, commodity } } })),
+      unwrap(
+        api.GET("/api/v1/forecasts/{iso3}/{commodity}", { params: { path: { iso3, commodity } } }),
+      ),
     enabled: !!iso3 && !!commodity,
   });
 
@@ -86,7 +89,9 @@ export const useModelMetrics = (version: string | undefined) =>
     queryKey: ["model-metrics", version],
     queryFn: () =>
       unwrap(
-        api.GET("/api/v1/models/{version}/metrics", { params: { path: { version: version as string } } }),
+        api.GET("/api/v1/models/{version}/metrics", {
+          params: { path: { version: version as string } },
+        }),
       ),
     enabled: !!version,
   });
@@ -98,7 +103,11 @@ export const useAlerts = (unreadOnly: boolean, limit = 50, offset = 0, enabled =
   useQuery({
     queryKey: ["alerts", { unreadOnly, limit, offset }],
     queryFn: () =>
-      unwrap(api.GET("/api/v1/alerts", { params: { query: { unread_only: unreadOnly, limit, offset } } })),
+      unwrap(
+        api.GET("/api/v1/alerts", {
+          params: { query: { unread_only: unreadOnly, limit, offset } },
+        }),
+      ),
     enabled,
   });
 
@@ -109,7 +118,9 @@ export const useUsers = (q: string, limit = 50, offset = 0) =>
   useQuery({
     queryKey: ["users", q, limit, offset],
     queryFn: () =>
-      unwrap(api.GET("/api/v1/users", { params: { query: { limit, offset, ...(q ? { q } : {}) } } })),
+      unwrap(
+        api.GET("/api/v1/users", { params: { query: { limit, offset, ...(q ? { q } : {}) } } }),
+      ),
     placeholderData: keepPreviousData,
   });
 

@@ -25,14 +25,62 @@ import { featureLabel } from "@/lib/features";
 import { formatChange, formatMonth, formatNumber, formatPp, formatPrice } from "@/lib/format";
 import { COMMODITIES, commodityLabel } from "@/lib/risk";
 
-const ZERO: Required<Adjustments> = { fuel_pct: 0, fx_pct: 0, rainfall_sigma: 0, conflict_pct: 0, intl_price_pct: 0 };
+const ZERO: Required<Adjustments> = {
+  fuel_pct: 0,
+  fx_pct: 0,
+  rainfall_sigma: 0,
+  conflict_pct: 0,
+  intl_price_pct: 0,
+};
 
-const SLIDERS: { key: keyof Adjustments; label: string; min: number; max: number; step: number; fmt: (v: number) => string }[] = [
-  { key: "fuel_pct", label: "Fuel price (Brent)", min: -50, max: 100, step: 5, fmt: (v) => `${v > 0 ? "+" : ""}${v}%` },
-  { key: "fx_pct", label: "Currency vs US$ (+ = weaker)", min: -30, max: 60, step: 5, fmt: (v) => `${v > 0 ? "+" : ""}${v}%` },
-  { key: "rainfall_sigma", label: "Rainfall anomaly", min: -3, max: 3, step: 0.5, fmt: (v) => `${v > 0 ? "+" : ""}${v} σ` },
-  { key: "conflict_pct", label: "Conflict level (events)", min: -100, max: 300, step: 25, fmt: (v) => `${v > 0 ? "+" : ""}${v}%` },
-  { key: "intl_price_pct", label: "World price of this commodity", min: -50, max: 100, step: 5, fmt: (v) => `${v > 0 ? "+" : ""}${v}%` },
+const SLIDERS: {
+  key: keyof Adjustments;
+  label: string;
+  min: number;
+  max: number;
+  step: number;
+  fmt: (v: number) => string;
+}[] = [
+  {
+    key: "fuel_pct",
+    label: "Fuel price (Brent)",
+    min: -50,
+    max: 100,
+    step: 5,
+    fmt: (v) => `${v > 0 ? "+" : ""}${v}%`,
+  },
+  {
+    key: "fx_pct",
+    label: "Currency vs US$ (+ = weaker)",
+    min: -30,
+    max: 60,
+    step: 5,
+    fmt: (v) => `${v > 0 ? "+" : ""}${v}%`,
+  },
+  {
+    key: "rainfall_sigma",
+    label: "Rainfall anomaly",
+    min: -3,
+    max: 3,
+    step: 0.5,
+    fmt: (v) => `${v > 0 ? "+" : ""}${v} σ`,
+  },
+  {
+    key: "conflict_pct",
+    label: "Conflict level (events)",
+    min: -100,
+    max: 300,
+    step: 25,
+    fmt: (v) => `${v > 0 ? "+" : ""}${v}%`,
+  },
+  {
+    key: "intl_price_pct",
+    label: "World price of this commodity",
+    min: -50,
+    max: 100,
+    step: 5,
+    fmt: (v) => `${v > 0 ? "+" : ""}${v}%`,
+  },
 ];
 
 function shapChange(res: WhatIfResponse) {
@@ -49,25 +97,52 @@ function changeOption(rows: [string, number][], t: ChartTheme): EChartsOption {
   return {
     grid: { left: 150, right: 24, top: 8, bottom: 28 },
     tooltip: { trigger: "item", valueFormatter: (v) => formatNumber(v as number, 3) },
-    xAxis: { type: "value", axisLabel: { color: t.muted, hideOverlap: true }, splitLine: { lineStyle: { color: t.grid } } },
-    yAxis: { type: "category", data: ordered.map((r) => r[0]), axisLabel: { color: t.text }, axisTick: { show: false } },
+    xAxis: {
+      type: "value",
+      axisLabel: { color: t.muted, hideOverlap: true },
+      splitLine: { lineStyle: { color: t.grid } },
+    },
+    yAxis: {
+      type: "category",
+      data: ordered.map((r) => r[0]),
+      axisLabel: { color: t.text },
+      axisTick: { show: false },
+    },
     series: [
       {
         type: "bar",
         barMaxWidth: 18,
-        data: ordered.map(([, v]) => ({ value: v, itemStyle: { color: v >= 0 ? up : down, borderRadius: 4 } })),
+        data: ordered.map(([, v]) => ({
+          value: v,
+          itemStyle: { color: v >= 0 ? up : down, borderRadius: 4 },
+        })),
       },
     ],
   };
 }
 
-function Side({ title, f, last, currency, unit }: { title: string; f: ScenarioForecast; last: number; currency?: string; unit?: string }) {
+function Side({
+  title,
+  f,
+  last,
+  currency,
+  unit,
+}: {
+  title: string;
+  f: ScenarioForecast;
+  last: number;
+  currency?: string;
+  unit?: string;
+}) {
   return (
-    <div className="rounded-lg border border-line p-4">
-      <p className="text-xs font-semibold uppercase tracking-wide text-muted">{title}</p>
-      <p className="mt-1 font-serif text-xl font-semibold tabular-nums text-ink">{formatPrice(f.p50, currency, unit)}</p>
-      <p className="text-xs text-muted">
-        80% interval {formatPrice(f.p10)} – {formatPrice(f.p90)} · {formatChange(f.p50 / last - 1)} vs latest
+    <div className="border-line rounded-lg border p-4">
+      <p className="text-muted text-xs font-semibold tracking-wide uppercase">{title}</p>
+      <p className="text-ink mt-1 font-serif text-xl font-semibold tabular-nums">
+        {formatPrice(f.p50, currency, unit)}
+      </p>
+      <p className="text-muted text-xs">
+        80% interval {formatPrice(f.p10)} – {formatPrice(f.p90)} · {formatChange(f.p50 / last - 1)}{" "}
+        vs latest
       </p>
       <div className="mt-2">
         <SpikeChip p={f.spike_prob} />
@@ -76,12 +151,24 @@ function Side({ title, f, last, currency, unit }: { title: string; f: ScenarioFo
   );
 }
 
-function Results({ res, currency, unit }: { res: WhatIfResponse; currency?: string; unit?: string }) {
+function Results({
+  res,
+  currency,
+  unit,
+}: {
+  res: WhatIfResponse;
+  currency?: string;
+  unit?: string;
+}) {
   const rows = React.useMemo(() => shapChange(res), [res]);
   const opt = React.useCallback((t: ChartTheme) => changeOption(rows, t), [rows]);
   return (
     <div className="space-y-6">
-      <Provenance modelVersion={res.model_version} dataAsOf={res.origin_month} isDemo={res.is_demo} />
+      <Provenance
+        modelVersion={res.model_version}
+        dataAsOf={res.origin_month}
+        isDemo={res.is_demo}
+      />
       {res.baseline.map((b, i) => {
         const s = res.scenario[i];
         const d = res.delta[i];
@@ -109,19 +196,28 @@ function Results({ res, currency, unit }: { res: WhatIfResponse; currency?: stri
           .join(", ")}.`}
         option={opt}
         height={Math.max(220, rows.length * 28 + 40)}
-        table={{ columns: ["Driver family", "Change (log-odds)"], rows: rows.map(([k, v]) => [k, formatNumber(v, 4)]) }}
+        table={{
+          columns: ["Driver family", "Change (log-odds)"],
+          rows: rows.map(([k, v]) => [k, formatNumber(v, 4)]),
+        }}
       />
       <Card>
         <CardHeader as="h3" title="Scenario narrative" />
         <CardBody>
-          <p className="text-sm text-ink">{res.scenario[0]?.narrative}</p>
+          <p className="text-ink text-sm">{res.scenario[0]?.narrative}</p>
         </CardBody>
       </Card>
       <Card>
-        <CardHeader as="h3" title="Model inputs changed" description="Feature values before and after the shocks." />
+        <CardHeader
+          as="h3"
+          title="Model inputs changed"
+          description="Feature values before and after the shocks."
+        />
         <CardBody>
           {res.feature_changes.length === 0 ? (
-            <EmptyState title="No inputs changed">All sliders are at zero, or this series lacks those drivers.</EmptyState>
+            <EmptyState title="No inputs changed">
+              All sliders are at zero, or this series lacks those drivers.
+            </EmptyState>
           ) : (
             <Table caption="Model inputs changed by the scenario">
               <thead>
@@ -144,9 +240,9 @@ function Results({ res, currency, unit }: { res: WhatIfResponse; currency?: stri
           )}
         </CardBody>
       </Card>
-      <p className="text-xs text-muted">
-        A scenario changes the model’s inputs and re-runs it. It shows what the model would forecast, not
-        what will happen; drivers outside the model are held fixed.
+      <p className="text-muted text-xs">
+        A scenario changes the model’s inputs and re-runs it. It shows what the model would
+        forecast, not what will happen; drivers outside the model are held fixed.
       </p>
     </div>
   );
@@ -164,11 +260,16 @@ function WhatIf() {
 
   const list = countries.data ?? [];
   const country = list.find((c) => c.iso3 === iso3) ?? list[0];
-  const available = COMMODITIES.filter((c) => country?.coverage.some((v) => v.commodity === c && v.qualifies));
-  const com = available.includes(commodity as (typeof COMMODITIES)[number]) ? commodity : available[0];
+  const available = COMMODITIES.filter((c) =>
+    country?.coverage.some((v) => v.commodity === c && v.qualifies),
+  );
+  const com = available.includes(commodity as (typeof COMMODITIES)[number])
+    ? commodity
+    : available[0];
 
   if (countries.isPending) return <LoadingBlock />;
-  if (countries.isError) return <ErrorState error={countries.error} onRetry={() => void countries.refetch()} />;
+  if (countries.isError)
+    return <ErrorState error={countries.error} onRetry={() => void countries.refetch()} />;
 
   return (
     <>
@@ -184,11 +285,17 @@ function WhatIf() {
               className="space-y-5"
               onSubmit={(e) => {
                 e.preventDefault();
-                if (country && com) run.mutate({ iso3: country.iso3, commodity: com, adjustments: adj });
+                if (country && com)
+                  run.mutate({ iso3: country.iso3, commodity: com, adjustments: adj });
               }}
             >
               <Field label="Country" htmlFor="wi-country">
-                <Select id="wi-country" className="w-full" value={country?.iso3 ?? ""} onChange={(e) => setIso3(e.target.value)}>
+                <Select
+                  id="wi-country"
+                  className="w-full"
+                  value={country?.iso3 ?? ""}
+                  onChange={(e) => setIso3(e.target.value)}
+                >
                   {list.map((c) => (
                     <option key={c.iso3} value={c.iso3}>
                       {c.name}
@@ -197,7 +304,12 @@ function WhatIf() {
                 </Select>
               </Field>
               <Field label="Commodity" htmlFor="wi-commodity">
-                <Select id="wi-commodity" className="w-full" value={com ?? ""} onChange={(e) => setCommodity(e.target.value)}>
+                <Select
+                  id="wi-commodity"
+                  className="w-full"
+                  value={com ?? ""}
+                  onChange={(e) => setCommodity(e.target.value)}
+                >
                   {available.map((c) => (
                     <option key={c} value={c}>
                       {commodityLabel(c)}
@@ -222,7 +334,12 @@ function WhatIf() {
                 <Button type="submit" className="flex-1" disabled={run.isPending || !com}>
                   <Play /> {run.isPending ? "Running…" : "Run scenario"}
                 </Button>
-                <Button type="button" variant="secondary" onClick={() => setAdj(ZERO)} aria-label="Reset all sliders">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => setAdj(ZERO)}
+                  aria-label="Reset all sliders"
+                >
                   <RotateCcw />
                 </Button>
               </div>
@@ -231,10 +348,13 @@ function WhatIf() {
         </Card>
         <div aria-live="polite">
           {run.isPending ? (
-            <LoadingBlock className="rounded-xl bg-card p-6" label="Running the scenario" />
+            <LoadingBlock className="bg-card rounded-xl p-6" label="Running the scenario" />
           ) : run.isError ? (
             <Card>
-              <ErrorState error={run.error} onRetry={() => run.variables && run.mutate(run.variables)} />
+              <ErrorState
+                error={run.error}
+                onRetry={() => run.variables && run.mutate(run.variables)}
+              />
             </Card>
           ) : run.data ? (
             <Results res={run.data} />

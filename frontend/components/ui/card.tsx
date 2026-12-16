@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("min-w-0 rounded-xl border border-line/70 bg-card shadow-card", className)}
+      className={cn("border-line/70 bg-card shadow-card min-w-0 rounded-xl border", className)}
       {...props}
     />
   );
@@ -36,8 +36,10 @@ export function CardHeader({
     <div className={cn("flex flex-wrap items-start gap-3 p-5 pb-3", className)}>
       {Icon && <IconCircle icon={Icon} tone={iconTone} />}
       <div className="min-w-[min(100%,14rem)] flex-1">
-        <Heading id={id} className="font-serif text-lg font-semibold leading-tight text-ink">{title}</Heading>
-        {description && <p className="mt-1 text-sm text-muted">{description}</p>}
+        <Heading id={id} className="text-ink font-serif text-lg leading-tight font-semibold">
+          {title}
+        </Heading>
+        {description && <p className="text-muted mt-1 text-sm">{description}</p>}
       </div>
       {action && <div className="flex max-w-full shrink-0 flex-wrap gap-2">{action}</div>}
     </div>
@@ -69,7 +71,11 @@ export function IconCircle({
   return (
     <span
       aria-hidden
-      className={cn("inline-flex size-10 shrink-0 items-center justify-center rounded-full", TONES[tone], className)}
+      className={cn(
+        "inline-flex size-10 shrink-0 items-center justify-center rounded-full",
+        TONES[tone],
+        className,
+      )}
     >
       <Icon className="size-5" />
     </span>

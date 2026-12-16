@@ -10,7 +10,7 @@ export function Logo({ compact = false }: { compact?: boolean }) {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/brand/logo-shield.svg" alt="" width={32} height={32} className="size-8" />
       {!compact && (
-        <span className="font-serif text-lg font-semibold whitespace-nowrap text-navy dark:text-white">
+        <span className="text-navy font-serif text-lg font-semibold whitespace-nowrap dark:text-white">
           FoodGuard <span className="text-leaf-dark dark:text-[#6fd08b]">AI</span>
         </span>
       )}

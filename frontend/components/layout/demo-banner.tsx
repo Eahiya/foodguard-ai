@@ -19,7 +19,10 @@ export function DemoBanner() {
   const { data } = useSummary();
   if (!data?.data_is_demo) return null;
   return (
-    <div role="note" className="border-b border-amber/50 bg-amber/15 text-on-amber dark:bg-amber/10 dark:text-amber">
+    <div
+      role="note"
+      className="border-amber/50 bg-amber/15 text-on-amber dark:bg-amber/10 dark:text-amber border-b"
+    >
       <div className="mx-auto flex max-w-7xl items-center gap-2 px-4 py-2 text-sm sm:px-6">
         <FlaskConical className="size-4 shrink-0" aria-hidden />
         <p>

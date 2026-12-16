@@ -9,11 +9,19 @@ import { cn } from "@/lib/utils";
 import { Button } from "./button";
 
 export function Skeleton({ className }: { className?: string }) {
-  return <span aria-hidden className={cn("block animate-pulse rounded-lg bg-line/60", className)} />;
+  return (
+    <span aria-hidden className={cn("bg-line/60 block animate-pulse rounded-lg", className)} />
+  );
 }
 
 /** Loading placeholder for a card-sized view; announced once to screen readers. */
-export function LoadingBlock({ className, label = "Loading" }: { className?: string; label?: string }) {
+export function LoadingBlock({
+  className,
+  label = "Loading",
+}: {
+  className?: string;
+  label?: string;
+}) {
   return (
     <div role="status" aria-live="polite" className={cn("space-y-3", className)}>
       <span className="sr-only">{label}…</span>
@@ -36,10 +44,15 @@ export function EmptyState({
   className?: string;
 }) {
   return (
-    <div className={cn("flex flex-col items-center justify-center gap-2 px-4 py-10 text-center", className)}>
-      <Icon className="size-8 text-muted" aria-hidden />
-      <p className="font-medium text-ink">{title}</p>
-      {children && <div className="max-w-md text-sm text-muted">{children}</div>}
+    <div
+      className={cn(
+        "flex flex-col items-center justify-center gap-2 px-4 py-10 text-center",
+        className,
+      )}
+    >
+      <Icon className="text-muted size-8" aria-hidden />
+      <p className="text-ink font-medium">{title}</p>
+      {children && <div className="text-muted max-w-md text-sm">{children}</div>}
     </div>
   );
 }
@@ -54,7 +67,11 @@ export function ErrorState({
   className?: string;
 }) {
   const message =
-    error instanceof ApiError ? error.message : error instanceof Error ? error.message : "Something went wrong.";
+    error instanceof ApiError
+      ? error.message
+      : error instanceof Error
+        ? error.message
+        : "Something went wrong.";
   return (
     <div
       role="alert"
@@ -63,10 +80,10 @@ export function ErrorState({
         className,
       )}
     >
-      <AlertTriangle className="size-8 text-crimson" aria-hidden />
+      <AlertTriangle className="text-crimson size-8" aria-hidden />
       <div>
-        <p className="font-medium text-ink">Could not load this view</p>
-        <p className="mt-1 text-sm text-muted">{message}</p>
+        <p className="text-ink font-medium">Could not load this view</p>
+        <p className="text-muted mt-1 text-sm">{message}</p>
       </div>
       {onRetry && (
         <Button variant="secondary" size="sm" onClick={onRetry}>
@@ -87,7 +104,13 @@ export function QueryState<T>({
   loading,
   children,
 }: {
-  query: { data: T | undefined; isPending: boolean; isError: boolean; error: unknown; refetch: () => unknown };
+  query: {
+    data: T | undefined;
+    isPending: boolean;
+    isError: boolean;
+    error: unknown;
+    refetch: () => unknown;
+  };
   isEmpty?: (data: T) => boolean;
   empty?: React.ReactNode;
   loading?: React.ReactNode;

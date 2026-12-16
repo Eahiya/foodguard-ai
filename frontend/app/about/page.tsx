@@ -1,4 +1,14 @@
-import { BookOpen, BrainCircuit, Database, GraduationCap, Info, Landmark, Lightbulb, Scale, Users } from "lucide-react";
+import {
+  BookOpen,
+  BrainCircuit,
+  Database,
+  GraduationCap,
+  Info,
+  Landmark,
+  Lightbulb,
+  Scale,
+  Users,
+} from "lucide-react";
 import type { Metadata } from "next";
 
 import { PageContainer, PageHeader } from "@/components/layout/page-header";
@@ -34,7 +44,17 @@ const METHOD = [
   },
 ];
 
-function Section({ id, title, icon, children }: { id: string; title: string; icon: React.ComponentProps<typeof CardHeader>["icon"]; children: React.ReactNode }) {
+function Section({
+  id,
+  title,
+  icon,
+  children,
+}: {
+  id: string;
+  title: string;
+  icon: React.ComponentProps<typeof CardHeader>["icon"];
+  children: React.ReactNode;
+}) {
   return (
     <section id={id} aria-labelledby={`${id}-heading`} className="scroll-mt-24">
       <Card>
@@ -55,7 +75,7 @@ export default function AboutPage() {
       <div className="space-y-6">
         <Card className="border-amber/60">
           <CardBody className="flex items-start gap-3">
-            <Info aria-hidden className="mt-0.5 size-5 shrink-0 text-amber-dark dark:text-amber" />
+            <Info aria-hidden className="text-amber-dark dark:text-amber mt-0.5 size-5 shrink-0" />
             <p className="text-ink">{DISCLAIMER}</p>
           </CardBody>
         </Card>
@@ -64,15 +84,15 @@ export default function AboutPage() {
           <dl className="grid gap-5 md:grid-cols-2">
             {METHOD.map((m) => (
               <div key={m.title}>
-                <dt className="font-semibold text-ink">{m.title}</dt>
-                <dd className="mt-1 text-sm text-muted">{m.text}</dd>
+                <dt className="text-ink font-semibold">{m.title}</dt>
+                <dd className="text-muted mt-1 text-sm">{m.text}</dd>
               </div>
             ))}
           </dl>
         </Section>
 
         <Section id="contributions" title="Research contributions" icon={Lightbulb}>
-          <ol className="list-decimal space-y-2 pl-5 text-ink">
+          <ol className="text-ink list-decimal space-y-2 pl-5">
             {CONTRIBUTIONS.map((c) => (
               <li key={c}>{c}</li>
             ))}
@@ -80,15 +100,16 @@ export default function AboutPage() {
         </Section>
 
         <Section id="team" title="Team" icon={Users}>
-          <p className="text-sm text-muted">
-            Batch / Team No. 12, B.E. Computer Science and Engineering (AI &amp; ML), Sri Krishna College of Technology, Coimbatore.
+          <p className="text-muted text-sm">
+            Batch / Team No. 12, B.E. Computer Science and Engineering (AI &amp; ML), Sri Krishna
+            College of Technology, Coimbatore.
           </p>
           <ul className="mt-4 grid gap-4 sm:grid-cols-3">
             {TEAM.map((t) => (
-              <li key={t.reg} className="rounded-lg border border-line p-4">
-                <p className="font-semibold text-ink">{t.name}</p>
-                <p className="text-xs text-muted">{t.reg}</p>
-                <p className="mt-2 text-sm text-ink">{t.role}</p>
+              <li key={t.reg} className="border-line rounded-lg border p-4">
+                <p className="text-ink font-semibold">{t.name}</p>
+                <p className="text-muted text-xs">{t.reg}</p>
+                <p className="text-ink mt-2 text-sm">{t.role}</p>
               </li>
             ))}
           </ul>
@@ -97,7 +118,7 @@ export default function AboutPage() {
         <Section id="alignment" title="Alignment" icon={Landmark}>
           <div className="space-y-6">
             <div>
-              <h3 className="font-semibold text-ink">UN Sustainable Development Goals</h3>
+              <h3 className="text-ink font-semibold">UN Sustainable Development Goals</h3>
               <ul className="mt-3 grid gap-3 sm:grid-cols-2">
                 {SDGS.map((s) => (
                   <li key={s.n} className="flex gap-3">
@@ -109,7 +130,7 @@ export default function AboutPage() {
                       {s.n}
                     </span>
                     <span className="text-sm">
-                      <span className="font-medium text-ink">
+                      <span className="text-ink font-medium">
                         SDG {s.n}: {s.title}.
                       </span>{" "}
                       <span className="text-muted">{s.text}</span>
@@ -119,52 +140,68 @@ export default function AboutPage() {
               </ul>
             </div>
             <div>
-              <h3 className="flex items-center gap-2 font-semibold text-ink">
+              <h3 className="text-ink flex items-center gap-2 font-semibold">
                 <GraduationCap aria-hidden className="size-4" /> NEP 2020
               </h3>
-              <p className="mt-1 text-sm text-muted">
-                Research and innovation in an undergraduate project; multidisciplinary and experiential learning across economics, climate science and machine learning; technology for society.
+              <p className="text-muted mt-1 text-sm">
+                Research and innovation in an undergraduate project; multidisciplinary and
+                experiential learning across economics, climate science and machine learning;
+                technology for society.
               </p>
             </div>
             <div>
-              <h3 className="font-semibold text-ink">Indian Knowledge Systems: Annam Bahu Kurvita</h3>
-              <p lang="sa" className="mt-1 font-serif text-lg text-navy dark:text-[#8fbaf0]">
+              <h3 className="text-ink font-semibold">
+                Indian Knowledge Systems: Annam Bahu Kurvita
+              </h3>
+              <p lang="sa" className="text-navy mt-1 font-serif text-lg dark:text-[#8fbaf0]">
                 अन्नं बहु कुर्वीत । तद् व्रतम् ॥
               </p>
-              <p className="text-sm text-muted">
-                “Make food plentiful; that is the vow.” (Taittiriya Upanishad 3.9). In the app: Kharif and Rabi crop calendars are shown as seasonal context, and traditional early-warning signs are kept as optional, credited notes. They are context for the reader, not model inputs.
+              <p className="text-muted text-sm">
+                “Make food plentiful; that is the vow.” (Taittiriya Upanishad 3.9). In the app:
+                Kharif and Rabi crop calendars are shown as seasonal context, and traditional
+                early-warning signs are kept as optional, credited notes. They are context for the
+                reader, not model inputs.
               </p>
             </div>
           </div>
         </Section>
 
         <Section id="data" title="Data attribution and licences" icon={Database}>
-          <ul className="divide-y divide-line">
+          <ul className="divide-line divide-y">
             {ATTRIBUTIONS.map((a) => (
-              <li key={a.source} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-start sm:gap-4">
-                <span className="w-44 shrink-0 font-medium text-ink">{a.source}</span>
-                <span className="flex-1 text-sm text-ink">
+              <li
+                key={a.source}
+                className="flex flex-col gap-1 py-3 sm:flex-row sm:items-start sm:gap-4"
+              >
+                <span className="text-ink w-44 shrink-0 font-medium">{a.source}</span>
+                <span className="text-ink flex-1 text-sm">
                   {a.text}{" "}
-                  <a href={a.url} className="text-navy underline underline-offset-2 dark:text-[#8fbaf0]" rel="noopener noreferrer" target="_blank">
+                  <a
+                    href={a.url}
+                    className="text-navy underline underline-offset-2 dark:text-[#8fbaf0]"
+                    rel="noopener noreferrer"
+                    target="_blank"
+                  >
                     Source<span className="sr-only"> for {a.source} (opens in a new tab)</span>
                   </a>
                 </span>
-                <span className="inline-flex shrink-0 items-center gap-1 text-sm text-muted">
+                <span className="text-muted inline-flex shrink-0 items-center gap-1 text-sm">
                   <Scale aria-hidden className="size-4" /> {a.licence}
                 </span>
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-sm text-muted">
-            In Demo Mode every number is synthetic and describes no real market. The same attributions are printed in every exported PDF brief.
+          <p className="text-muted mt-3 text-sm">
+            In Demo Mode every number is synthetic and describes no real market. The same
+            attributions are printed in every exported PDF brief.
           </p>
         </Section>
 
         <Section id="references" title="References" icon={BookOpen}>
-          <ol className="space-y-2 text-sm text-ink">
+          <ol className="text-ink space-y-2 text-sm">
             {REFERENCES.map((r, i) => (
               <li key={i} id={`ref-${i + 1}`} className="flex gap-2">
-                <span className="w-8 shrink-0 text-muted">[{i + 1}]</span>
+                <span className="text-muted w-8 shrink-0">[{i + 1}]</span>
                 <span>{r}</span>
               </li>
             ))}

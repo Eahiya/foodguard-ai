@@ -13,7 +13,9 @@ export function KeyNumbers() {
   if (q.isError) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
   const d = q.data;
   const gain =
-    d?.mase_h1 != null && d.mase_h1_seasonal_naive ? 1 - d.mase_h1 / d.mase_h1_seasonal_naive : null;
+    d?.mase_h1 != null && d.mase_h1_seasonal_naive
+      ? 1 - d.mase_h1 / d.mase_h1_seasonal_naive
+      : null;
   const tiles = [
     {
       icon: Globe2,
@@ -55,11 +57,11 @@ export function KeyNumbers() {
           <FadeUp delay={i * 0.06}>
             <Card className="h-full p-5">
               <IconCircle icon={t.icon} />
-              <p className="mt-3 text-sm text-muted">{t.label}</p>
-              <p className="font-serif text-3xl font-semibold tabular-nums text-ink">
+              <p className="text-muted mt-3 text-sm">{t.label}</p>
+              <p className="text-ink font-serif text-3xl font-semibold tabular-nums">
                 {t.value ?? <Skeleton className="mt-1 h-8 w-20" />}
               </p>
-              <p className="mt-1 text-xs text-muted">{t.note}</p>
+              <p className="text-muted mt-1 text-xs">{t.note}</p>
             </Card>
           </FadeUp>
         </li>

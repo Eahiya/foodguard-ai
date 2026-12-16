@@ -33,11 +33,15 @@ export const EChart = React.forwardRef<
   const t = useChartTheme();
   const inner = React.useRef<ReactEChartsCore>(null);
   const reduce =
-    typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    typeof window !== "undefined" &&
+    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const opt = React.useMemo<EChartsOption>(
     () => ({
       animation: !reduce,
-      textStyle: { fontFamily: "Inter Variable, ui-sans-serif, system-ui, sans-serif", color: t.text },
+      textStyle: {
+        fontFamily: "Inter Variable, ui-sans-serif, system-ui, sans-serif",
+        color: t.text,
+      },
       ...option(t),
     }),
     [option, t, reduce],
@@ -45,8 +49,9 @@ export const EChart = React.forwardRef<
 
   React.useImperativeHandle(ref, () => ({
     toPng: () =>
-      inner.current?.getEchartsInstance().getDataURL({ type: "png", pixelRatio: 2, backgroundColor: t.surface }) ??
-      null,
+      inner.current
+        ?.getEchartsInstance()
+        .getDataURL({ type: "png", pixelRatio: 2, backgroundColor: t.surface }) ?? null,
   }));
 
   return (

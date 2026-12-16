@@ -18,7 +18,10 @@ export interface DataTable {
 }
 
 function slug(s: string) {
-  return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+  return s
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
 }
 
 /**
@@ -86,9 +89,15 @@ export function ChartCard({
               aria-controls={tableId}
               onClick={() => setShowTable((v) => !v)}
             >
-              <Table2 /> <span className="hidden sm:inline">{showTable ? "Hide data" : "View data"}</span>
+              <Table2 />{" "}
+              <span className="hidden sm:inline">{showTable ? "Hide data" : "View data"}</span>
             </Button>
-            <Button variant="ghost" size="sm" onClick={exportPng} aria-label={`Export “${title}” as PNG`}>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={exportPng}
+              aria-label={`Export “${title}” as PNG`}
+            >
               <Download /> <span className="hidden sm:inline">PNG</span>
             </Button>
           </div>
@@ -100,10 +109,14 @@ export function ChartCard({
         ) : (
           children
         )}
-        <div id={tableId} hidden={!showTable} className="mt-4 max-h-80 overflow-auto rounded-lg border border-line">
+        <div
+          id={tableId}
+          hidden={!showTable}
+          className="border-line mt-4 max-h-80 overflow-auto rounded-lg border"
+        >
           {showTable && (
             <Table caption={`${title}: data`}>
-              <thead className="sticky top-0 bg-card">
+              <thead className="bg-card sticky top-0">
                 <tr>
                   {table.columns.map((c) => (
                     <Th key={c}>{c}</Th>
@@ -124,7 +137,7 @@ export function ChartCard({
             </Table>
           )}
         </div>
-        {footer && <div className="mt-3 text-xs text-muted">{footer}</div>}
+        {footer && <div className="text-muted mt-3 text-xs">{footer}</div>}
       </CardBody>
     </Card>
   );

@@ -25,11 +25,13 @@ export function ForecastSummary({
     <Card className="p-5">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="text-sm text-muted">
+          <p className="text-muted text-sm">
             {f.horizon}-month forecast · {formatMonth(f.target_month)}
           </p>
-          <p className="font-serif text-2xl font-semibold tabular-nums text-ink">{formatPrice(f.p50, currency, unit)}</p>
-          <p className="text-sm text-muted">
+          <p className="text-ink font-serif text-2xl font-semibold tabular-nums">
+            {formatPrice(f.p50, currency, unit)}
+          </p>
+          <p className="text-muted text-sm">
             80% interval {formatPrice(f.p10)} – {formatPrice(f.p90)}
             {change != null && <> · {formatChange(change)} vs latest</>}
           </p>
@@ -45,7 +47,7 @@ export function SpikeCard({ forecast: f }: { forecast: Forecast }) {
   return (
     <Card className="p-5">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-sm font-medium text-ink">Spike risk</p>
+        <p className="text-ink text-sm font-medium">Spike risk</p>
         {f.anomaly_flag ? (
           <Badge tone="amber" title={f.anomaly_source ?? undefined}>
             <TriangleAlert className="size-3" aria-hidden /> Anomaly detected
@@ -55,7 +57,7 @@ export function SpikeCard({ forecast: f }: { forecast: Forecast }) {
         )}
       </div>
       <SpikeGauge p={f.spike_prob} horizon={3} className="mt-2" />
-      <p className="mt-2 text-xs text-muted">
+      <p className="text-muted mt-2 text-xs">
         Calibrated probability that the price reaches ALPS Alert or Crisis within 3 months.
         {f.anomaly_flag && f.anomaly_source ? ` Anomaly flagged by: ${f.anomaly_source}.` : ""}
       </p>

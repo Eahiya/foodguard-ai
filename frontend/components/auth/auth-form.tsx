@@ -64,8 +64,10 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
 
   return (
     <Card className="mx-auto w-full max-w-md p-8">
-      <h1 className="font-serif text-3xl font-semibold text-ink">{isLogin ? "Sign in" : "Create an account"}</h1>
-      <p className="mt-1 text-sm text-muted">
+      <h1 className="text-ink font-serif text-3xl font-semibold">
+        {isLogin ? "Sign in" : "Create an account"}
+      </h1>
+      <p className="text-muted mt-1 text-sm">
         {isLogin
           ? "Use your FoodGuard AI account. In Demo Mode the seeded demo accounts are listed in the README."
           : "New accounts start with the viewer role; an administrator can grant more."}
@@ -74,11 +76,24 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
       <form method="post" noValidate onSubmit={onSubmit} className="mt-6 space-y-4">
         {!isLogin && (
           <Field label="Full name" htmlFor="full_name" error={err("full_name")}>
-            <Input id="full_name" name="full_name" autoComplete="name" aria-invalid={!!err("full_name")} aria-describedby={describe("full_name")} />
+            <Input
+              id="full_name"
+              name="full_name"
+              autoComplete="name"
+              aria-invalid={!!err("full_name")}
+              aria-describedby={describe("full_name")}
+            />
           </Field>
         )}
         <Field label="Email" htmlFor="email" error={err("email")}>
-          <Input id="email" name="email" type="email" autoComplete="email" aria-invalid={!!err("email")} aria-describedby={describe("email")} />
+          <Input
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            aria-invalid={!!err("email")}
+            aria-describedby={describe("email")}
+          />
         </Field>
         <Field
           label="Password"
@@ -96,7 +111,10 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
           />
         </Field>
         {err("form") && (
-          <p role="alert" className="rounded-lg bg-crimson/10 px-3 py-2 text-sm font-medium text-crimson dark:text-[#f08a80]">
+          <p
+            role="alert"
+            className="bg-crimson/10 text-crimson rounded-lg px-3 py-2 text-sm font-medium dark:text-[#f08a80]"
+          >
             {err("form")}
           </p>
         )}
@@ -105,18 +123,24 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
           {pending ? "Please wait…" : isLogin ? "Sign in" : "Create account"}
         </Button>
       </form>
-      <p className="mt-6 text-center text-sm text-muted">
+      <p className="text-muted mt-6 text-center text-sm">
         {isLogin ? (
           <>
             No account yet?{" "}
-            <Link className="font-medium text-navy underline-offset-2 hover:underline dark:text-[#8fbaf0]" href="/register">
+            <Link
+              className="text-navy font-medium underline-offset-2 hover:underline dark:text-[#8fbaf0]"
+              href="/register"
+            >
               Create one
             </Link>
           </>
         ) : (
           <>
             Already registered?{" "}
-            <Link className="font-medium text-navy underline-offset-2 hover:underline dark:text-[#8fbaf0]" href="/login">
+            <Link
+              className="text-navy font-medium underline-offset-2 hover:underline dark:text-[#8fbaf0]"
+              href="/login"
+            >
               Sign in
             </Link>
           </>

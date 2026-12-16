@@ -28,10 +28,10 @@ export function Slider({
   return (
     <div className={cn("space-y-2", className)}>
       <div className="flex items-baseline justify-between gap-2">
-        <span id={`${id}-label`} className="text-sm font-medium text-ink">
+        <span id={`${id}-label`} className="text-ink text-sm font-medium">
           {label}
         </span>
-        <output htmlFor={id} className="font-mono text-sm tabular-nums text-ink">
+        <output htmlFor={id} className="text-ink font-mono text-sm tabular-nums">
           {format(value)}
         </output>
       </div>
@@ -42,18 +42,18 @@ export function Slider({
         max={max}
         step={step}
         onValueChange={([v]) => onChange(v)}
-        className="relative flex h-6 w-full touch-none select-none items-center"
+        className="relative flex h-6 w-full touch-none items-center select-none"
       >
-        <S.Track className="relative h-1.5 grow rounded-full bg-line">
-          <S.Range className="absolute h-full rounded-full bg-navy dark:bg-[#6fa8ec]" />
+        <S.Track className="bg-line relative h-1.5 grow rounded-full">
+          <S.Range className="bg-navy absolute h-full rounded-full dark:bg-[#6fa8ec]" />
         </S.Track>
         <S.Thumb
           aria-labelledby={`${id}-label`}
           aria-valuetext={format(value)}
-          className="block size-5 rounded-full border-2 border-navy bg-white shadow dark:border-[#6fa8ec]"
+          className="border-navy block size-5 rounded-full border-2 bg-white shadow dark:border-[#6fa8ec]"
         />
       </S.Root>
-      <div className="flex justify-between text-xs text-muted" aria-hidden>
+      <div className="text-muted flex justify-between text-xs" aria-hidden>
         <span>{format(min)}</span>
         <span>{format(max)}</span>
       </div>

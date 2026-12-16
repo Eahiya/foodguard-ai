@@ -106,8 +106,7 @@ export class ApiError extends Error {
 }
 
 export function toApiError(status: number, body: unknown): ApiError {
-  const err = (body as { error?: { code?: string; message?: string; details?: unknown } })
-    ?.error;
+  const err = (body as { error?: { code?: string; message?: string; details?: unknown } })?.error;
   if (err?.message) return new ApiError(status, err.code ?? "error", err.message, err.details);
   if (status === 0) return new ApiError(0, "network", "Cannot reach the API. Is it running?");
   return new ApiError(status, "error", `Request failed (${status})`);

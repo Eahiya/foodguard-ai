@@ -10,10 +10,20 @@ import { cn } from "@/lib/utils";
 
 /** Crop calendar strip (sowing / harvest / lean season) and credited IKS notes. */
 export function SeasonalContext({ iks, currentMonth }: { iks: Iks; currentMonth?: number }) {
-  const hasCalendar = iks.calendar.some((m) => m.sowing.length || m.harvest.length || m.lean_season);
+  const hasCalendar = iks.calendar.some(
+    (m) => m.sowing.length || m.harvest.length || m.lean_season,
+  );
   const rows: { label: string; cell: (i: number) => string[]; className: string }[] = [
-    { label: "Sowing", cell: (i) => iks.calendar[i].sowing, className: "bg-leaf/15 text-leaf-dark dark:text-[#6fd08b]" },
-    { label: "Harvest", cell: (i) => iks.calendar[i].harvest, className: "bg-amber/25 text-on-amber dark:text-amber" },
+    {
+      label: "Sowing",
+      cell: (i) => iks.calendar[i].sowing,
+      className: "bg-leaf/15 text-leaf-dark dark:text-[#6fd08b]",
+    },
+    {
+      label: "Harvest",
+      cell: (i) => iks.calendar[i].harvest,
+      className: "bg-amber/25 text-on-amber dark:text-amber",
+    },
     {
       label: "Lean season",
       cell: (i) => (iks.calendar[i].lean_season ? ["Lean"] : []),
@@ -35,14 +45,17 @@ export function SeasonalContext({ iks, currentMonth }: { iks: Iks; currentMonth?
               <caption className="sr-only">Crop calendar for {iks.country}, by month</caption>
               <thead>
                 <tr>
-                  <th scope="col" className="w-24 text-left font-semibold text-muted">
+                  <th scope="col" className="text-muted w-24 text-left font-semibold">
                     <span className="sr-only">Activity</span>
                   </th>
                   {MONTH_NAMES.map((m, i) => (
                     <th
                       key={m}
                       scope="col"
-                      className={cn("font-semibold text-muted", currentMonth === i + 1 && "text-navy dark:text-white")}
+                      className={cn(
+                        "text-muted font-semibold",
+                        currentMonth === i + 1 && "text-navy dark:text-white",
+                      )}
                       aria-current={currentMonth === i + 1 ? "date" : undefined}
                     >
                       {m}
@@ -53,7 +66,7 @@ export function SeasonalContext({ iks, currentMonth }: { iks: Iks; currentMonth?
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.label}>
-                    <th scope="row" className="text-left font-medium text-ink">
+                    <th scope="row" className="text-ink text-left font-medium">
                       {r.label}
                     </th>
                     {MONTH_NAMES.map((m, i) => {
@@ -61,7 +74,10 @@ export function SeasonalContext({ iks, currentMonth }: { iks: Iks; currentMonth?
                       return (
                         <td
                           key={m}
-                          className={cn("h-8 rounded text-center font-medium", v.length ? r.className : "bg-line/30")}
+                          className={cn(
+                            "h-8 rounded text-center font-medium",
+                            v.length ? r.className : "bg-line/30",
+                          )}
                         >
                           {v.length ? v.join(", ") : <span className="sr-only">none</span>}
                         </td>
@@ -81,17 +97,17 @@ export function SeasonalContext({ iks, currentMonth }: { iks: Iks; currentMonth?
         {iks.notes.length > 0 && (
           <ul className="space-y-3">
             {iks.notes.map((n) => (
-              <li key={n.season} className="rounded-lg border border-line p-4">
-                <p className="font-medium text-ink">{n.season}</p>
-                <p className="mt-1 text-sm text-ink">{n.note}</p>
-                <p className="mt-2 text-xs text-muted">
+              <li key={n.season} className="border-line rounded-lg border p-4">
+                <p className="text-ink font-medium">{n.season}</p>
+                <p className="text-ink mt-1 text-sm">{n.note}</p>
+                <p className="text-muted mt-2 text-xs">
                   Credit: {n.credit} · Source: {n.source}
                 </p>
               </li>
             ))}
           </ul>
         )}
-        <p className="flex gap-2 text-xs text-muted">
+        <p className="text-muted flex gap-2 text-xs">
           <Info className="size-4 shrink-0" aria-hidden /> {iks.disclaimer}
         </p>
       </CardBody>

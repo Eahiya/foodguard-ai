@@ -54,7 +54,10 @@ export function buildForecastOption(
   const fc = [...forecasts].sort((a, b) => a.horizon - b.horizon);
   const anchor = last ? [[last.month, last.price_local]] : [];
   const lower = [...anchor, ...fc.map((f) => [f.target_month, f.p10])];
-  const width = [...(last ? [[last.month, 0]] : []), ...fc.map((f) => [f.target_month, f.p90 - f.p10])];
+  const width = [
+    ...(last ? [[last.month, 0]] : []),
+    ...fc.map((f) => [f.target_month, f.p90 - f.p10]),
+  ];
   const median = [...anchor, ...fc.map((f) => [f.target_month, f.p50])];
   const shading = alpsRuns(points).map((r) => [
     {
@@ -98,7 +101,14 @@ export function buildForecastOption(
     },
     dataZoom: [
       { type: "inside", startValue: start },
-      { type: "slider", startValue: start, height: 20, bottom: 8, borderColor: t.grid, textStyle: { color: t.muted } },
+      {
+        type: "slider",
+        startValue: start,
+        height: 20,
+        bottom: 8,
+        borderColor: t.grid,
+        textStyle: { color: t.muted },
+      },
     ],
     series: [
       {
@@ -147,22 +157,28 @@ export function forecastTable(points: SeriesPoint[], forecasts: Forecast[]): Dat
   return {
     columns: ["Month", "Price", "ALPS band", "Forecast p10", "Forecast p50", "Forecast p90"],
     rows: [
-      ...[...points].reverse().slice(0, 36).reverse().map((p) => [
-        formatMonth(p.month),
-        formatNumber(p.price_local),
-        alpsInfo(p.alps_band)?.label ?? "—",
-        null,
-        null,
-        null,
-      ]),
-      ...[...forecasts].sort((a, b) => a.horizon - b.horizon).map((f) => [
-        `${formatMonth(f.target_month)} (forecast)`,
-        null,
-        alpsInfo(f.alps_band)?.label ?? "—",
-        formatNumber(f.p10),
-        formatNumber(f.p50),
-        formatNumber(f.p90),
-      ]),
+      ...[...points]
+        .reverse()
+        .slice(0, 36)
+        .reverse()
+        .map((p) => [
+          formatMonth(p.month),
+          formatNumber(p.price_local),
+          alpsInfo(p.alps_band)?.label ?? "—",
+          null,
+          null,
+          null,
+        ]),
+      ...[...forecasts]
+        .sort((a, b) => a.horizon - b.horizon)
+        .map((f) => [
+          `${formatMonth(f.target_month)} (forecast)`,
+          null,
+          alpsInfo(f.alps_band)?.label ?? "—",
+          formatNumber(f.p10),
+          formatNumber(f.p50),
+          formatNumber(f.p90),
+        ]),
     ],
   };
 }
@@ -188,7 +204,11 @@ export function AlpsLegend() {
     <ul className="flex flex-wrap gap-x-4 gap-y-1" aria-label="ALPS band colours">
       {ALPS_BANDS.map((b) => (
         <li key={b.band} className="flex items-center gap-1.5">
-          <span aria-hidden className="inline-block size-3 rounded-sm" style={{ background: b.color }} />
+          <span
+            aria-hidden
+            className="inline-block size-3 rounded-sm"
+            style={{ background: b.color }}
+          />
           {b.label} <span className="text-muted">({b.range})</span>
         </li>
       ))}

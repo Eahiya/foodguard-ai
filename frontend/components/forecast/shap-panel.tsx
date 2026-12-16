@@ -30,15 +30,27 @@ export interface WaterfallStep {
 
 /** Base value → each listed contribution → "other features" → model output. */
 export function waterfallSteps(block: ShapBlock): WaterfallStep[] {
-  const steps: WaterfallStep[] = [{ label: "Average prediction", start: 0, end: block.base, kind: "base" }];
+  const steps: WaterfallStep[] = [
+    { label: "Average prediction", start: 0, end: block.base, kind: "base" },
+  ];
   let acc = block.base;
   for (const item of block.top) {
-    steps.push({ label: featureLabel(item.feature), start: acc, end: acc + item.shap, kind: item.shap >= 0 ? "up" : "down" });
+    steps.push({
+      label: featureLabel(item.feature),
+      start: acc,
+      end: acc + item.shap,
+      kind: item.shap >= 0 ? "up" : "down",
+    });
     acc += item.shap;
   }
   const rest = block.output - acc;
   if (Math.abs(rest) > 1e-9) {
-    steps.push({ label: "All other features", start: acc, end: block.output, kind: rest >= 0 ? "up" : "down" });
+    steps.push({
+      label: "All other features",
+      start: acc,
+      end: block.output,
+      kind: rest >= 0 ? "up" : "down",
+    });
   }
   steps.push({ label: "This forecast", start: 0, end: block.output, kind: "total" });
   return steps;
@@ -57,7 +69,11 @@ function groupedOption(rows: [string, number][], t: ChartTheme): EChartsOption {
         return `${name}: ${value >= 0 ? "raises" : "lowers"} it by ${formatNumber(Math.abs(value), 3)}`;
       },
     },
-    xAxis: { type: "value", axisLabel: { color: t.muted, hideOverlap: true }, splitLine: { lineStyle: { color: t.grid } } },
+    xAxis: {
+      type: "value",
+      axisLabel: { color: t.muted, hideOverlap: true },
+      splitLine: { lineStyle: { color: t.grid } },
+    },
     yAxis: {
       type: "category",
       data: ordered.map((r) => r[0]),
@@ -71,7 +87,10 @@ function groupedOption(rows: [string, number][], t: ChartTheme): EChartsOption {
         barMaxWidth: 18,
         data: ordered.map(([, v]) => ({
           value: v,
-          itemStyle: { color: v >= 0 ? up : down, borderRadius: v >= 0 ? [0, 4, 4, 0] : [4, 0, 0, 4] },
+          itemStyle: {
+            color: v >= 0 ? up : down,
+            borderRadius: v >= 0 ? [0, 4, 4, 0] : [4, 0, 0, 4],
+          },
         })),
       },
     ],
@@ -102,7 +121,11 @@ function waterfallOption(steps: WaterfallStep[], t: ChartTheme): EChartsOption {
     },
     xAxis: {
       type: "value",
-      axisLabel: { color: t.muted, hideOverlap: true, formatter: (v: number) => formatNumber(v - offset, 2) },
+      axisLabel: {
+        color: t.muted,
+        hideOverlap: true,
+        formatter: (v: number) => formatNumber(v - offset, 2),
+      },
       splitLine: { lineStyle: { color: t.grid } },
     },
     yAxis: {
@@ -157,7 +180,10 @@ export function ShapPanel({
   const block = shap[target];
   const steps = React.useMemo(() => (block ? waterfallSteps(block) : []), [block]);
   const { label, unit } = TARGET_TEXT[target];
-  const top = rows.slice(0, 3).map(([k, v]) => `${k} ${v >= 0 ? "raises" : "lowers"} it`).join("; ");
+  const top = rows
+    .slice(0, 3)
+    .map(([k, v]) => `${k} ${v >= 0 ? "raises" : "lowers"} it`)
+    .join("; ");
 
   const gOpt = React.useCallback((t: ChartTheme) => groupedOption(rows, t), [rows]);
   const wOpt = React.useCallback((t: ChartTheme) => waterfallOption(steps, t), [steps]);
@@ -165,8 +191,8 @@ export function ShapPanel({
   return (
     <section aria-labelledby="why-heading" className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h2 id="why-heading" className="font-serif text-xl font-semibold text-ink">
-          Why? <span className="text-base font-normal text-muted">{context}</span>
+        <h2 id="why-heading" className="text-ink font-serif text-xl font-semibold">
+          Why? <span className="text-muted text-base font-normal">{context}</span>
         </h2>
         <Segmented
           label="Explain"
@@ -178,9 +204,9 @@ export function ShapPanel({
           ]}
         />
       </div>
-      <div className="flex gap-3 rounded-xl border border-line bg-card p-4 shadow-card">
-        <Lightbulb className="mt-0.5 size-5 shrink-0 text-amber-dark dark:text-amber" aria-hidden />
-        <p className="text-sm leading-relaxed text-ink" data-testid="narrative">
+      <div className="border-line bg-card shadow-card flex gap-3 rounded-xl border p-4">
+        <Lightbulb className="text-amber-dark dark:text-amber mt-0.5 size-5 shrink-0" aria-hidden />
+        <p className="text-ink text-sm leading-relaxed" data-testid="narrative">
           {narrative}
         </p>
       </div>
@@ -206,8 +232,14 @@ export function ShapPanel({
             columns: ["Step", "Feature value", "Contribution", "Running total"],
             rows: steps.map((s, i) => {
               const item = i > 0 && i <= (block?.top.length ?? 0) ? block?.top[i - 1] : undefined;
-              const delta = s.kind === "base" || s.kind === "total" ? null : formatNumber(s.end - s.start, 4);
-              return [s.label, item?.value != null ? formatNumber(item.value, 3) : null, delta, formatNumber(s.end, 4)];
+              const delta =
+                s.kind === "base" || s.kind === "total" ? null : formatNumber(s.end - s.start, 4);
+              return [
+                s.label,
+                item?.value != null ? formatNumber(item.value, 3) : null,
+                delta,
+                formatNumber(s.end, 4),
+              ];
             }),
           }}
           footer="These are the inputs the model relied on, not proven causes."

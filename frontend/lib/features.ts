@@ -1,6 +1,7 @@
 /** Plain-language names for model features (feature codes from the model bundle). */
 
-const LAG = (n: string) => (n === "0" ? "this month" : n === "1" ? "last month" : `${n} months ago`);
+const LAG = (n: string) =>
+  n === "0" ? "this month" : n === "1" ? "last month" : `${n} months ago`;
 
 const FIXED: Record<string, string> = {
   mom_3m: "Price change over 3 months",

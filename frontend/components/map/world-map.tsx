@@ -28,7 +28,9 @@ type Props = { name: string; iso3?: string; fill?: string; spike?: number; band?
 // Served from public/ (scripts/copy-maplibre-worker.mjs); see that script for why.
 setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
 
-const topo = countries110m as unknown as Topology<{ countries: GeometryCollection<{ name: string }> }>;
+const topo = countries110m as unknown as Topology<{
+  countries: GeometryCollection<{ name: string }>;
+}>;
 /**
  * Rings that cross the antimeridian (Russia's Chukotka, Fiji) come out of world-atlas with
  * longitudes jumping from +180 to −180, which draws a band across the map. Shift the
@@ -42,21 +44,30 @@ function unwrapRing(ring: number[][]): number[][] {
 
 function unwrap(g: Geometry): Geometry {
   if (g.type === "Polygon") return { ...g, coordinates: g.coordinates.map(unwrapRing) };
-  if (g.type === "MultiPolygon") return { ...g, coordinates: g.coordinates.map((p) => p.map(unwrapRing)) };
+  if (g.type === "MultiPolygon")
+    return { ...g, coordinates: g.coordinates.map((p) => p.map(unwrapRing)) };
   return g;
 }
 
 const RAW = feature(topo, topo.objects.countries) as unknown as FeatureCollection<Geometry, Props>;
 const WORLD: FeatureCollection<Geometry, Props> = {
   ...RAW,
-  features: RAW.features.filter((f) => String(f.id) !== "010").map((f) => ({ ...f, geometry: unwrap(f.geometry) })),
+  features: RAW.features
+    .filter((f) => String(f.id) !== "010")
+    .map((f) => ({ ...f, geometry: unwrap(f.geometry) })),
 };
 
 function blankStyle(dark: boolean): StyleSpecification {
   return {
     version: 8,
     sources: {},
-    layers: [{ id: "ocean", type: "background", paint: { "background-color": dark ? "#0b1424" : "#eaf1f9" } }],
+    layers: [
+      {
+        id: "ocean",
+        type: "background",
+        paint: { "background-color": dark ? "#0b1424" : "#eaf1f9" },
+      },
+    ],
   };
 }
 
@@ -148,7 +159,13 @@ export const WorldMap = React.forwardRef<
   );
 
   return (
-    <div ref={box} role="group" aria-roledescription="map" aria-label={label} className="relative h-[420px] w-full overflow-hidden rounded-lg">
+    <div
+      ref={box}
+      role="group"
+      aria-roledescription="map"
+      aria-label={label}
+      className="relative h-[420px] w-full overflow-hidden rounded-lg"
+    >
       <Map
         ref={map}
         initialViewState={{ bounds: [-170, -58, 180, 78], fitBoundsOptions: { padding: 8 } }}
@@ -166,7 +183,10 @@ export const WorldMap = React.forwardRef<
         dragRotate={false}
         touchPitch={false}
         renderWorldCopies={false}
-        attributionControl={{ compact: true, customAttribution: "Boundaries: Natural Earth (public domain)" }}
+        attributionControl={{
+          compact: true,
+          customAttribution: "Boundaries: Natural Earth (public domain)",
+        }}
         canvasContextAttributes={{ preserveDrawingBuffer: true }}
         style={{ width: "100%", height: "100%" }}
       >
@@ -186,12 +206,19 @@ export const WorldMap = React.forwardRef<
           />
         </Source>
         {hover && (
-          <Popup longitude={hover.lng} latitude={hover.lat} closeButton={false} offset={12} maxWidth="240px">
+          <Popup
+            longitude={hover.lng}
+            latitude={hover.lat}
+            closeButton={false}
+            offset={12}
+            maxWidth="240px"
+          >
             <div className="text-sm text-[#1a2433]">
               <p className="font-semibold">{hover.p.name}</p>
               {hover.p.spike != null && (
                 <p>
-                  Spike risk {Math.round(hover.p.spike * 100)}% ({RISK_LABEL[riskLevel(hover.p.spike)]})
+                  Spike risk {Math.round(hover.p.spike * 100)}% (
+                  {RISK_LABEL[riskLevel(hover.p.spike)]})
                 </p>
               )}
               {hover.p.band && <p>ALPS band: {alpsInfo(hover.p.band)?.label}</p>}

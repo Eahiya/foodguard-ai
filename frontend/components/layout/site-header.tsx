@@ -30,7 +30,8 @@ const NAV: { href: string; label: string; role?: Role }[] = [
 function useUnread(enabled: boolean) {
   return useQuery({
     queryKey: ["alerts", "unread"],
-    queryFn: () => unwrap(api.GET("/api/v1/alerts", { params: { query: { limit: 1, unread_only: true } } })),
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/alerts", { params: { query: { limit: 1, unread_only: true } } })),
     enabled,
     refetchInterval: 120_000,
     select: (d) => d.unread,
@@ -62,26 +63,29 @@ export function SiteHeader() {
         onClick={onClick}
         aria-current={isActive(n.href) ? "page" : undefined}
         className={cn(
-          "relative rounded-md px-3 py-2 text-sm font-medium text-muted transition-colors hover:text-ink",
+          "text-muted hover:text-ink relative rounded-md px-3 py-2 text-sm font-medium transition-colors",
           isActive(n.href) && "text-navy dark:text-white",
         )}
       >
         {n.label}
         {n.href === "/alerts" && unread > 0 && (
-          <span className="ml-1.5 rounded-full bg-crimson px-1.5 py-0.5 text-[10px] font-bold text-white">
+          <span className="bg-crimson ml-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold text-white">
             <span className="sr-only">, </span>
             {unread}
             <span className="sr-only"> unread</span>
           </span>
         )}
         {isActive(n.href) && (
-          <span aria-hidden className="absolute inset-x-3 -bottom-[13px] hidden h-0.5 rounded bg-navy lg:block dark:bg-[#6fa8ec]" />
+          <span
+            aria-hidden
+            className="bg-navy absolute inset-x-3 -bottom-[13px] hidden h-0.5 rounded lg:block dark:bg-[#6fa8ec]"
+          />
         )}
       </Link>
     ));
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-card/90 backdrop-blur supports-[backdrop-filter]:bg-card/75">
+    <header className="border-line bg-card/90 supports-[backdrop-filter]:bg-card/75 sticky top-0 z-40 border-b backdrop-blur">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6">
         <Logo />
         <nav aria-label="Main" className="ml-4 hidden flex-1 items-center gap-0.5 lg:flex">
@@ -100,7 +104,11 @@ export function SiteHeader() {
               )}
               <DropdownMenu.Root>
                 <DropdownMenu.Trigger asChild>
-                  <Button variant="ghost" size="icon" aria-label={`Account menu for ${user.full_name}`}>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Account menu for ${user.full_name}`}
+                  >
                     <UserIcon />
                   </Button>
                 </DropdownMenu.Trigger>
@@ -108,18 +116,18 @@ export function SiteHeader() {
                   <DropdownMenu.Content
                     align="end"
                     sideOffset={8}
-                    className="z-50 min-w-56 rounded-xl border border-line bg-card p-1 text-ink shadow-card"
+                    className="border-line bg-card text-ink shadow-card z-50 min-w-56 rounded-xl border p-1"
                   >
                     <div className="px-3 py-2">
                       <p className="text-sm font-medium">{user.full_name}</p>
-                      <p className="text-xs text-muted">
+                      <p className="text-muted text-xs">
                         {user.email} · {user.role}
                       </p>
                     </div>
-                    <DropdownMenu.Separator className="my-1 h-px bg-line" />
+                    <DropdownMenu.Separator className="bg-line my-1 h-px" />
                     <DropdownMenu.Item
                       onSelect={onLogout}
-                      className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-[highlighted]:bg-navy/10"
+                      className="data-[highlighted]:bg-navy/10 flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm outline-none"
                     >
                       <LogOut className="size-4" /> Sign out
                     </DropdownMenu.Item>
@@ -140,7 +148,7 @@ export function SiteHeader() {
             </Dialog.Trigger>
             <Dialog.Portal>
               <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" />
-              <Dialog.Content className="fixed inset-y-0 right-0 z-50 flex w-72 max-w-[85vw] flex-col gap-1 bg-card p-4 shadow-xl">
+              <Dialog.Content className="bg-card fixed inset-y-0 right-0 z-50 flex w-72 max-w-[85vw] flex-col gap-1 p-4 shadow-xl">
                 <div className="mb-2 flex items-center justify-between">
                   <Dialog.Title className="font-serif text-lg font-semibold">Menu</Dialog.Title>
                   <Dialog.Close asChild>
@@ -153,7 +161,11 @@ export function SiteHeader() {
                 <nav aria-label="Mobile" className="flex flex-col">
                   {navLinks(() => setOpen(false))}
                   {!user && (
-                    <Link href="/login" onClick={() => setOpen(false)} className="rounded-md px-3 py-2 text-sm font-medium text-navy dark:text-white">
+                    <Link
+                      href="/login"
+                      onClick={() => setOpen(false)}
+                      className="text-navy rounded-md px-3 py-2 text-sm font-medium dark:text-white"
+                    >
                       Sign in
                     </Link>
                   )}

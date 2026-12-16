@@ -19,19 +19,34 @@ import { Segmented } from "@/components/ui/segmented";
 import { EmptyState, ErrorState, LoadingBlock, QueryState } from "@/components/ui/states";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { download } from "@/lib/api/client";
-import { useCountries, useDrivers, useExplanation, useForecasts, useIks, useSeries } from "@/lib/api/hooks";
+import {
+  useCountries,
+  useDrivers,
+  useExplanation,
+  useForecasts,
+  useIks,
+  useSeries,
+} from "@/lib/api/hooks";
 import type { Grouped, ShapPayload } from "@/lib/api/types";
 import { formatChange, formatPrice } from "@/lib/format";
 import { COMMODITIES, commodityLabel } from "@/lib/risk";
 
-function CommodityView({ iso3, commodity, country }: { iso3: string; commodity: string; country: string }) {
+function CommodityView({
+  iso3,
+  commodity,
+  country,
+}: {
+  iso3: string;
+  commodity: string;
+  country: string;
+}) {
   const series = useSeries(iso3, commodity);
   const fc = useForecasts(iso3, commodity);
   const [h, setH] = React.useState<"1" | "3">("1");
   const chosen = fc.data?.forecasts.find((f) => f.horizon === Number(h));
   const expl = useExplanation(chosen?.id);
 
-  if (series.isPending || fc.isPending) return <LoadingBlock className="rounded-xl bg-card p-6" />;
+  if (series.isPending || fc.isPending) return <LoadingBlock className="bg-card rounded-xl p-6" />;
   if (series.isError || fc.isError)
     return (
       <Card>
@@ -52,7 +67,11 @@ function CommodityView({ iso3, commodity, country }: { iso3: string; commodity: 
 
   return (
     <div className="space-y-6">
-      <Provenance modelVersion={first?.model_version} dataAsOf={first?.data_as_of ?? f.last_month} isDemo={s.is_demo} />
+      <Provenance
+        modelVersion={first?.model_version}
+        dataAsOf={first?.data_as_of ?? f.last_month}
+        isDemo={s.is_demo}
+      />
       {f.forecasts.length === 0 ? (
         <Card>
           <EmptyState title="No forecast for this series">
@@ -76,7 +95,13 @@ function CommodityView({ iso3, commodity, country }: { iso3: string; commodity: 
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1">
           {first && <SpikeCard forecast={first} />}
           {f.forecasts.map((x) => (
-            <ForecastSummary key={x.id} forecast={x} lastPrice={f.last_price} currency={f.currency} unit={f.unit} />
+            <ForecastSummary
+              key={x.id}
+              forecast={x}
+              lastPrice={f.last_price}
+              currency={f.currency}
+              unit={f.unit}
+            />
           ))}
         </div>
       </div>
@@ -86,7 +111,10 @@ function CommodityView({ iso3, commodity, country }: { iso3: string; commodity: 
             label="Explain the forecast for"
             value={h}
             onChange={setH}
-            options={f.forecasts.map((x) => ({ value: String(x.horizon) as "1" | "3", label: `${x.horizon}-month forecast` }))}
+            options={f.forecasts.map((x) => ({
+              value: String(x.horizon) as "1" | "3",
+              label: `${x.horizon}-month forecast`,
+            }))}
           />
           <QueryState query={expl}>
             {(e) => (
@@ -120,16 +148,24 @@ export default function CountryPage() {
   const country = countries.data?.find((c) => c.iso3 === iso3);
   const available = COMMODITIES.filter((c) => country?.coverage.some((v) => v.commodity === c));
   const requested = params.get("commodity") ?? "";
-  const commodity = available.includes(requested as (typeof COMMODITIES)[number]) ? requested : available[0];
+  const commodity = available.includes(requested as (typeof COMMODITIES)[number])
+    ? requested
+    : available[0];
 
   async function get(kind: "pdf" | "csv") {
     setBusy(kind);
     setDlError(null);
     try {
       if (kind === "pdf")
-        await download(`/api/v1/reports/${iso3}.pdf?commodity=${commodity}`, `foodguard-${iso3}-${commodity}.pdf`);
+        await download(
+          `/api/v1/reports/${iso3}.pdf?commodity=${commodity}`,
+          `foodguard-${iso3}-${commodity}.pdf`,
+        );
       else
-        await download(`/api/v1/export/forecasts.csv?iso3=${iso3}&commodity=${commodity}`, `foodguard-${iso3}-${commodity}.csv`);
+        await download(
+          `/api/v1/export/forecasts.csv?iso3=${iso3}&commodity=${commodity}`,
+          `foodguard-${iso3}-${commodity}.csv`,
+        );
     } catch (e) {
       setDlError(e instanceof Error ? e.message : "Download failed");
     } finally {
@@ -138,7 +174,8 @@ export default function CountryPage() {
   }
 
   if (countries.isPending) return <LoadingBlock />;
-  if (countries.isError) return <ErrorState error={countries.error} onRetry={() => void countries.refetch()} />;
+  if (countries.isError)
+    return <ErrorState error={countries.error} onRetry={() => void countries.refetch()} />;
   if (!country)
     return (
       <Card>
@@ -163,11 +200,21 @@ export default function CountryPage() {
         actions={
           commodity && (
             <>
-              <Button variant="secondary" size="sm" onClick={() => get("pdf")} disabled={busy !== null}>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => get("pdf")}
+                disabled={busy !== null}
+              >
                 <FileText /> {busy === "pdf" ? "Preparing…" : "Country brief (PDF)"}
               </Button>
               {hasRole(user, "analyst") && (
-                <Button variant="secondary" size="sm" onClick={() => get("csv")} disabled={busy !== null}>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => get("csv")}
+                  disabled={busy !== null}
+                >
                   <FileDown /> {busy === "csv" ? "Preparing…" : "Forecasts (CSV)"}
                 </Button>
               )}
@@ -176,7 +223,10 @@ export default function CountryPage() {
         }
       />
       {dlError && (
-        <p role="alert" className="mb-4 rounded-lg bg-crimson/10 px-3 py-2 text-sm text-crimson dark:text-[#f08a80]">
+        <p
+          role="alert"
+          className="bg-crimson/10 text-crimson mb-4 rounded-lg px-3 py-2 text-sm dark:text-[#f08a80]"
+        >
           {dlError}
         </p>
       )}
@@ -187,7 +237,9 @@ export default function CountryPage() {
       ) : (
         <Tabs
           value={commodity}
-          onValueChange={(c) => router.replace(`/country/${iso3}?commodity=${c}`, { scroll: false })}
+          onValueChange={(c) =>
+            router.replace(`/country/${iso3}?commodity=${c}`, { scroll: false })
+          }
         >
           <TabsList aria-label="Commodity">
             {available.map((c) => (

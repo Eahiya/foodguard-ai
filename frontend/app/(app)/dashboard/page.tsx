@@ -82,7 +82,7 @@ export default function DashboardPage() {
 
       <QueryState
         query={overview}
-        loading={<LoadingBlock className="rounded-xl bg-card p-6" label="Loading the overview" />}
+        loading={<LoadingBlock className="bg-card rounded-xl p-6" label="Loading the overview" />}
         isEmpty={(d) => d.items.length === 0}
         empty={
           <Card>

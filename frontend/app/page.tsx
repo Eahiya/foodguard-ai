@@ -8,15 +8,16 @@ import { Card } from "@/components/ui/card";
 import { SDGS } from "@/lib/content";
 import { FadeUp } from "@/lib/motion";
 
-
 export default function Landing() {
   return (
     <>
-      <section className="relative overflow-hidden bg-gradient-to-b from-navy to-navy-deep text-white">
+      <section className="from-navy to-navy-deep relative overflow-hidden bg-gradient-to-b text-white">
         <div className="mx-auto grid max-w-7xl gap-10 px-4 py-16 sm:px-6 md:grid-cols-[1.4fr_1fr] md:py-24">
           <FadeUp>
-            <p className="text-sm font-semibold uppercase tracking-widest text-amber">FoodGuard AI</p>
-            <h1 className="mt-3 font-serif text-4xl font-semibold leading-tight sm:text-5xl">
+            <p className="text-amber text-sm font-semibold tracking-widest uppercase">
+              FoodGuard AI
+            </p>
+            <h1 className="mt-3 font-serif text-4xl leading-tight font-semibold sm:text-5xl">
               Predicting food price risks before they become crises
             </h1>
             <p className="mt-5 max-w-xl text-lg text-white/85">
@@ -24,12 +25,21 @@ export default function Landing() {
               calibrated spike-risk score, and a plain-language explanation of every forecast.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Button asChild size="lg" className="bg-amber text-on-amber hover:bg-[#e09a2c] dark:bg-amber dark:hover:bg-[#e09a2c]">
+              <Button
+                asChild
+                size="lg"
+                className="bg-amber text-on-amber dark:bg-amber hover:bg-[#e09a2c] dark:hover:bg-[#e09a2c]"
+              >
                 <Link href="/dashboard">
                   Open the dashboard <ArrowRight />
                 </Link>
               </Button>
-              <Button asChild size="lg" variant="ghost" className="text-white hover:bg-white/10 dark:hover:bg-white/10">
+              <Button
+                asChild
+                size="lg"
+                variant="ghost"
+                className="text-white hover:bg-white/10 dark:hover:bg-white/10"
+              >
                 <Link href="/about">How it works</Link>
               </Button>
             </div>
@@ -51,7 +61,7 @@ export default function Landing() {
       <Story />
 
       <section aria-labelledby="sdg-heading" className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-        <h2 id="sdg-heading" className="font-serif text-3xl font-semibold text-ink">
+        <h2 id="sdg-heading" className="text-ink font-serif text-3xl font-semibold">
           Sustainable Development Goals
         </h2>
         <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -59,12 +69,15 @@ export default function Landing() {
             <li key={s.n}>
               <FadeUp delay={i * 0.06}>
                 <Card className="h-full overflow-hidden">
-                  <div className="flex items-center gap-3 px-5 py-4" style={{ background: s.color, color: s.ink ?? "#FFFFFF" }}>
+                  <div
+                    className="flex items-center gap-3 px-5 py-4"
+                    style={{ background: s.color, color: s.ink ?? "#FFFFFF" }}
+                  >
                     <span className="font-serif text-3xl font-bold">{s.n}</span>
                     {/* bold 18px counts as large text (3:1); white on SDG red is 4.2:1 */}
-                    <span className="text-lg font-bold leading-tight">{s.title}</span>
+                    <span className="text-lg leading-tight font-bold">{s.title}</span>
                   </div>
-                  <p className="p-5 text-sm text-ink">{s.text}</p>
+                  <p className="text-ink p-5 text-sm">{s.text}</p>
                 </Card>
               </FadeUp>
             </li>
@@ -75,20 +88,23 @@ export default function Landing() {
       <section aria-labelledby="annam-heading" className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
         <FadeUp>
           <Card className="grid gap-6 p-8 md:grid-cols-[auto_1fr] md:items-center">
-            <span aria-hidden className="inline-flex size-16 items-center justify-center rounded-full bg-leaf/10 text-leaf-dark dark:text-[#6fd08b]">
+            <span
+              aria-hidden
+              className="bg-leaf/10 text-leaf-dark inline-flex size-16 items-center justify-center rounded-full dark:text-[#6fd08b]"
+            >
               <Leaf className="size-8" />
             </span>
             <div>
-              <h2 id="annam-heading" className="font-serif text-2xl font-semibold text-ink">
+              <h2 id="annam-heading" className="text-ink font-serif text-2xl font-semibold">
                 Annam Bahu Kurvita
               </h2>
-              <p lang="sa" className="mt-2 font-serif text-xl text-navy dark:text-[#8fbaf0]">
+              <p lang="sa" className="text-navy mt-2 font-serif text-xl dark:text-[#8fbaf0]">
                 अन्नं बहु कुर्वीत । तद् व्रतम् ॥
               </p>
-              <p className="mt-1 text-muted">
+              <p className="text-muted mt-1">
                 “Make food plentiful; that is the vow.” (Taittiriya Upanishad 3.9)
               </p>
-              <p className="mt-4 text-ink">
+              <p className="text-ink mt-4">
                 This principle from the Indian Knowledge Systems guides the project. In the app it
                 means seasonal context from Kharif and Rabi crop calendars, and traditional
                 early-warning signs kept as optional, credited notes alongside the model.
@@ -99,12 +115,18 @@ export default function Landing() {
       </section>
 
       <section className="mx-auto max-w-7xl px-4 pb-8 sm:px-6">
-        <Card className="flex flex-col items-start justify-between gap-4 bg-navy p-8 text-white sm:flex-row sm:items-center dark:bg-[#123a6b]">
+        <Card className="bg-navy flex flex-col items-start justify-between gap-4 p-8 text-white sm:flex-row sm:items-center dark:bg-[#123a6b]">
           <div>
             <h2 className="font-serif text-2xl font-semibold">See this month’s risk map</h2>
-            <p className="mt-1 text-white/85">Spike probabilities by country, with the drivers behind each forecast.</p>
+            <p className="mt-1 text-white/85">
+              Spike probabilities by country, with the drivers behind each forecast.
+            </p>
           </div>
-          <Button asChild size="lg" className="bg-white text-navy hover:bg-white/90 dark:bg-white dark:text-navy">
+          <Button
+            asChild
+            size="lg"
+            className="text-navy dark:text-navy bg-white hover:bg-white/90 dark:bg-white"
+          >
             <Link href="/dashboard">
               Go to the dashboard <ArrowRight />
             </Link>

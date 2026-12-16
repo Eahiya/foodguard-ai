@@ -9,7 +9,13 @@ import type { ChartTheme } from "@/lib/chart-theme";
 import type { EChartsOption } from "@/lib/echarts";
 import { formatMonth, formatNumber } from "@/lib/format";
 
-type Row = { month: string; fuel: number | null; fx: number | null; rain: number | null; conflict: number | null };
+type Row = {
+  month: string;
+  fuel: number | null;
+  fx: number | null;
+  rain: number | null;
+  conflict: number | null;
+};
 
 /**
  * Rainfall anomaly as percent of the same calendar month's mean over the loaded window
@@ -38,7 +44,12 @@ export function driverRows(d: Drivers): Row[] {
   });
 }
 
-const PANELS: { key: keyof Omit<Row, "month">; title: string; unit: string; kind: "line" | "bar" }[] = [
+const PANELS: {
+  key: keyof Omit<Row, "month">;
+  title: string;
+  unit: string;
+  kind: "line" | "bar";
+}[] = [
   { key: "fuel", title: "Crude oil (Brent)", unit: "USD/bbl", kind: "line" },
   { key: "fx", title: "Exchange rate", unit: "local per USD", kind: "line" },
   { key: "rain", title: "Rainfall anomaly", unit: "% vs same-month mean", kind: "bar" },
@@ -52,7 +63,10 @@ function option(rows: Row[], t: ChartTheme): EChartsOption {
   const start = rows.length > 36 ? rows[rows.length - 36].month : undefined;
   return {
     axisPointer: { link: [{ xAxisIndex: "all" }] },
-    tooltip: { trigger: "axis", valueFormatter: (v) => (typeof v === "number" ? formatNumber(v, 1) : String(v)) },
+    tooltip: {
+      trigger: "axis",
+      valueFormatter: (v) => (typeof v === "number" ? formatNumber(v, 1) : String(v)),
+    },
     dataZoom: [{ type: "inside", xAxisIndex: [0, 1, 2, 3], startValue: start }],
     title: undefined,
     grid: PANELS.map((_, i) => ({
@@ -90,7 +104,10 @@ function option(rows: Row[], t: ChartTheme): EChartsOption {
       lineStyle: { width: 2, color: t.series[0] },
       itemStyle:
         p.key === "rain"
-          ? { color: (x: { value: [string, number | null] }) => ((x.value[1] ?? 0) >= 0 ? t.series[0] : t.series[1]) }
+          ? {
+              color: (x: { value: [string, number | null] }) =>
+                (x.value[1] ?? 0) >= 0 ? t.series[0] : t.series[1],
+            }
           : { color: p.kind === "bar" ? t.series[3] : t.series[0], borderRadius: 2 },
       barMaxWidth: 8,
     })) as EChartsOption["series"],
@@ -110,14 +127,22 @@ export function DriversChart({ drivers }: { drivers: Drivers }) {
       option={opt}
       height={520}
       table={{
-        columns: ["Month", "Brent (USD/bbl)", "FX (local/USD)", "Rainfall anomaly (%)", "Conflict events"],
-        rows: [...rows].reverse().map((r) => [
-          formatMonth(r.month),
-          formatNumber(r.fuel, 1),
-          formatNumber(r.fx, 2),
-          formatNumber(r.rain, 0),
-          formatNumber(r.conflict, 0),
-        ]),
+        columns: [
+          "Month",
+          "Brent (USD/bbl)",
+          "FX (local/USD)",
+          "Rainfall anomaly (%)",
+          "Conflict events",
+        ],
+        rows: [...rows]
+          .reverse()
+          .map((r) => [
+            formatMonth(r.month),
+            formatNumber(r.fuel, 1),
+            formatNumber(r.fx, 2),
+            formatNumber(r.rain, 0),
+            formatNumber(r.conflict, 0),
+          ]),
       }}
       footer={`Sources: global ${drivers.sources.global ?? "—"}, weather ${drivers.sources.weather ?? "—"}, conflict ${drivers.sources.conflict ?? "—"}${drivers.is_demo ? " (synthetic demo data)" : ""}.`}
     />

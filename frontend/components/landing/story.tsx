@@ -45,13 +45,17 @@ export function Story() {
   );
 
   return (
-    <section ref={ref} aria-labelledby="story-heading" className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
-      <h2 id="story-heading" className="font-serif text-3xl font-semibold text-ink">
+    <section
+      ref={ref}
+      aria-labelledby="story-heading"
+      className="mx-auto max-w-7xl px-4 py-16 sm:px-6"
+    >
+      <h2 id="story-heading" className="text-ink font-serif text-3xl font-semibold">
         From shock to response
       </h2>
-      <div className="relative mt-6 h-1 overflow-hidden rounded-full bg-line" aria-hidden>
+      <div className="bg-line relative mt-6 h-1 overflow-hidden rounded-full" aria-hidden>
         <motion.div
-          className="absolute inset-y-0 left-0 w-full origin-left rounded-full bg-gradient-to-r from-crimson via-amber to-leaf"
+          className="from-crimson via-amber to-leaf absolute inset-y-0 left-0 w-full origin-left rounded-full bg-gradient-to-r"
           style={reduce ? undefined : { scaleX: progress }}
         />
       </div>
@@ -59,15 +63,22 @@ export function Story() {
         {STEPS.map((s, i) => (
           <li key={s.key}>
             <FadeUp delay={i * 0.1}>
-              <Card className={cn("h-full p-6 transition-shadow", active === i && "ring-2 ring-navy/20 dark:ring-white/20")}>
+              <Card
+                className={cn(
+                  "h-full p-6 transition-shadow",
+                  active === i && "ring-navy/20 ring-2 dark:ring-white/20",
+                )}
+              >
                 <div className="flex items-center gap-3">
                   <IconCircle icon={s.icon} tone={s.tone} />
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-muted">Step {i + 1}</p>
-                    <h3 className="font-serif text-xl font-semibold text-ink">{s.title}</h3>
+                    <p className="text-muted text-xs font-semibold tracking-wide uppercase">
+                      Step {i + 1}
+                    </p>
+                    <h3 className="text-ink font-serif text-xl font-semibold">{s.title}</h3>
                   </div>
                 </div>
-                <p className="mt-4 text-ink/90">{s.text}</p>
+                <p className="text-ink/90 mt-4">{s.text}</p>
               </Card>
             </FadeUp>
           </li>

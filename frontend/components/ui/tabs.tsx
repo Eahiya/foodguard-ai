@@ -11,7 +11,7 @@ export function TabsList({ className, ...props }: React.ComponentProps<typeof T.
   return (
     <T.List
       className={cn(
-        "inline-flex max-w-full flex-wrap items-center gap-1 rounded-lg border border-line bg-card p-1",
+        "border-line bg-card inline-flex max-w-full flex-wrap items-center gap-1 rounded-lg border p-1",
         className,
       )}
       {...props}
@@ -23,7 +23,7 @@ export function TabsTrigger({ className, ...props }: React.ComponentProps<typeof
   return (
     <T.Trigger
       className={cn(
-        "rounded-md px-3 py-1.5 text-sm font-medium text-muted transition-colors hover:text-ink data-[state=active]:bg-navy data-[state=active]:text-white dark:data-[state=active]:bg-[#2f6fbf]",
+        "text-muted hover:text-ink data-[state=active]:bg-navy rounded-md px-3 py-1.5 text-sm font-medium transition-colors data-[state=active]:text-white dark:data-[state=active]:bg-[#2f6fbf]",
         className,
       )}
       {...props}

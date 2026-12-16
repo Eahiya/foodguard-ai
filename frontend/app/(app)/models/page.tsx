@@ -22,8 +22,23 @@ import { featureLabel } from "@/lib/features";
 import { formatDateTime, formatMonth, formatNumber, formatPct } from "@/lib/format";
 
 type Row = Record<string, number>;
-type Reliability = { bin_lo: number; bin_hi: number; n: number; observed: number; mean_pred: number };
-type OverTime = { fold: number; origin: string; holdout?: boolean; horizon: number; model: string; n: number; mae_log: number; mase: number };
+type Reliability = {
+  bin_lo: number;
+  bin_hi: number;
+  n: number;
+  observed: number;
+  mean_pred: number;
+};
+type OverTime = {
+  fold: number;
+  origin: string;
+  holdout?: boolean;
+  horizon: number;
+  model: string;
+  n: number;
+  mae_log: number;
+  mase: number;
+};
 
 const MODEL_NAMES: Record<string, string> = {
   seasonal_naive: "Seasonal naive (baseline)",
@@ -38,7 +53,10 @@ const modelName = (m: string) => MODEL_NAMES[m] ?? m;
 
 function MetricsTable({ metrics, point }: { metrics: Record<string, unknown>; point?: string }) {
   const [h, setH] = React.useState<"h1" | "h3">("h1");
-  const pooled = (metrics.pooled as { holdout?: Record<string, Record<string, Row>> } | undefined)?.holdout?.[h] ?? {};
+  const pooled =
+    (metrics.pooled as { holdout?: Record<string, Record<string, Row>> } | undefined)?.holdout?.[
+      h
+    ] ?? {};
   const cls = (metrics.classification as { holdout?: Row } | undefined)?.holdout;
   const models = Object.keys(pooled).sort((a, b) => (pooled[a].mase ?? 9) - (pooled[b].mase ?? 9));
   return (
@@ -66,7 +84,9 @@ function MetricsTable({ metrics, point }: { metrics: Record<string, unknown>; po
             <code>make evaluate</code>.
           </EmptyState>
         ) : (
-          <Table caption={`Price forecast errors, ${h === "h1" ? "1" : "3"}-month horizon, hold-out`}>
+          <Table
+            caption={`Price forecast errors, ${h === "h1" ? "1" : "3"}-month horizon, hold-out`}
+          >
             <thead>
               <tr>
                 <Th>Model</Th>
@@ -92,8 +112,10 @@ function MetricsTable({ metrics, point }: { metrics: Record<string, unknown>; po
                   <Td className="tabular-nums">{formatNumber(pooled[m].mae_log, 4)}</Td>
                   <Td className="tabular-nums">{formatNumber(pooled[m].rmse_log, 4)}</Td>
                   <Td className="tabular-nums">{formatNumber(pooled[m].mape, 2)}%</Td>
-                  <Td className="tabular-nums font-semibold">{formatNumber(pooled[m].mase, 3)}</Td>
-                  <Td className="tabular-nums">{pooled[m].coverage_80 != null ? formatPct(pooled[m].coverage_80, 1) : "—"}</Td>
+                  <Td className="font-semibold tabular-nums">{formatNumber(pooled[m].mase, 3)}</Td>
+                  <Td className="tabular-nums">
+                    {pooled[m].coverage_80 != null ? formatPct(pooled[m].coverage_80, 1) : "—"}
+                  </Td>
                   <Td className="hidden tabular-nums sm:table-cell">{pooled[m].n}</Td>
                 </tr>
               ))}
@@ -102,7 +124,9 @@ function MetricsTable({ metrics, point }: { metrics: Record<string, unknown>; po
         )}
         {cls && (
           <div>
-            <h3 className="mb-2 font-serif text-base font-semibold text-ink">Spike classifier (3-month window, hold-out)</h3>
+            <h3 className="text-ink mb-2 font-serif text-base font-semibold">
+              Spike classifier (3-month window, hold-out)
+            </h3>
             <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
               {[
                 ["ROC-AUC", formatNumber(cls.roc_auc, 3)],
@@ -112,15 +136,15 @@ function MetricsTable({ metrics, point }: { metrics: Record<string, unknown>; po
                 [`Precision @ ${cls.threshold}`, formatPct(cls.precision)],
                 [`Recall @ ${cls.threshold}`, formatPct(cls.recall)],
               ].map(([k, v]) => (
-                <div key={k} className="rounded-lg border border-line p-3">
-                  <dt className="text-xs text-muted">{k}</dt>
-                  <dd className="font-serif text-xl font-semibold tabular-nums text-ink">{v}</dd>
+                <div key={k} className="border-line rounded-lg border p-3">
+                  <dt className="text-muted text-xs">{k}</dt>
+                  <dd className="text-ink font-serif text-xl font-semibold tabular-nums">{v}</dd>
                 </div>
               ))}
             </dl>
-            <p className="mt-2 text-xs text-muted">
-              {cls.n} hold-out rows, {cls.positives} spikes (base rate {formatPct(cls.base_rate)}). PR-AUC should be read
-              against the base rate.
+            <p className="text-muted mt-2 text-xs">
+              {cls.n} hold-out rows, {cls.positives} spikes (base rate {formatPct(cls.base_rate)}).
+              PR-AUC should be read against the base rate.
             </p>
           </div>
         )}
@@ -133,14 +157,46 @@ function calibrationOption(rel: Reliability[], t: ChartTheme): EChartsOption {
   return {
     grid: { left: 56, right: 16, top: 56, bottom: 48 },
     legend: { top: 0, right: 0, textStyle: { color: t.text } },
-    tooltip: { trigger: "item", formatter: (p: unknown) => {
-      const d = (p as { data: [number, number, number] }).data;
-      return `Predicted ${formatPct(d[0])} → observed ${formatPct(d[1])} (${d[2]} rows)`;
-    } },
-    xAxis: { type: "value", min: 0, max: 1, name: "Predicted probability", nameLocation: "middle", nameGap: 28, axisLabel: { color: t.muted, formatter: (v: number) => formatPct(v) }, splitLine: { lineStyle: { color: t.grid } } },
-    yAxis: { type: "value", min: 0, max: 1, name: "Observed frequency", nameTextStyle: { align: "left", color: t.muted }, nameGap: 12, axisLabel: { color: t.muted, formatter: (v: number) => formatPct(v) }, splitLine: { lineStyle: { color: t.grid } } },
+    tooltip: {
+      trigger: "item",
+      formatter: (p: unknown) => {
+        const d = (p as { data: [number, number, number] }).data;
+        return `Predicted ${formatPct(d[0])} → observed ${formatPct(d[1])} (${d[2]} rows)`;
+      },
+    },
+    xAxis: {
+      type: "value",
+      min: 0,
+      max: 1,
+      name: "Predicted probability",
+      nameLocation: "middle",
+      nameGap: 28,
+      axisLabel: { color: t.muted, formatter: (v: number) => formatPct(v) },
+      splitLine: { lineStyle: { color: t.grid } },
+    },
+    yAxis: {
+      type: "value",
+      min: 0,
+      max: 1,
+      name: "Observed frequency",
+      nameTextStyle: { align: "left", color: t.muted },
+      nameGap: 12,
+      axisLabel: { color: t.muted, formatter: (v: number) => formatPct(v) },
+      splitLine: { lineStyle: { color: t.grid } },
+    },
     series: [
-      { name: "Perfect calibration", type: "line", data: [[0, 0], [1, 1]], showSymbol: false, lineStyle: { type: "dashed", color: t.muted, width: 1 }, itemStyle: { color: t.muted }, tooltip: { show: false } },
+      {
+        name: "Perfect calibration",
+        type: "line",
+        data: [
+          [0, 0],
+          [1, 1],
+        ],
+        showSymbol: false,
+        lineStyle: { type: "dashed", color: t.muted, width: 1 },
+        itemStyle: { color: t.muted },
+        tooltip: { show: false },
+      },
       {
         name: "Spike classifier",
         type: "line",
@@ -159,15 +215,35 @@ function overTimeOption(rows: OverTime[], models: string[], t: ChartTheme): ECha
     legend: { top: 0, right: 0, textStyle: { color: t.text } },
     tooltip: { trigger: "axis", valueFormatter: (v) => formatNumber(v as number, 3) },
     xAxis: { type: "time", axisLabel: { color: t.muted } },
-    yAxis: { type: "value", name: "MASE", nameTextStyle: { align: "left", color: t.muted }, nameGap: 12, scale: true, axisLabel: { color: t.muted }, splitLine: { lineStyle: { color: t.grid } } },
+    yAxis: {
+      type: "value",
+      name: "MASE",
+      nameTextStyle: { align: "left", color: t.muted },
+      nameGap: 12,
+      scale: true,
+      axisLabel: { color: t.muted },
+      splitLine: { lineStyle: { color: t.grid } },
+    },
     series: models.map((m, i) => ({
       name: modelName(m),
       type: "line",
-      data: rows.filter((r) => r.model === m).sort((a, b) => a.origin.localeCompare(b.origin)).map((r) => [r.origin, r.mase]),
+      data: rows
+        .filter((r) => r.model === m)
+        .sort((a, b) => a.origin.localeCompare(b.origin))
+        .map((r) => [r.origin, r.mase]),
       lineStyle: { width: 2, color: t.series[i], type: i === 1 ? "dashed" : "solid" },
       itemStyle: { color: t.series[i] },
       symbolSize: 8,
-      markLine: i === 0 ? { silent: true, symbol: "none", data: [{ yAxis: 1 }], lineStyle: { color: t.muted, type: "dotted" }, label: { formatter: "naive = 1", position: "insideEndTop", color: t.muted } } : undefined,
+      markLine:
+        i === 0
+          ? {
+              silent: true,
+              symbol: "none",
+              data: [{ yAxis: 1 }],
+              lineStyle: { color: t.muted, type: "dotted" },
+              label: { formatter: "naive = 1", position: "insideEndTop", color: t.muted },
+            }
+          : undefined,
     })),
   };
 }
@@ -177,9 +253,30 @@ function leadOption(counts: Record<string, number>, t: ChartTheme): EChartsOptio
   return {
     grid: { left: 56, right: 16, top: 16, bottom: 48 },
     tooltip: { trigger: "axis" },
-    xAxis: { type: "category", data: keys.map((k) => (k === "0" ? "No warning" : `${k} month${k === "1" ? "" : "s"}`)), name: "Warning lead time", nameLocation: "middle", nameGap: 32, axisLabel: { color: t.muted } },
-    yAxis: { type: "value", name: "Spike episodes", axisLabel: { color: t.muted }, splitLine: { lineStyle: { color: t.grid } } },
-    series: [{ type: "bar", barMaxWidth: 48, data: keys.map((k) => ({ value: counts[k], itemStyle: { color: k === "0" ? t.muted : t.series[2], borderRadius: [4, 4, 0, 0] } })) }],
+    xAxis: {
+      type: "category",
+      data: keys.map((k) => (k === "0" ? "No warning" : `${k} month${k === "1" ? "" : "s"}`)),
+      name: "Warning lead time",
+      nameLocation: "middle",
+      nameGap: 32,
+      axisLabel: { color: t.muted },
+    },
+    yAxis: {
+      type: "value",
+      name: "Spike episodes",
+      axisLabel: { color: t.muted },
+      splitLine: { lineStyle: { color: t.grid } },
+    },
+    series: [
+      {
+        type: "bar",
+        barMaxWidth: 48,
+        data: keys.map((k) => ({
+          value: counts[k],
+          itemStyle: { color: k === "0" ? t.muted : t.series[2], borderRadius: [4, 4, 0, 0] },
+        })),
+      },
+    ],
   };
 }
 
@@ -188,22 +285,55 @@ function importanceOption(rows: [string, number][], t: ChartTheme): EChartsOptio
   return {
     grid: { left: 180, right: 24, top: 8, bottom: 28 },
     tooltip: { trigger: "item", valueFormatter: (v) => formatNumber(v as number, 4) },
-    xAxis: { type: "value", name: "mean |SHAP|", nameLocation: "middle", nameGap: 22, axisLabel: { color: t.muted }, splitLine: { lineStyle: { color: t.grid } } },
-    yAxis: { type: "category", data: ordered.map((r) => r[0]), axisLabel: { color: t.text, width: 170, overflow: "truncate" }, axisTick: { show: false } },
-    series: [{ type: "bar", barMaxWidth: 16, data: ordered.map(([, v]) => ({ value: v, itemStyle: { color: t.series[0], borderRadius: [0, 4, 4, 0] } })) }],
+    xAxis: {
+      type: "value",
+      name: "mean |SHAP|",
+      nameLocation: "middle",
+      nameGap: 22,
+      axisLabel: { color: t.muted },
+      splitLine: { lineStyle: { color: t.grid } },
+    },
+    yAxis: {
+      type: "category",
+      data: ordered.map((r) => r[0]),
+      axisLabel: { color: t.text, width: 170, overflow: "truncate" },
+      axisTick: { show: false },
+    },
+    series: [
+      {
+        type: "bar",
+        barMaxWidth: 16,
+        data: ordered.map(([, v]) => ({
+          value: v,
+          itemStyle: { color: t.series[0], borderRadius: [0, 4, 4, 0] },
+        })),
+      },
+    ],
   };
 }
 
 function Charts({ m }: { m: ModelMetrics }) {
   const metrics = m.metrics as Record<string, unknown>;
-  const cal = m.calibration as { holdout?: { reliability?: Reliability[] }; method?: { method?: string } };
+  const cal = m.calibration as {
+    holdout?: { reliability?: Reliability[] };
+    method?: { method?: string };
+  };
   const rel = cal.holdout?.reliability ?? [];
   const over = (metrics.over_time as OverTime[] | null | undefined) ?? [];
-  const lead = metrics.lead_time as { lead_counts?: Record<string, number>; warned_share?: number; median_lead_months?: number; episodes?: number } | undefined;
+  const lead = metrics.lead_time as
+    | {
+        lead_counts?: Record<string, number>;
+        warned_share?: number;
+        median_lead_months?: number;
+        episodes?: number;
+      }
+    | undefined;
   const point = (m.config as { point_model?: string }).point_model ?? "lightgbm";
   const [target, setTarget] = React.useState<"spike" | "price_h1" | "price_h3">("spike");
   const [level, setLevel] = React.useState<"families" | "features">("families");
-  const gi = (m.global_importance as Record<string, { families?: Row; features?: Row }>)[target]?.[level] ?? {};
+  const gi =
+    (m.global_importance as Record<string, { families?: Row; features?: Row }>)[target]?.[level] ??
+    {};
   const giRows = Object.entries(gi)
     .sort((a, b) => b[1] - a[1])
     .slice(0, 15)
@@ -218,25 +348,49 @@ function Charts({ m }: { m: ModelMetrics }) {
           title="Calibration curve"
           icon={Crosshair}
           description={`Hold-out reliability of the spike probability (${cal.method?.method ?? "calibrated"}). Points near the diagonal mean “40%” happens about 40% of the time.`}
-          label={`Calibration curve with ${rel.length} bins. ${rel.filter((r) => r.n).map((r) => `predicted ${formatPct(r.mean_pred)} observed ${formatPct(r.observed)}`).slice(0, 4).join("; ")}.`}
+          label={`Calibration curve with ${rel.length} bins. ${rel
+            .filter((r) => r.n)
+            .map((r) => `predicted ${formatPct(r.mean_pred)} observed ${formatPct(r.observed)}`)
+            .slice(0, 4)
+            .join("; ")}.`}
           option={(t) => calibrationOption(rel, t)}
-          table={{ columns: ["Bin", "Rows", "Mean predicted", "Observed"], rows: rel.map((r) => [`${formatPct(r.bin_lo)}–${formatPct(r.bin_hi)}`, r.n, formatPct(r.mean_pred, 1), formatPct(r.observed, 1)]) }}
+          table={{
+            columns: ["Bin", "Rows", "Mean predicted", "Observed"],
+            rows: rel.map((r) => [
+              `${formatPct(r.bin_lo)}–${formatPct(r.bin_hi)}`,
+              r.n,
+              formatPct(r.mean_pred, 1),
+              formatPct(r.observed, 1),
+            ]),
+          }}
         />
       ) : (
-        <Card><EmptyState title="No calibration data for this version" /></Card>
+        <Card>
+          <EmptyState title="No calibration data for this version" />
+        </Card>
       )}
       {lead?.lead_counts ? (
         <ChartCard
           title="Lead time"
           icon={Clock}
           description={`Spike episodes in the back-test by how many months ahead the model first warned (probability ≥ threshold). ${formatPct(lead.warned_share)} of ${lead.episodes} episodes were warned; median lead ${lead.median_lead_months} months.`}
-          label={`Lead-time chart: ${Object.entries(lead.lead_counts).map(([k, v]) => `${v} episodes at ${k} months`).join(", ")}.`}
+          label={`Lead-time chart: ${Object.entries(lead.lead_counts)
+            .map(([k, v]) => `${v} episodes at ${k} months`)
+            .join(", ")}.`}
           option={(t) => leadOption(lead.lead_counts!, t)}
           height={280}
-          table={{ columns: ["Lead (months)", "Episodes"], rows: Object.entries(lead.lead_counts).map(([k, v]) => [k === "0" ? "No warning" : k, v]) }}
+          table={{
+            columns: ["Lead (months)", "Episodes"],
+            rows: Object.entries(lead.lead_counts).map(([k, v]) => [
+              k === "0" ? "No warning" : k,
+              v,
+            ]),
+          }}
         />
       ) : (
-        <Card><EmptyState title="No lead-time data for this version" /></Card>
+        <Card>
+          <EmptyState title="No lead-time data for this version" />
+        </Card>
       )}
       {overRows.length ? (
         <ChartCard
@@ -247,29 +401,64 @@ function Charts({ m }: { m: ModelMetrics }) {
           option={(t) => overTimeOption(overRows, overModels, t)}
           table={{
             columns: ["Origin", "Model", "MASE", "MAE (log)", "Rows", "Hold-out"],
-            rows: overRows.filter((r) => overModels.includes(r.model)).map((r) => [formatMonth(r.origin), modelName(r.model), formatNumber(r.mase, 3), formatNumber(r.mae_log, 4), r.n, r.holdout ? "yes" : "no"]),
+            rows: overRows
+              .filter((r) => overModels.includes(r.model))
+              .map((r) => [
+                formatMonth(r.origin),
+                modelName(r.model),
+                formatNumber(r.mase, 3),
+                formatNumber(r.mae_log, 4),
+                r.n,
+                r.holdout ? "yes" : "no",
+              ]),
           }}
         />
       ) : (
         <Card>
           <CardHeader icon={TrendingDown} title="Back-test error over time" />
-          <EmptyState title="Not stored for this version">This version has no per-origin errors. Run the back-test again (<code>make evaluate</code>) to add them.</EmptyState>
+          <EmptyState title="Not stored for this version">
+            This version has no per-origin errors. Run the back-test again (
+            <code>make evaluate</code>) to add them.
+          </EmptyState>
         </Card>
       )}
       <ChartCard
         title="Global SHAP importance"
         icon={Layers}
         description="Mean absolute SHAP value over the training data."
-        label={`Global importance for ${target}: ${giRows.slice(0, 3).map(([k]) => k).join(", ")} matter most.`}
+        label={`Global importance for ${target}: ${giRows
+          .slice(0, 3)
+          .map(([k]) => k)
+          .join(", ")} matter most.`}
         option={(t) => importanceOption(giRows, t)}
         height={Math.max(260, giRows.length * 24 + 40)}
         action={
           <div className="hidden gap-1 xl:flex">
-            <Segmented label="Target" value={target} onChange={setTarget} options={[{ value: "spike", label: "Spike" }, { value: "price_h1", label: "Price 1m" }, { value: "price_h3", label: "Price 3m" }]} />
-            <Segmented label="Level" value={level} onChange={setLevel} options={[{ value: "families", label: "Families" }, { value: "features", label: "Features" }]} />
+            <Segmented
+              label="Target"
+              value={target}
+              onChange={setTarget}
+              options={[
+                { value: "spike", label: "Spike" },
+                { value: "price_h1", label: "Price 1m" },
+                { value: "price_h3", label: "Price 3m" },
+              ]}
+            />
+            <Segmented
+              label="Level"
+              value={level}
+              onChange={setLevel}
+              options={[
+                { value: "families", label: "Families" },
+                { value: "features", label: "Features" },
+              ]}
+            />
           </div>
         }
-        table={{ columns: [level === "families" ? "Driver family" : "Feature", "mean |SHAP|"], rows: giRows.map(([k, v]) => [k, formatNumber(v, 5)]) }}
+        table={{
+          columns: [level === "families" ? "Driver family" : "Feature", "mean |SHAP|"],
+          rows: giRows.map(([k, v]) => [k, formatNumber(v, 5)]),
+        }}
       />
     </div>
   );
@@ -280,16 +469,28 @@ function Versions() {
   const models = useModels();
   const qc = useQueryClient();
   const promote = useMutation({
-    mutationFn: (version: string) => unwrap(api.POST("/api/v1/models/{version}/promote", { params: { path: { version } } })),
+    mutationFn: (version: string) =>
+      unwrap(api.POST("/api/v1/models/{version}/promote", { params: { path: { version } } })),
     onSuccess: () => void qc.invalidateQueries(),
   });
   const admin = hasRole(user, "admin");
   return (
     <Card>
-      <CardHeader title="Model versions" description={admin ? "Promote a version to make it serve forecasts. The change is audited." : "Only administrators can promote a version."} />
+      <CardHeader
+        title="Model versions"
+        description={
+          admin
+            ? "Promote a version to make it serve forecasts. The change is audited."
+            : "Only administrators can promote a version."
+        }
+      />
       <CardBody>
         {promote.isError && <ErrorState error={promote.error} />}
-        <QueryState query={models} isEmpty={(d) => d.length === 0} empty={<EmptyState title="No model trained yet" />}>
+        <QueryState
+          query={models}
+          isEmpty={(d) => d.length === 0}
+          empty={<EmptyState title="No model trained yet" />}
+        >
           {(list) => (
             <Table caption="Model versions">
               <thead>
@@ -307,18 +508,30 @@ function Versions() {
                   const ho = v.holdout as { h1?: { mase?: number }; spike?: { roc_auc?: number } };
                   return (
                     <tr key={v.version}>
-                      <Td><code className="font-mono text-xs">{v.version}</code></Td>
+                      <Td>
+                        <code className="font-mono text-xs">{v.version}</code>
+                      </Td>
                       <Td className="text-muted">{formatDateTime(v.created_at)}</Td>
                       <Td>{v.point_model ? modelName(v.point_model) : "—"}</Td>
                       <Td className="tabular-nums">{formatNumber(ho.h1?.mase, 3)}</Td>
                       <Td className="tabular-nums">{formatNumber(ho.spike?.roc_auc, 3)}</Td>
                       <Td>
                         {v.is_active ? (
-                          <Badge tone="leaf"><CheckCircle2 className="size-3" aria-hidden /> Active</Badge>
+                          <Badge tone="leaf">
+                            <CheckCircle2 className="size-3" aria-hidden /> Active
+                          </Badge>
                         ) : admin ? (
-                          <Button size="sm" variant="secondary" disabled={promote.isPending} onClick={() => {
-                            if (window.confirm(`Promote ${v.version}? It will serve all forecasts.`)) promote.mutate(v.version);
-                          }}>
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            disabled={promote.isPending}
+                            onClick={() => {
+                              if (
+                                window.confirm(`Promote ${v.version}? It will serve all forecasts.`)
+                              )
+                                promote.mutate(v.version);
+                            }}
+                          >
                             Promote
                           </Button>
                         ) : (
@@ -343,19 +556,27 @@ export default function ModelsPage() {
   const metrics = useModelMetrics(active?.version);
   return (
     <>
-      <PageHeader title="Model performance" description="How well the active model did on data it never saw, against simple baselines." />
+      <PageHeader
+        title="Model performance"
+        description="How well the active model did on data it never saw, against simple baselines."
+      />
       {models.isPending ? (
         <LoadingBlock />
       ) : models.isError ? (
         <ErrorState error={models.error} onRetry={() => void models.refetch()} />
       ) : !active ? (
-        <Card><EmptyState title="No model trained yet" /></Card>
+        <Card>
+          <EmptyState title="No model trained yet" />
+        </Card>
       ) : (
         <div className="space-y-6">
           <QueryState query={metrics}>
             {(m) => (
               <>
-                <MetricsTable metrics={m.metrics as Record<string, unknown>} point={(m.config as { point_model?: string }).point_model} />
+                <MetricsTable
+                  metrics={m.metrics as Record<string, unknown>}
+                  point={(m.config as { point_model?: string }).point_model}
+                />
                 <Charts m={m} />
               </>
             )}

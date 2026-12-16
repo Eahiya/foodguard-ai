@@ -18,13 +18,19 @@ export function TopRiskTable({ horizon, month }: { horizon: number; month?: stri
     queries: COMMODITIES.map((c) => ({
       queryKey: ["overview", c, horizon, month ?? null],
       queryFn: () =>
-        unwrap(api.GET("/api/v1/overview", { params: { query: { commodity: c, horizon, ...(month ? { month } : {}) } } })),
+        unwrap(
+          api.GET("/api/v1/overview", {
+            params: { query: { commodity: c, horizon, ...(month ? { month } : {}) } },
+          }),
+        ),
     })),
   });
   const pending = results.some((r) => r.isPending);
   const failed = results.find((r) => r.isError);
   const rows = results
-    .flatMap((r) => (r.data ? r.data.items.map((i) => ({ ...i, commodity: r.data.commodity })) : []))
+    .flatMap((r) =>
+      r.data ? r.data.items.map((i) => ({ ...i, commodity: r.data.commodity })) : [],
+    )
     .sort((a, b) => b.spike_prob - a.spike_prob)
     .slice(0, 10);
   const version = results.find((r) => r.data)?.data?.model_version;
@@ -40,9 +46,14 @@ export function TopRiskTable({ horizon, month }: { horizon: number; month?: stri
         {pending ? (
           <LoadingBlock />
         ) : failed ? (
-          <ErrorState error={failed.error} onRetry={() => results.forEach((r) => void r.refetch())} />
+          <ErrorState
+            error={failed.error}
+            onRetry={() => results.forEach((r) => void r.refetch())}
+          />
         ) : rows.length === 0 ? (
-          <EmptyState title="No forecasts published yet">Run the pipeline to publish forecasts.</EmptyState>
+          <EmptyState title="No forecasts published yet">
+            Run the pipeline to publish forecasts.
+          </EmptyState>
         ) : (
           <>
             <Table caption="Top 10 country and commodity pairs by spike probability">
@@ -58,12 +69,15 @@ export function TopRiskTable({ horizon, month }: { horizon: number; month?: stri
               </thead>
               <tbody>
                 {rows.map((r, i) => (
-                  <tr key={`${r.iso3}-${r.commodity}`} className="hover:bg-navy/[0.03] dark:hover:bg-white/[0.03]">
-                    <Td className="tabular-nums text-muted">{i + 1}</Td>
+                  <tr
+                    key={`${r.iso3}-${r.commodity}`}
+                    className="hover:bg-navy/[0.03] dark:hover:bg-white/[0.03]"
+                  >
+                    <Td className="text-muted tabular-nums">{i + 1}</Td>
                     <Td>
                       <Link
                         href={`/country/${r.iso3}?commodity=${r.commodity}`}
-                        className="font-medium text-navy underline-offset-2 hover:underline dark:text-[#8fbaf0]"
+                        className="text-navy font-medium underline-offset-2 hover:underline dark:text-[#8fbaf0]"
                       >
                         {r.name}
                       </Link>
@@ -75,13 +89,14 @@ export function TopRiskTable({ horizon, month }: { horizon: number; month?: stri
                     <Td>
                       <RiskBadge band={r.alps_band} />
                     </Td>
-                    <Td className="hidden text-muted md:table-cell">{formatMonth(r.data_as_of)}</Td>
+                    <Td className="text-muted hidden md:table-cell">{formatMonth(r.data_as_of)}</Td>
                   </tr>
                 ))}
               </tbody>
             </Table>
-            <p className="mt-3 text-xs text-muted">
-              Model <code className="font-mono">{version}</code>. Spike probability is calibrated on hold-out data; see Models.
+            <p className="text-muted mt-3 text-xs">
+              Model <code className="font-mono">{version}</code>. Spike probability is calibrated on
+              hold-out data; see Models.
             </p>
           </>
         )}

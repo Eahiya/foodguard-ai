@@ -10,8 +10,7 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         primary: "bg-navy text-white hover:bg-navy-deep dark:bg-[#2f6fbf] dark:hover:bg-[#2a5f9f]",
-        secondary:
-          "border border-line bg-card text-ink hover:bg-surface dark:hover:bg-white/5",
+        secondary: "border border-line bg-card text-ink hover:bg-surface dark:hover:bg-white/5",
         ghost: "text-ink hover:bg-navy/5 dark:hover:bg-white/10",
         danger: "bg-crimson text-white hover:bg-[#9a2a20]",
         link: "text-navy underline-offset-4 hover:underline dark:text-[#8fbaf0]",
@@ -28,15 +27,16 @@ export const buttonVariants = cva(
 );
 
 export interface ButtonProps
-  extends React.ButtonHTMLAttributes<HTMLButtonElement>,
-    VariantProps<typeof buttonVariants> {
+  extends React.ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {
   asChild?: boolean;
 }
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant, size, asChild = false, ...props }, ref) => {
     const Comp = asChild ? Slot.Root : "button";
-    return <Comp ref={ref} className={cn(buttonVariants({ variant, size }), className)} {...props} />;
+    return (
+      <Comp ref={ref} className={cn(buttonVariants({ variant, size }), className)} {...props} />
+    );
   },
 );
 Button.displayName = "Button";

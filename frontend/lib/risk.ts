@@ -36,7 +36,12 @@ export const RISK_LABEL: Record<RiskLevel, string> = {
 
 /** Sequential steps for spike probability (map fills, gauge, table chips). */
 export const SPIKE_STEPS: { from: number; to: number; color: string; label: string }[] = [
-  { from: 0, to: 0.15, color: "#1B7F37", label: "Low" } /* a shade darker than leaf: white text needs 4.5:1 */,
+  {
+    from: 0,
+    to: 0.15,
+    color: "#1B7F37",
+    label: "Low",
+  } /* a shade darker than leaf: white text needs 4.5:1 */,
   { from: 0.15, to: 0.3, color: "#7FA83A", label: "Low" },
   { from: 0.3, to: 0.45, color: "#F2A93B", label: "Moderate" },
   { from: 0.45, to: 0.6, color: "#C77A06", label: "Moderate" },

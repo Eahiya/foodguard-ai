@@ -41,17 +41,29 @@ function lines(series: Series[], scale: Scale) {
     const base = pts.map(v).find((x) => x != null && x > 0) ?? null;
     return pts.map((p) => {
       const x = v(p);
-      return [p.month, x == null ? null : scale === "index" && base ? (x / base) * 100 : x] as [string, number | null];
+      return [p.month, x == null ? null : scale === "index" && base ? (x / base) * 100 : x] as [
+        string,
+        number | null,
+      ];
     });
   });
 }
 
-function option(names: string[], data: [string, number | null][][], scale: Scale, t: ChartTheme): EChartsOption {
+function option(
+  names: string[],
+  data: [string, number | null][][],
+  scale: Scale,
+  t: ChartTheme,
+): EChartsOption {
   return {
     grid: { left: 56, right: 96, top: 64, bottom: 40 },
     legend: { top: 0, left: 0, textStyle: { color: t.text } },
     tooltip: { trigger: "axis", valueFormatter: (v) => formatNumber(v as number, 2) },
-    xAxis: { type: "time", axisLabel: { color: t.muted, hideOverlap: true }, axisLine: { lineStyle: { color: t.grid } } },
+    xAxis: {
+      type: "time",
+      axisLabel: { color: t.muted, hideOverlap: true },
+      axisLine: { lineStyle: { color: t.grid } },
+    },
     yAxis: {
       type: "value",
       scale: true,
@@ -67,9 +79,20 @@ function option(names: string[], data: [string, number | null][][], scale: Scale
       showSymbol: false,
       connectNulls: false,
       data: data[i],
-      lineStyle: { width: 2, color: t.series[i], type: i === 1 ? "dashed" : i === 3 ? "dotted" : "solid" },
+      lineStyle: {
+        width: 2,
+        color: t.series[i],
+        type: i === 1 ? "dashed" : i === 3 ? "dotted" : "solid",
+      },
       itemStyle: { color: t.series[i] },
-      endLabel: { show: true, formatter: n, color: t.text, fontSize: 11, width: 88, overflow: "truncate" },
+      endLabel: {
+        show: true,
+        formatter: n,
+        color: t.text,
+        fontSize: 11,
+        width: 88,
+        overflow: "truncate",
+      },
     })),
   };
 }
@@ -93,8 +116,12 @@ export default function ComparePage() {
   const has = (c: Country, com: string) => c.coverage.some((v) => v.commodity === com);
   const picks: Pick[] =
     mode === "countries"
-      ? picked.filter((i) => list.some((c) => c.iso3 === i && has(c, commodity))).map((iso3) => ({ iso3, commodity }))
-      : picked.filter((com) => COMMODITIES.includes(com as never)).map((com) => ({ iso3: country, commodity: com }));
+      ? picked
+          .filter((i) => list.some((c) => c.iso3 === i && has(c, commodity)))
+          .map((iso3) => ({ iso3, commodity }))
+      : picked
+          .filter((com) => COMMODITIES.includes(com as never))
+          .map((com) => ({ iso3: country, commodity: com }));
 
   const seriesQ = useQueries({
     queries: picks.map((p) => ({
@@ -105,7 +132,8 @@ export default function ComparePage() {
   const fcQ = useQueries({
     queries: picks.map((p) => ({
       queryKey: ["forecasts", p.iso3, p.commodity],
-      queryFn: () => unwrap(api.GET("/api/v1/forecasts/{iso3}/{commodity}", { params: { path: p } })),
+      queryFn: () =>
+        unwrap(api.GET("/api/v1/forecasts/{iso3}/{commodity}", { params: { path: p } })),
     })),
   });
 
@@ -121,14 +149,17 @@ export default function ComparePage() {
   const options =
     mode === "countries"
       ? list.filter((c) => has(c, commodity)).map((c) => ({ value: c.iso3, label: c.name }))
-      : COMMODITIES.filter((com) => list.find((c) => c.iso3 === country && has(c, com))).map((c) => ({
-          value: c,
-          label: commodityLabel(c),
-        }));
+      : COMMODITIES.filter((com) => list.find((c) => c.iso3 === country && has(c, com))).map(
+          (c) => ({
+            value: c,
+            label: commodityLabel(c),
+          }),
+        );
   const addable = options.filter((o) => !picked.includes(o.value));
 
   if (countries.isPending) return <LoadingBlock />;
-  if (countries.isError) return <ErrorState error={countries.error} onRetry={() => void countries.refetch()} />;
+  if (countries.isError)
+    return <ErrorState error={countries.error} onRetry={() => void countries.refetch()} />;
 
   const ready = seriesQ.every((q) => q.data) && picks.length > 0;
   const failed = [...seriesQ, ...fcQ].find((q) => q.isError);
@@ -157,7 +188,11 @@ export default function ComparePage() {
             />
             {mode === "countries" ? (
               <Field label="Commodity" htmlFor="cmp-commodity">
-                <Select id="cmp-commodity" value={commodity} onChange={(e) => setCommodity(e.target.value)}>
+                <Select
+                  id="cmp-commodity"
+                  value={commodity}
+                  onChange={(e) => setCommodity(e.target.value)}
+                >
                   {COMMODITIES.map((c) => (
                     <option key={c} value={c}>
                       {commodityLabel(c)}
@@ -189,7 +224,9 @@ export default function ComparePage() {
                 id="cmp-add"
                 value=""
                 disabled={picks.length >= MAX || addable.length === 0}
-                onChange={(e) => e.target.value && setPicked((p) => [...p, e.target.value].slice(0, MAX))}
+                onChange={(e) =>
+                  e.target.value && setPicked((p) => [...p, e.target.value].slice(0, MAX))
+                }
               >
                 <option value="">Choose…</option>
                 {addable.map((o) => (
@@ -214,14 +251,18 @@ export default function ComparePage() {
           <ul className="flex flex-wrap gap-2 px-5 pb-5" aria-label="Selected series">
             {picks.map((p, i) => (
               <li key={`${p.iso3}-${p.commodity}`}>
-                <span className="inline-flex items-center gap-1 rounded-full border border-line py-0.5 pl-3 pr-1 text-sm">
+                <span className="border-line inline-flex items-center gap-1 rounded-full border py-0.5 pr-1 pl-3 text-sm">
                   {names[i]}
                   <Button
                     variant="ghost"
                     size="icon"
                     className="size-6"
                     aria-label={`Remove ${names[i]}`}
-                    onClick={() => setPicked((x) => x.filter((v) => v !== (mode === "countries" ? p.iso3 : p.commodity)))}
+                    onClick={() =>
+                      setPicked((x) =>
+                        x.filter((v) => v !== (mode === "countries" ? p.iso3 : p.commodity)),
+                      )
+                    }
                   >
                     <X className="!size-3.5" />
                   </Button>
@@ -238,10 +279,13 @@ export default function ComparePage() {
         </Card>
       ) : failed ? (
         <Card>
-          <ErrorState error={failed.error} onRetry={() => [...seriesQ, ...fcQ].forEach((q) => void q.refetch())} />
+          <ErrorState
+            error={failed.error}
+            onRetry={() => [...seriesQ, ...fcQ].forEach((q) => void q.refetch())}
+          />
         </Card>
       ) : !ready ? (
-        <LoadingBlock className="rounded-xl bg-card p-6" />
+        <LoadingBlock className="bg-card rounded-xl p-6" />
       ) : (
         <div className="space-y-6">
           <ChartCard
@@ -262,11 +306,17 @@ export default function ComparePage() {
               rows: allMonths
                 .slice()
                 .reverse()
-                .map((m) => [formatMonth(m), ...data.map((d) => formatNumber(d.find((x) => x[0] === m)?.[1] ?? null, 2))]),
+                .map((m) => [
+                  formatMonth(m),
+                  ...data.map((d) => formatNumber(d.find((x) => x[0] === m)?.[1] ?? null, 2)),
+                ]),
             }}
           />
           <Card>
-            <CardHeader title="Risk table" description="Latest published forecasts for each series." />
+            <CardHeader
+              title="Risk table"
+              description="Latest published forecasts for each series."
+            />
             <CardBody>
               <Table caption="Risk for the compared series">
                 <thead>
@@ -287,10 +337,12 @@ export default function ComparePage() {
                       <tr key={`${p.iso3}-${p.commodity}`}>
                         <Td>
                           <Link
-                            className="font-medium text-navy underline-offset-2 hover:underline dark:text-[#8fbaf0]"
+                            className="text-navy font-medium underline-offset-2 hover:underline dark:text-[#8fbaf0]"
                             href={`/country/${p.iso3}?commodity=${p.commodity}`}
                           >
-                            {mode === "countries" ? names[i] : `${names[i]} (${list.find((c) => c.iso3 === p.iso3)?.name})`}
+                            {mode === "countries"
+                              ? names[i]
+                              : `${names[i]} (${list.find((c) => c.iso3 === p.iso3)?.name})`}
                           </Link>
                         </Td>
                         <Td>{h1 ? <SpikeChip p={h1.spike_prob} /> : "—"}</Td>
@@ -299,16 +351,24 @@ export default function ComparePage() {
                             ? `${formatNumber(h1.p50)} ${f?.currency ?? ""} (${formatNumber(h1.p10)}–${formatNumber(h1.p90)})`
                             : "No forecast"}
                         </Td>
-                        <Td className="tabular-nums">{h1 && f?.last_price ? formatChange(h1.p50 / f.last_price - 1) : "—"}</Td>
+                        <Td className="tabular-nums">
+                          {h1 && f?.last_price ? formatChange(h1.p50 / f.last_price - 1) : "—"}
+                        </Td>
                         <Td>{h1 ? <RiskBadge band={h1.alps_band} /> : "—"}</Td>
-                        <Td className="hidden text-muted md:table-cell">{formatMonth(h1?.data_as_of)}</Td>
+                        <Td className="text-muted hidden md:table-cell">
+                          {formatMonth(h1?.data_as_of)}
+                        </Td>
                       </tr>
                     );
                   })}
                 </tbody>
               </Table>
-              <p className="mt-3 text-xs text-muted">
-                Model <code className="font-mono">{(fcQ.find((q) => q.data?.forecasts[0])?.data as Forecasts | undefined)?.forecasts[0]?.model_version ?? "—"}</code>
+              <p className="text-muted mt-3 text-xs">
+                Model{" "}
+                <code className="font-mono">
+                  {(fcQ.find((q) => q.data?.forecasts[0])?.data as Forecasts | undefined)
+                    ?.forecasts[0]?.model_version ?? "—"}
+                </code>
               </p>
             </CardBody>
           </Card>

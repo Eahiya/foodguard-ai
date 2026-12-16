@@ -35,7 +35,10 @@ export function SpikeGauge({
   const [nx, ny] = polar(clamped, R - 18);
   const title = `Spike probability${horizon ? ` within ${horizon} month${horizon > 1 ? "s" : ""}` : ""}`;
   return (
-    <figure className={cn("flex flex-col items-center", className)} aria-label={`${title}: ${pct}%, ${level.toLowerCase()} risk`}>
+    <figure
+      className={cn("flex flex-col items-center", className)}
+      aria-label={`${title}: ${pct}%, ${level.toLowerCase()} risk`}
+    >
       <svg viewBox="0 0 200 112" className="w-full max-w-[220px]" aria-hidden>
         {SPIKE_STEPS.map((s) => (
           <path
@@ -50,16 +53,37 @@ export function SpikeGauge({
         {SPIKE_STEPS.slice(1).map((s) => {
           const [x1, y1] = polar(s.from, R - 9);
           const [x2, y2] = polar(s.from, R + 9);
-          return <line key={s.from} x1={x1} y1={y1} x2={x2} y2={y2} stroke="var(--fg-card)" strokeWidth={2} />;
+          return (
+            <line
+              key={s.from}
+              x1={x1}
+              y1={y1}
+              x2={x2}
+              y2={y2}
+              stroke="var(--fg-card)"
+              strokeWidth={2}
+            />
+          );
         })}
-        <line x1={CX} y1={CY} x2={nx} y2={ny} stroke="var(--fg-text)" strokeWidth={3} strokeLinecap="round" />
+        <line
+          x1={CX}
+          y1={CY}
+          x2={nx}
+          y2={ny}
+          stroke="var(--fg-text)"
+          strokeWidth={3}
+          strokeLinecap="round"
+        />
         <circle cx={CX} cy={CY} r={6} fill="var(--fg-text)" />
       </svg>
       <figcaption className="-mt-1 text-center">
-        <span className="block font-serif text-3xl font-semibold tabular-nums text-ink" data-testid="gauge-value">
+        <span
+          className="text-ink block font-serif text-3xl font-semibold tabular-nums"
+          data-testid="gauge-value"
+        >
           {pct}%
         </span>
-        <span className="text-sm font-medium text-muted">
+        <span className="text-muted text-sm font-medium">
           {level} risk · {title.toLowerCase()}
         </span>
       </figcaption>

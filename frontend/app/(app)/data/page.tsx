@@ -36,7 +36,10 @@ function statusTone(s: string | null | undefined) {
 }
 
 function Freshness({ d }: { d: DataStatus }) {
-  if (!d.freshness.length) return <EmptyState title="No ingestion has run yet">Run an ingest from the Admin page.</EmptyState>;
+  if (!d.freshness.length)
+    return (
+      <EmptyState title="No ingestion has run yet">Run an ingest from the Admin page.</EmptyState>
+    );
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {d.freshness.map((f) => (
@@ -44,9 +47,13 @@ function Freshness({ d }: { d: DataStatus }) {
           <CardBody className="flex items-start gap-3">
             <IconCircle icon={Database} tone={f.last_status === "failed" ? "crimson" : "navy"} />
             <div className="min-w-0 flex-1">
-              <p className="font-medium text-ink">{sourceName(f.source)}</p>
-              <p className="text-sm text-muted">Last success: {f.last_success ? formatDateTime(f.last_success) : "never"}</p>
-              <p className="text-sm text-muted">Last run: {f.last_run ? formatDateTime(f.last_run) : "—"}</p>
+              <p className="text-ink font-medium">{sourceName(f.source)}</p>
+              <p className="text-muted text-sm">
+                Last success: {f.last_success ? formatDateTime(f.last_success) : "never"}
+              </p>
+              <p className="text-muted text-sm">
+                Last run: {f.last_run ? formatDateTime(f.last_run) : "—"}
+              </p>
             </div>
             {f.last_status && <Badge tone={statusTone(f.last_status)}>{f.last_status}</Badge>}
           </CardBody>
@@ -56,8 +63,14 @@ function Freshness({ d }: { d: DataStatus }) {
   );
 }
 
-function coverageOption(d: DataStatus, names: Record<string, string>, t: ChartTheme): EChartsOption {
-  const isos = [...new Set(d.coverage.map((c) => c.iso3))].sort((a, b) => (names[a] ?? a).localeCompare(names[b] ?? b));
+function coverageOption(
+  d: DataStatus,
+  names: Record<string, string>,
+  t: ChartTheme,
+): EChartsOption {
+  const isos = [...new Set(d.coverage.map((c) => c.iso3))].sort((a, b) =>
+    (names[a] ?? a).localeCompare(names[b] ?? b),
+  );
   const max = Math.max(1, ...d.coverage.map((c) => c.months));
   // Label ink follows the cell: light text on the dark end of the ramp, dark text on the light end.
   const ink = (months: number) => {
@@ -65,7 +78,11 @@ function coverageOption(d: DataStatus, names: Record<string, string>, t: ChartTh
     return t.dark ? (deep ? "#0b1526" : "#e8eef7") : deep ? "#ffffff" : "#1a2433";
   };
   const data = d.coverage.map((c) => ({
-    value: [COMMODITIES.indexOf(c.commodity as (typeof COMMODITIES)[number]), isos.indexOf(c.iso3), c.months],
+    value: [
+      COMMODITIES.indexOf(c.commodity as (typeof COMMODITIES)[number]),
+      isos.indexOf(c.iso3),
+      c.months,
+    ],
     label: { color: ink(c.months) },
   }));
   return {
@@ -76,8 +93,18 @@ function coverageOption(d: DataStatus, names: Record<string, string>, t: ChartTh
         return `${names[isos[v[1]]] ?? isos[v[1]]} · ${commodityLabel(COMMODITIES[v[0]])}<br/>${v[2]} months of prices`;
       },
     },
-    xAxis: { type: "category", data: COMMODITIES.map(commodityLabel), axisLabel: { color: t.text }, splitArea: { show: false } },
-    yAxis: { type: "category", data: isos.map((i) => names[i] ?? i), axisLabel: { color: t.text, width: 110, overflow: "truncate" }, inverse: true },
+    xAxis: {
+      type: "category",
+      data: COMMODITIES.map(commodityLabel),
+      axisLabel: { color: t.text },
+      splitArea: { show: false },
+    },
+    yAxis: {
+      type: "category",
+      data: isos.map((i) => names[i] ?? i),
+      axisLabel: { color: t.text, width: 110, overflow: "truncate" },
+      inverse: true,
+    },
     visualMap: {
       min: 0,
       max,
@@ -93,7 +120,10 @@ function coverageOption(d: DataStatus, names: Record<string, string>, t: ChartTh
       {
         type: "heatmap",
         data,
-        label: { show: true, formatter: (p: unknown) => String((p as { value: number[] }).value[2]) },
+        label: {
+          show: true,
+          formatter: (p: unknown) => String((p as { value: number[] }).value[2]),
+        },
         itemStyle: { borderColor: t.surface, borderWidth: 2, borderRadius: 4 },
         emphasis: { itemStyle: { borderColor: t.navy } },
       },
@@ -104,7 +134,12 @@ function coverageOption(d: DataStatus, names: Record<string, string>, t: ChartTh
 function Coverage({ d }: { d: DataStatus }) {
   const countries = useCountries(false);
   const names = Object.fromEntries((countries.data ?? []).map((c) => [c.iso3, c.name]));
-  if (!d.coverage.length) return <Card><EmptyState title="No price series loaded yet" /></Card>;
+  if (!d.coverage.length)
+    return (
+      <Card>
+        <EmptyState title="No price series loaded yet" />
+      </Card>
+    );
   const isos = new Set(d.coverage.map((c) => c.iso3));
   return (
     <ChartCard
@@ -116,7 +151,14 @@ function Coverage({ d }: { d: DataStatus }) {
       height={Math.max(240, isos.size * 36 + 90)}
       table={{
         columns: ["Country", "Commodity", "Months", "First", "Last", "Modelled"],
-        rows: d.coverage.map((c) => [names[c.iso3] ?? c.iso3, commodityLabel(c.commodity), c.months, c.first_month ? formatMonth(c.first_month) : "—", c.last_month ? formatMonth(c.last_month) : "—", c.qualifies ? "Yes" : "No"]),
+        rows: d.coverage.map((c) => [
+          names[c.iso3] ?? c.iso3,
+          commodityLabel(c.commodity),
+          c.months,
+          c.first_month ? formatMonth(c.first_month) : "—",
+          c.last_month ? formatMonth(c.last_month) : "—",
+          c.qualifies ? "Yes" : "No",
+        ]),
       }}
     />
   );
@@ -125,7 +167,11 @@ function Coverage({ d }: { d: DataStatus }) {
 function Runs({ d }: { d: DataStatus }) {
   return (
     <Card>
-      <CardHeader icon={History} title="Run log" description="The most recent ingestion runs, newest first." />
+      <CardHeader
+        icon={History}
+        title="Run log"
+        description="The most recent ingestion runs, newest first."
+      />
       <CardBody>
         {d.runs.length === 0 ? (
           <EmptyState title="No runs yet" />
@@ -146,12 +192,17 @@ function Runs({ d }: { d: DataStatus }) {
                 <tr key={r.id}>
                   <Td>{sourceName(r.source)}</Td>
                   <Td>{formatDateTime(r.started_at)}</Td>
-                  <Td className="hidden md:table-cell">{r.finished_at ? formatDateTime(r.finished_at) : "running"}</Td>
+                  <Td className="hidden md:table-cell">
+                    {r.finished_at ? formatDateTime(r.finished_at) : "running"}
+                  </Td>
                   <Td>
                     <Badge tone={statusTone(r.status)}>{r.status}</Badge>
                   </Td>
                   <Td className="text-right tabular-nums">{formatNumber(r.rows, 0)}</Td>
-                  <Td className="hidden max-w-xs truncate text-muted lg:table-cell" title={r.error ?? String(r.details?.note ?? "")}>
+                  <Td
+                    className="text-muted hidden max-w-xs truncate lg:table-cell"
+                    title={r.error ?? String(r.details?.note ?? "")}
+                  >
                     {r.error ?? String(r.details?.note ?? "")}
                   </Td>
                 </tr>
@@ -168,7 +219,10 @@ export default function DataPage() {
   const q = useDataStatus();
   return (
     <>
-      <PageHeader title="Data" description="Where the numbers come from, how fresh they are, and what each series covers." />
+      <PageHeader
+        title="Data"
+        description="Where the numbers come from, how fresh they are, and what each series covers."
+      />
       <QueryState query={q}>
         {(d) => (
           <div className="space-y-6">
@@ -177,8 +231,10 @@ export default function DataPage() {
                 <CardBody className="flex items-start gap-3">
                   <IconCircle icon={FlaskConical} tone="amber" />
                   <div>
-                    <p className="font-semibold text-ink">Demo Mode {d.data_is_demo ? "data" : "is on"}</p>
-                    <p className="text-sm text-muted">
+                    <p className="text-ink font-semibold">
+                      Demo Mode {d.data_is_demo ? "data" : "is on"}
+                    </p>
+                    <p className="text-muted text-sm">
                       {d.data_is_demo
                         ? "Every price and forecast here comes from the synthetic generator, so the app works offline. They are not real market prices."
                         : "DEMO_MODE is on, but the database holds real ingested data."}
@@ -187,7 +243,9 @@ export default function DataPage() {
                 </CardBody>
               </Card>
             )}
-            <p className="text-sm text-muted">Latest month in the database: {d.latest_month ? formatMonth(d.latest_month) : "none"}</p>
+            <p className="text-muted text-sm">
+              Latest month in the database: {d.latest_month ? formatMonth(d.latest_month) : "none"}
+            </p>
             <Freshness d={d} />
             <Coverage d={d} />
             <Runs d={d} />

@@ -4,16 +4,50 @@ export const DISCLAIMER =
   "FoodGuard AI is a research prototype. It complements FAO and WFP market monitoring (such as GIEWS FPMA and WFP ALPS) and does not replace it.";
 
 export const SDGS: { n: number; title: string; color: string; ink?: string; text: string }[] = [
-  { n: 1, title: "No Poverty", color: "#E5243B", text: "Price spikes push vulnerable households below the poverty line; early warning protects their budgets." },
-  { n: 2, title: "Zero Hunger", color: "#DDA63A", ink: "#1A2433", text: "Target 2.c: limit extreme food price volatility with timely market information." },
-  { n: 12, title: "Responsible Consumption & Production", color: "#BF8B2E", ink: "#1A2433", text: "Better foresight supports planned stock releases and less waste in supply chains." },
-  { n: 13, title: "Climate Action", color: "#3F7E44", text: "Rainfall and temperature anomalies are model inputs, linking climate shocks to food prices." },
+  {
+    n: 1,
+    title: "No Poverty",
+    color: "#E5243B",
+    text: "Price spikes push vulnerable households below the poverty line; early warning protects their budgets.",
+  },
+  {
+    n: 2,
+    title: "Zero Hunger",
+    color: "#DDA63A",
+    ink: "#1A2433",
+    text: "Target 2.c: limit extreme food price volatility with timely market information.",
+  },
+  {
+    n: 12,
+    title: "Responsible Consumption & Production",
+    color: "#BF8B2E",
+    ink: "#1A2433",
+    text: "Better foresight supports planned stock releases and less waste in supply chains.",
+  },
+  {
+    n: 13,
+    title: "Climate Action",
+    color: "#3F7E44",
+    text: "Rainfall and temperature anomalies are model inputs, linking climate shocks to food prices.",
+  },
 ];
 
 export const TEAM = [
-  { name: "Eahiya A", reg: "727824TUAM013", role: "Data ingestion, preprocessing, dashboard design" },
-  { name: "Dharanish K", reg: "727824TUAM059", role: "Feature engineering, model development, integration" },
-  { name: "Shriram S", reg: "727824TUAM045", role: "Evaluation, SHAP explainability, performance analysis, testing" },
+  {
+    name: "Eahiya A",
+    reg: "727824TUAM013",
+    role: "Data ingestion, preprocessing, dashboard design",
+  },
+  {
+    name: "Dharanish K",
+    reg: "727824TUAM059",
+    role: "Feature engineering, model development, integration",
+  },
+  {
+    name: "Shriram S",
+    reg: "727824TUAM045",
+    role: "Evaluation, SHAP explainability, performance analysis, testing",
+  },
 ];
 
 export const CONTRIBUTIONS = [
@@ -24,12 +58,42 @@ export const CONTRIBUTIONS = [
 
 /** Same wording as the PDF brief (backend/app/services/reports.py). */
 export const ATTRIBUTIONS: { source: string; text: string; licence: string; url: string }[] = [
-  { source: "WFP via HDX", text: "Prices: World Food Programme (WFP), Global Food Prices, via the Humanitarian Data Exchange.", licence: "CC BY-IGO 3.0", url: "https://data.humdata.org/dataset/wfp-food-prices" },
-  { source: "World Bank", text: "World commodity prices: World Bank Commodity Price Data (Pink Sheet); exchange rates from World Development Indicators.", licence: "CC BY 4.0", url: "https://www.worldbank.org/en/research/commodity-markets" },
-  { source: "FAO", text: "Production, trade and Food Price Index: FAOSTAT and FAO; FAO GIEWS FPMA where exported.", licence: "CC BY 4.0", url: "https://www.fao.org/faostat/" },
-  { source: "Copernicus / Open-Meteo", text: "Weather: Copernicus ERA5 (contains modified Copernicus Climate Change Service information) or Open-Meteo.", licence: "CC BY 4.0", url: "https://cds.climate.copernicus.eu/" },
-  { source: "ACLED", text: "Conflict: Armed Conflict Location & Event Data (ACLED), acleddata.com.", licence: "ACLED terms of use", url: "https://acleddata.com/" },
-  { source: "Natural Earth", text: "Country boundaries for the map: Natural Earth via world-atlas.", licence: "Public domain", url: "https://www.naturalearthdata.com/" },
+  {
+    source: "WFP via HDX",
+    text: "Prices: World Food Programme (WFP), Global Food Prices, via the Humanitarian Data Exchange.",
+    licence: "CC BY-IGO 3.0",
+    url: "https://data.humdata.org/dataset/wfp-food-prices",
+  },
+  {
+    source: "World Bank",
+    text: "World commodity prices: World Bank Commodity Price Data (Pink Sheet); exchange rates from World Development Indicators.",
+    licence: "CC BY 4.0",
+    url: "https://www.worldbank.org/en/research/commodity-markets",
+  },
+  {
+    source: "FAO",
+    text: "Production, trade and Food Price Index: FAOSTAT and FAO; FAO GIEWS FPMA where exported.",
+    licence: "CC BY 4.0",
+    url: "https://www.fao.org/faostat/",
+  },
+  {
+    source: "Copernicus / Open-Meteo",
+    text: "Weather: Copernicus ERA5 (contains modified Copernicus Climate Change Service information) or Open-Meteo.",
+    licence: "CC BY 4.0",
+    url: "https://cds.climate.copernicus.eu/",
+  },
+  {
+    source: "ACLED",
+    text: "Conflict: Armed Conflict Location & Event Data (ACLED), acleddata.com.",
+    licence: "ACLED terms of use",
+    url: "https://acleddata.com/",
+  },
+  {
+    source: "Natural Earth",
+    text: "Country boundaries for the map: Natural Earth via world-atlas.",
+    licence: "Public domain",
+    url: "https://www.naturalearthdata.com/",
+  },
 ];
 
 export const REFERENCES = [
