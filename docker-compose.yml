@@ -116,7 +116,8 @@ services:
     ports:
       - "127.0.0.1:5000:5000"
     volumes:
-      - ./ml/mlruns:/srv/ml/mlruns:ro
+      # Writable: the file store creates .trash and the default experiment on start.
+      - ./ml/mlruns:/srv/ml/mlruns
 
 volumes:
   pgdata:
