@@ -15,6 +15,9 @@ dependencies = [
   "redis>=6.1",  # kombu's Redis transport needs 6.1+
   "celery[redis]>=5.5",
   "argon2-cffi>=23.1",
+  "pyjwt>=2.9",
+  "slowapi>=0.1.9",
+  "reportlab>=4.2",
 ]
 
 [project.optional-dependencies]
@@ -22,6 +25,7 @@ dev = [
   "pytest>=8.3",
   "pytest-asyncio>=0.24",
   "pytest-cov>=6.0",
+  "pypdf>=5.0",
   "httpx>=0.28",
   "ruff>=0.8",
   "black>=24.10",
@@ -62,7 +66,22 @@ module = ["celery.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
-filterwarnings = ["ignore:No path_separator found:DeprecationWarning"]
+filterwarnings = [
+  "ignore:No path_separator found:DeprecationWarning",
+  # Third-party noise from shap/lightgbm when the API tests train a small bundle.
+  "ignore::PendingDeprecationWarning:shap",
+  "ignore:LightGBM binary classifier with TreeExplainer:UserWarning",
+]
 testpaths = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
+
+[tool.coverage.run]
+# SQLAlchemy's async engine runs ORM code in greenlets; threads serve run_in_threadpool.
+concurrency = ["greenlet", "thread"]
+source = ["app"]
+omit = ["app/db/seed.py"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false

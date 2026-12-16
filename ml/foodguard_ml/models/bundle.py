@@ -35,6 +35,7 @@ from foodguard_ml.features import feature_names
 from foodguard_ml.harmonise.build import BuildResult
 from foodguard_ml.labels.alps import alps_band, alps_projection
 from foodguard_ml.models.anomaly import AnomalyDetector
+from foodguard_ml.models.base import Contributions
 from foodguard_ml.models.classifier import SpikeClassifier
 from foodguard_ml.models.dataset import data_hash, make_dataset, target_change
 from foodguard_ml.models.quantile import QuantileModel
@@ -56,6 +57,70 @@ class ModelBundle:
 
     # ------------------------------------------------------------------ forecasting
 
+    def predict_rows(self, X: pd.DataFrame) -> RowPredictions:
+        """Score model rows (features plus iso3 and commodity), with SHAP for each model.
+
+        Shared by :meth:`forecast` and the API's what-if endpoint, so a what-if with no
+        adjustment reproduces the published forecast.
+        """
+        X = X.reset_index(drop=True)
+        spike_contrib = self.spike.explain(X)
+        horizons = {}
+        for h in sorted(self.point):
+            p50 = self.point[h].predict(X)
+            iv = self.quantile[h].predict_interval(X)
+            horizons[h] = HorizonPrediction(
+                lo=np.minimum(iv[:, 0], p50),
+                p50=p50,
+                hi=np.maximum(iv[:, 2], p50),
+                contributions=self.point[h].explain(X),
+            )
+        return RowPredictions(
+            spike_prob=self.spike.predict_proba(X),
+            spike_raw=self.spike.predict_proba_raw(X),
+            spike_contributions=spike_contrib,
+            drivers=[family_drivers(spike_contrib, X, i, c) for i, c in enumerate(X["commodity"])],
+            horizons=horizons,
+        )
+
+    @staticmethod
+    def describe_row(
+        pred: RowPredictions, X: pd.DataFrame, i: int, h: int, country: str
+    ) -> dict[str, Any]:
+        """SHAP records, driver-family totals and the narrative for row ``i``, horizon ``h``."""
+        X = X.reset_index(drop=True)
+        hp = pred.horizons[h]
+        prob = float(pred.spike_prob[i])
+        return {
+            "shap": {
+                "price": explanation_record(
+                    hp.contributions, X, i, "log price change", float(hp.p50[i])
+                ),
+                "spike": explanation_record(
+                    pred.spike_contributions,
+                    X,
+                    i,
+                    "log-odds (before calibration)",
+                    _logit(float(pred.spike_raw[i])),
+                )
+                | {"probability": prob},
+            },
+            "grouped": {
+                "price": grouped(hp.contributions, i),
+                "spike": grouped(pred.spike_contributions, i),
+            },
+            "narrative": narrative(
+                str(X["commodity"].iloc[i]),
+                country,
+                prob,
+                pred.drivers[i],
+                h,
+                float(hp.lo[i]),
+                float(hp.p50[i]),
+                float(hp.hi[i]),
+            ),
+        }
+
     def forecast(self, build: BuildResult) -> pd.DataFrame:
         """One row per qualifying series × horizon at the series' latest priced month."""
         data = _qualifying(build)
@@ -72,22 +137,14 @@ class ModelBundle:
         names = countries().set_index("iso3")["name"].to_dict()
         observed = grid.dropna(subset=["logp_obs"]).groupby(["iso3", "commodity"])["period"].max()
 
-        spike_prob = self.spike.predict_proba(latest)
-        spike_raw = self.spike.predict_proba_raw(latest)
+        pred = self.predict_rows(latest)
         records = cast(list[dict[str, Any]], latest.to_dict("records"))
-        spike_contrib = self.spike.explain(latest)
         anomalies = self.anomaly.detect(latest, grid)
-        drivers = [
-            family_drivers(spike_contrib, latest, i, c) for i, c in enumerate(latest["commodity"])
-        ]
         series = {k: g.set_index("period") for k, g in grid.groupby(["iso3", "commodity"])}
 
         rows = []
         for h in sorted(self.point):
-            p50 = self.point[h].predict(latest)
-            iv = self.quantile[h].predict_interval(latest)
-            lo, hi = np.minimum(iv[:, 0], p50), np.maximum(iv[:, 2], p50)
-            price_contrib = self.point[h].explain(latest)
+            hp = pred.horizons[h]
             for i, r in enumerate(records):
                 key = (r["iso3"], r["commodity"])
                 period: pd.Period = r["period"]
@@ -95,21 +152,19 @@ class ModelBundle:
                 s = series[key].loc[:period]
                 cal = pd.PeriodIndex(s.index).month.to_numpy()
                 band_now = float(r["alps_band"]) if pd.notna(r["alps_band"]) else np.nan
-                proj = alps_projection(s["logp_obs"].to_numpy(), cal, h, logp0 + float(p50[i]))
+                proj = alps_projection(s["logp_obs"].to_numpy(), cal, h, logp0 + float(hp.p50[i]))
                 code = alps_band(np.array([proj]))[0] if np.isfinite(proj) else band_now
                 band = BAND_CODES[int(code)] if pd.notna(code) else "normal"
-                spike_group = grouped(spike_contrib, i)
-                price_group = grouped(price_contrib, i)
                 rows.append(
                     {
                         "iso3": r["iso3"],
                         "commodity": r["commodity"],
                         "origin_month": period.to_timestamp() + pd.Timedelta(days=14),
                         "horizon": int(h),
-                        "p10": float(np.exp(logp0 + lo[i])),
-                        "p50": float(np.exp(logp0 + p50[i])),
-                        "p90": float(np.exp(logp0 + hi[i])),
-                        "spike_prob": float(np.clip(spike_prob[i], 0.0, 1.0)),
+                        "p10": float(np.exp(logp0 + hp.lo[i])),
+                        "p50": float(np.exp(logp0 + hp.p50[i])),
+                        "p90": float(np.exp(logp0 + hp.hi[i])),
+                        "spike_prob": float(np.clip(pred.spike_prob[i], 0.0, 1.0)),
                         "alps_band": band,
                         "alps_projected": float(proj) if np.isfinite(proj) else None,
                         "alps_band_now": BAND_CODES[int(band_now)] if pd.notna(band_now) else None,
@@ -117,33 +172,31 @@ class ModelBundle:
                         "anomaly_source": anomalies["anomaly_source"].iloc[i],
                         "data_as_of": observed.get(key, period).to_timestamp()
                         + pd.Timedelta(days=14),
-                        "shap": {
-                            "price": explanation_record(
-                                price_contrib, latest, i, "log price change", float(p50[i])
-                            ),
-                            "spike": explanation_record(
-                                spike_contrib,
-                                latest,
-                                i,
-                                "log-odds (before calibration)",
-                                _logit(float(spike_raw[i])),
-                            )
-                            | {"probability": float(spike_prob[i])},
-                        },
-                        "grouped": {"price": price_group, "spike": spike_group},
-                        "narrative": narrative(
-                            str(r["commodity"]),
-                            names.get(r["iso3"], r["iso3"]),
-                            float(spike_prob[i]),
-                            drivers[i],
-                            h,
-                            float(lo[i]),
-                            float(p50[i]),
-                            float(hi[i]),
-                        ),
+                        **self.describe_row(pred, latest, i, h, names.get(r["iso3"], r["iso3"])),
                     }
                 )
         return pd.DataFrame(rows)
+
+
+@dataclass
+class HorizonPrediction:
+    """Predicted change in log price for one horizon (interval ordered around p50)."""
+
+    lo: np.ndarray
+    p50: np.ndarray
+    hi: np.ndarray
+    contributions: Contributions
+
+
+@dataclass
+class RowPredictions:
+    """Everything the bundle predicts for a set of model rows."""
+
+    spike_prob: np.ndarray
+    spike_raw: np.ndarray
+    spike_contributions: Contributions
+    drivers: list[Any]
+    horizons: dict[int, HorizonPrediction]
 
 
 def _logit(p: float) -> float:

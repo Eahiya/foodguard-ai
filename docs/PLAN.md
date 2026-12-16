@@ -94,6 +94,18 @@ foodguard-ai/
 | Demo evaluation is written to `docs/EVALUATION_DEMO.md` with a synthetic-data banner; real runs write `docs/EVALUATION.md` | Demo numbers can never be mistaken for real accuracy. |
 | `init` runs the demo pipeline (build → train → publish) only when the panel or the forecasts are empty; the back-test is not run at start-up | Fast restarts; the back-test takes several minutes (`make evaluate`). |
 | Seed users come only from `.env` passwords; `change-me*` passwords are refused when `ENVIRONMENT=production` | No password is ever in code; placeholders cannot reach production. |
+| Access token: 15-minute HS256 JWT in httpOnly cookie `fg_access`. Refresh token: 7-day JWT in httpOnly cookie `fg_refresh` (path `/api/v1/auth`), its `jti` stored in `refresh_tokens` (migration `0002`) | Short-lived access limits a stolen token's use; the refresh cookie is sent only to the auth endpoints. |
+| Refresh rotation with reuse detection: each refresh revokes the presented token; replaying a revoked token revokes every token of that user | A stolen refresh token stops working the first time either party uses it. The frontend must not refresh twice in parallel (Phase 5 shares one refresh call). |
+| CSRF by double submit: readable cookie `fg_csrf` (also returned as `csrf_token`), echoed in `X-CSRF-Token` on POST/PATCH/DELETE; login and register exempt; requests with a `Authorization: Bearer` header skip the check | A cross-site page can neither read the cookie nor set the header. Bearer tokens are never attached by browsers, so scripts don't need CSRF. |
+| Cookies `SameSite=Lax`, `Secure` in production (`COOKIE_SECURE` overrides); deploy the frontend and API on the same site (e.g. `app.` and `api.` of one domain, `COOKIE_DOMAIN` = parent) | `Lax` cookies are not sent on cross-site requests, so a frontend on a different registrable domain cannot use the API with cookies. |
+| Roles are ranked viewer < analyst < admin and checked per route (`require_role`); the role is read from the database on every request, not trusted from the token | A role change or deactivation takes effect at once; their refresh tokens are also revoked. |
+| Self-registration creates viewers only (`ALLOW_REGISTRATION`); admins can't demote or disable themselves | No privilege escalation by sign-up; the system always keeps a working admin. |
+| Response cache in Redis keyed by a generation number (`fg:cache:gen`); publish and promote bump it; Redis down = compute directly | Invalidation is one `INCR`, with no key scans; the API keeps working without Redis. |
+| Rate limits with slowapi on the auth endpoints (10/min) and `/whatif` (20/min), counters in Redis with in-memory fallback | Slows password guessing; what-if loads a model and computes SHAP. |
+| What-if = shift the latest feature row's driver features (fuel and world price: log(1 + p) on the last-month level and 3-month change; FX: on the 1- and 3-month changes; rainfall: k × the country's σ of rainfall anomaly on all three lags) and re-score with the same bundle code as publishing (`ModelBundle.predict_rows`) | With no adjustment the baseline equals the published forecast (tested). Shocks are applied as if they happened in the last month; the anomaly flag is not re-computed. |
+| One alert per rule and forecast target (`dedup_key` = country, commodity, origin month, horizon); `forecast_id` becomes null when forecasts are republished | Re-publishing the same month never notifies twice; alerts survive republishing. |
+| Jobs: `ingest` = ingest → build → publish with the current model → clear cache → check alert rules (Beat: day 5, 02:17 UTC). `retrain` = evaluate → train → publish **without activating** (Beat: 1 Jan/Apr/Jul/Oct, 03:41 UTC) | New data is used at once; a new model goes live only after an admin compares its metrics and promotes it. Evaluate runs before train so the bundle carries back-test metrics for its data. |
+| Country brief PDF with reportlab (vector chart, no browser) | Pure Python, fast, works in the API image with no extra system packages. |
 
 ## 4. Phase checklist
 
@@ -123,10 +135,10 @@ Legend: ✅ done · 🟡 partly done (see notes) · ⬜ not started
 - ✅ Registry (`ml/artefacts/<name>/<version>/`) + publish to DB (`model_versions`, `forecasts`, `explanations`); `init` trains and publishes demo forecasts
 
 ### Phase 4 — API
-- ⬜ All endpoints in PROMPT.md §6 with auth, roles, caching, rate limits and the error format
-- ⬜ Celery jobs + Beat schedule + job status
-- ⬜ Alerts engine, PDF report, CSV export
-- ⬜ Backend tests ≥ 80% on services
+- ✅ All endpoints in PROMPT.md §6 with auth (cookies, refresh rotation, CSRF), roles, Redis caching, rate limits and the error format; plus admin `GET/PATCH /users`, `GET /audit-log`, `GET /alert-rules`, alert read marks, `GET /jobs`
+- ✅ Celery jobs (`ingest`, `retrain`) with progress, Beat schedule, `POST /jobs/*` + `GET /jobs/{id}`; job triggers, promotions and role changes in the audit log
+- ✅ Alerts engine (in-app, optional SMTP), country brief PDF, CSV export
+- ✅ Backend tests: 76 against a real Postgres with a populated demo database; `app/services` line coverage 96 % (CI fails below 80 %)
 
 ### Phase 5 — Frontend
 - ⬜ Design system (tokens, components, dark mode) — tokens started in Phase 0
@@ -172,6 +184,9 @@ Legend: ✅ done · 🟡 partly done (see notes) · ⬜ not started
   months; on later months the drivers drift (prices and fuel trend), so it flagged about
   8 % of demo back-test months. Re-check on real data; a rolling training window may be
   needed.
+- **Jobs run one at a time per worker** and nothing stops an admin from queueing a second
+  ingest while one runs; both would finish, the second overwriting the first. A lock can
+  be added if this matters in practice.
 - **Spike early warning is modest on demo data**: about a third of Alert/Crisis episodes
   had a probability ≥ 0.5 in the 3 months before they began. The 0.5 operating threshold
   (`config.SPIKE_THRESHOLD`) is a placeholder until real data shows the precision/recall

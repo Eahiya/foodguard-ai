@@ -42,3 +42,18 @@ class AuditLog(TimestampMixin, Base):
         JSONB, default=dict, server_default=text("'{}'::jsonb")
     )
     ip: Mapped[str | None] = mapped_column(String(45))
+
+
+class RefreshToken(TimestampMixin, Base):
+    """One issued refresh token (by its ``jti``), for rotation and reuse detection.
+
+    Each refresh revokes the presented token and issues a new one. Presenting a revoked
+    token again means it was stolen or replayed: every token of that user is revoked.
+    """
+
+    __tablename__ = "refresh_tokens"
+
+    jti: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

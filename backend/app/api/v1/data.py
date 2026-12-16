@@ -1,0 +1,165 @@
+"""Read endpoints for viewers: reference data, map overview, series, forecasts,
+explanations, drivers, models, data status and IKS notes. Heavy responses are cached in
+Redis and invalidated whenever forecasts are published or a model is promoted."""
+
+from collections.abc import Awaitable, Callable
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Path, Query
+from pydantic import BaseModel
+
+from app.api.deps import SessionDep, Viewer
+from app.core import cache
+from app.core.errors import AppError
+from app.schemas.data import (
+    CommodityOut,
+    CountryOut,
+    DataStatusOut,
+    DriversOut,
+    ExplanationOut,
+    ForecastsOut,
+    IksOut,
+    ModelMetricsOut,
+    ModelSummary,
+    OverviewOut,
+    SeriesOut,
+)
+from app.services import data_status, models, reference
+from app.services import forecasts as fc
+from app.services.common import parse_month
+
+router = APIRouter(tags=["data"])
+
+Iso3 = Annotated[str, Path(pattern=r"^[A-Za-z]{3}$")]
+CommodityCode = Annotated[str, Path(pattern=r"^[a-z_]{2,32}$")]
+Month = Annotated[str | None, Query(pattern=r"^\d{4}-\d{2}(-\d{2})?$")]
+Horizon = Annotated[int, Query(ge=1, le=3)]
+
+
+async def _cached(
+    namespace: str, params: dict[str, Any], producer: Callable[[], Awaitable[Any]]
+) -> Any:
+    async def dumped() -> Any:
+        value = await producer()
+        if isinstance(value, list):
+            return [v.model_dump(mode="json") for v in value]
+        assert isinstance(value, BaseModel)
+        return value.model_dump(mode="json")
+
+    return await cache.get_or_set(namespace, params, dumped)
+
+
+@router.get("/countries", response_model=list[CountryOut])
+async def countries(
+    user: Viewer, session: SessionDep, with_data: bool = Query(default=False)
+) -> Any:
+    """Countries with per-commodity coverage; ``with_data`` hides those with no prices."""
+    return await _cached(
+        "countries", {"with_data": with_data},
+        lambda: reference.list_countries(session, with_data),
+    )  # fmt: skip
+
+
+@router.get("/commodities", response_model=list[CommodityOut])
+async def commodities(user: Viewer, session: SessionDep) -> Any:
+    """The four commodities with coverage stats."""
+    return await _cached("commodities", {}, lambda: reference.list_commodities(session))
+
+
+@router.get("/overview", response_model=OverviewOut)
+async def overview(
+    user: Viewer,
+    session: SessionDep,
+    commodity: Annotated[str, Query(pattern=r"^[a-z_]{2,32}$")] = "rice",
+    month: Month = None,
+    horizon: Horizon = 3,
+) -> Any:
+    """Map payload: spike probability and projected ALPS band per country."""
+    if horizon not in (1, 3):
+        raise AppError("invalid_horizon", "Horizon must be 1 or 3", 422)
+    origin = parse_month(month)
+    return await _cached(
+        "overview",
+        {"c": commodity, "m": str(origin), "h": horizon},
+        lambda: fc.overview(session, commodity, origin, horizon),
+    )
+
+
+@router.get("/series/{iso3}/{commodity}", response_model=SeriesOut)
+async def series(
+    iso3: Iso3, commodity: CommodityCode, user: Viewer, session: SessionDep, start: Month = None
+) -> Any:
+    """Monthly price (local currency and USD) with the ALPS band history."""
+    begin = parse_month(start)
+    return await _cached(
+        "series",
+        {"i": iso3.upper(), "c": commodity, "s": str(begin)},
+        lambda: fc.series(session, iso3, commodity, begin),
+    )
+
+
+@router.get("/forecasts/{iso3}/{commodity}", response_model=ForecastsOut)
+async def forecasts(
+    iso3: Iso3,
+    commodity: CommodityCode,
+    user: Viewer,
+    session: SessionDep,
+    version: Annotated[str | None, Query(max_length=64)] = None,
+) -> Any:
+    """1- and 3-month forecasts (p10/p50/p90), spike probability, anomaly flag, version."""
+    return await _cached(
+        "forecasts",
+        {"i": iso3.upper(), "c": commodity, "v": version},
+        lambda: fc.forecasts(session, iso3, commodity, version),
+    )
+
+
+@router.get("/explanations/{forecast_id}", response_model=ExplanationOut)
+async def explanation(
+    forecast_id: Annotated[int, Path(ge=1)], user: Viewer, session: SessionDep
+) -> Any:
+    """SHAP values (detailed and by driver family) and the plain-language narrative."""
+    return await _cached(
+        "explanation", {"id": forecast_id}, lambda: fc.explanation(session, forecast_id)
+    )
+
+
+@router.get("/drivers/{iso3}", response_model=DriversOut)
+async def drivers(
+    iso3: Iso3,
+    user: Viewer,
+    session: SessionDep,
+    months: Annotated[int, Query(ge=1, le=240)] = 36,
+) -> Any:
+    """Driver history (fuel, FX, weather, conflict, international prices) for a country."""
+    return await _cached(
+        "drivers", {"i": iso3.upper(), "n": months}, lambda: fc.drivers(session, iso3, months)
+    )
+
+
+@router.get("/models", response_model=list[ModelSummary])
+async def list_models(user: Viewer, session: SessionDep) -> Any:
+    """Model versions with headline hold-out metrics; the active one is flagged."""
+    return await _cached("models", {}, lambda: models.list_models(session))
+
+
+@router.get("/models/{version}/metrics", response_model=ModelMetricsOut)
+async def model_metrics(
+    version: Annotated[str, Path(max_length=64)], user: Viewer, session: SessionDep
+) -> Any:
+    """Full back-test metrics, calibration (reliability) data and global importance."""
+    return await _cached(
+        "model_metrics", {"v": version}, lambda: models.model_metrics(session, version)
+    )
+
+
+@router.get("/data/status", response_model=DataStatusOut)
+async def status(user: Viewer, session: SessionDep) -> Any:
+    """Ingestion runs, freshness per source and the coverage matrix (not cached)."""
+    return await data_status.status(session)
+
+
+@router.get("/iks/{iso3}", response_model=IksOut)
+async def iks(iso3: Iso3, user: Viewer, session: SessionDep) -> Any:
+    """Crop calendar and indigenous / local knowledge notes, as context only."""
+    return await data_status.iks(session, iso3)

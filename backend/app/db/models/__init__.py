@@ -10,7 +10,7 @@ from app.db.models.data import (
 )
 from app.db.models.ml import Explanation, Forecast, ModelVersion
 from app.db.models.reference import Commodity, Country, IksNote, Market
-from app.db.models.users import AuditLog, User
+from app.db.models.users import AuditLog, RefreshToken, User
 
 __all__ = [
     "Alert",
@@ -28,5 +28,6 @@ __all__ = [
     "ModelVersion",
     "PanelMonthly",
     "PriceObservation",
+    "RefreshToken",
     "User",
 ]

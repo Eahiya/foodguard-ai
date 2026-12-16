@@ -5,7 +5,7 @@ Every variable is documented in `.env.example` at the repository root.
 
 from functools import lru_cache
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -32,10 +32,48 @@ class Settings(BaseSettings):
     demo_mode: bool = True
     log_level: str = "INFO"
 
+    # Auth: short-lived access token, rotating refresh token (both httpOnly cookies).
+    access_token_minutes: int = 15
+    refresh_token_days: int = 7
+    cookie_secure: bool | None = Field(
+        default=None, description="Secure cookies; defaults to true in production"
+    )
+    cookie_domain: str | None = None
+    allow_registration: bool = True
+
+    # Rate limits (slowapi). Storage defaults to REDIS_URL; "memory://" for tests.
+    rate_limit_storage: str | None = None
+    rate_limit_auth: str = "10/minute"
+    rate_limit_whatif: str = "20/minute"
+
+    # Redis response cache for heavy GETs (invalidated on publish / promote).
+    cache_ttl_seconds: int = 600
+    cache_backend: str = Field(default="redis", description="redis | memory | none")
+
+    # Optional email for alerts (disabled by default).
+    smtp_enabled: bool = False
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_from: str = "foodguard@localhost"
+    smtp_starttls: bool = True
+
     @property
     def is_production(self) -> bool:
         """True when running in production (enables stricter security defaults)."""
         return self.environment == "production"
+
+    @field_validator("cookie_secure", "cookie_domain", "rate_limit_storage", mode="before")
+    @classmethod
+    def _empty_is_unset(cls, value: object) -> object:
+        """`COOKIE_SECURE=` (empty, as in .env.example) means "use the default"."""
+        return None if value == "" else value
+
+    @property
+    def secure_cookies(self) -> bool:
+        """Cookies carry the Secure flag (always in production unless overridden)."""
+        return self.is_production if self.cookie_secure is None else self.cookie_secure
 
 
 @lru_cache

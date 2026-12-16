@@ -22,18 +22,26 @@ def model_dir(name: str = config.MODEL_NAME) -> Path:
 
 
 def evaluation_metrics(demo: bool, digest: str) -> dict[str, Any]:
-    """Back-test metrics for the same data (matched by hash), else {}."""
+    """Back-test metrics for the same data (matched by hash), else {}.
+
+    The classification reliability bins are kept: the API serves them as calibration data.
+    """
     path = config.ARTEFACTS_DIR / "evaluation" / ("demo" if demo else "real") / "metrics.json"
     if not path.exists():
         return {}
     summary = json.loads(path.read_text())
     if summary.get("data_hash") != digest:
         return {}
-    keep = ("pooled", "classification", "lead_time", "ranking_backtest_mase", "settings")
-    out = {k: summary[k] for k in keep if k in summary}
-    for split in out.get("classification", {}).values():
-        split.pop("reliability", None)
-    return out
+    keep = (
+        "pooled",
+        "by_commodity",
+        "classification",
+        "calibration_methods",
+        "lead_time",
+        "ranking_backtest_mase",
+        "settings",
+    )
+    return {k: summary[k] for k in keep if k in summary}
 
 
 def save(bundle: ModelBundle) -> Path:

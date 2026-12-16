@@ -9,7 +9,7 @@ forecast with SHAP, and presents it in a dashboard for policy and humanitarian r
 > A research prototype by Team 12, B.E. CSE (AI & ML), Sri Krishna College of
 > Technology, Coimbatore. It **complements** FAO and WFP monitoring; it does not replace it.
 
-**Status:** Phase 3 (models and evaluation) of 6 done. See [`docs/PLAN.md`](docs/PLAN.md) for progress
+**Status:** Phase 4 (API) of 6 done. See [`docs/PLAN.md`](docs/PLAN.md) for progress
 and [`PROMPT.md`](PROMPT.md) for the full specification.
 
 ## Quick start (Docker)
@@ -81,6 +81,20 @@ calibrated spike classifier and the anomaly detector) and saves it under
 numbers say nothing about real accuracy) or `docs/EVALUATION.md` with real data.
 `make publish` writes forecasts and their explanations to the database. All runs are
 logged to MLflow. Design choices are listed in [`docs/PLAN.md`](docs/PLAN.md).
+
+## API
+
+All endpoints are under `/api/v1`; the interactive docs at
+http://localhost:8000/api/v1/docs list them with their schemas. Sign-in sets httpOnly
+cookies; state-changing requests must send the `csrf_token` from the sign-in response in
+an `X-CSRF-Token` header. Three roles: **viewer** (read everything, download PDF briefs),
+**analyst** (what-if scenarios, alert rules, CSV export) and **admin** (users, model
+promotion, pipeline jobs, audit log). The seeded accounts are `ADMIN_EMAIL`,
+`analyst@foodguard.local` and `viewer@foodguard.local`, with the passwords from `.env`.
+
+The worker refreshes data and forecasts every month (day 5) and trains a new model
+version every quarter; an admin promotes it after comparing its metrics. Both can also
+be started by an admin through `POST /api/v1/jobs/ingest` and `/jobs/retrain`.
 
 ## Checks
 

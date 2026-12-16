@@ -51,7 +51,10 @@ jobs:
         run: mypy .
       - name: Unit tests
         working-directory: ${{ matrix.package }}
-        run: pytest -q
+        # Backend: services must stay at >= 80% line coverage (PROMPT.md §12).
+        run: >-
+          pytest -q ${{ matrix.package == 'backend'
+          && '--cov=app/services --cov-report=term --cov-fail-under=80' || '' }}
 
   frontend:
     name: Frontend
@@ -86,6 +89,8 @@ jobs:
         run: docker compose build
         env:
           GIT_SHA: ${{ github.sha }}
+      - name: Configure (example settings, demo accounts)
+        run: cp .env.example .env
       - name: Start stack
         # init builds the demo panel, trains the models and publishes forecasts first.
         run: docker compose up -d --wait --wait-timeout 480
@@ -106,6 +111,20 @@ jobs:
           echo "forecasts: $forecasts, explanations: $explanations"
           test "$forecasts" -eq 48 && test "$explanations" -eq 48
           curl -fsS http://localhost:5000/health | grep -q OK
+          # API: sign in as the demo analyst, read the map, run a what-if, get a PDF.
+          jar=$(mktemp)
+          curl -fsS -c "$jar" -H 'Content-Type: application/json' \
+            -d '{"email":"analyst@foodguard.local","password":"change-me-analyst"}' \
+            http://localhost:8000/api/v1/auth/login > login.json
+          csrf=$(python3 -c "import json; print(json.load(open('login.json'))['csrf_token'])")
+          curl -fsS -b "$jar" "http://localhost:8000/api/v1/overview?commodity=rice" \
+            | python3 -c "import json,sys; d=json.load(sys.stdin); assert len(d['items']) == 6, d"
+          curl -fsS -b "$jar" -H "X-CSRF-Token: $csrf" -H 'Content-Type: application/json' \
+            -d '{"iso3":"BGD","commodity":"rice","adjustments":{"fuel_pct":20}}' \
+            http://localhost:8000/api/v1/whatif | grep -q '"scenario"'
+          curl -fsS -b "$jar" -o brief.pdf \
+            "http://localhost:8000/api/v1/reports/BGD.pdf?commodity=rice"
+          head -c 4 brief.pdf | grep -q '%PDF'
       # Playwright e2e against this stack is added in Phase 6.
       - name: Logs on failure
         if: failure()

@@ -109,8 +109,10 @@ def test_seed_refuses_placeholder_passwords_in_production(
 def test_role_check_constraint(sync_engine: Engine) -> None:
     with pytest.raises(Exception, match="role_valid"), sync_engine.begin() as conn:
         conn.execute(
-            text("insert into users (email, password_hash, full_name, role, is_active) "
-                 "values ('x@y.z', 'h', '', 'superuser', true)")  # fmt: skip
+            text(
+                "insert into users (email, password_hash, full_name, role, is_active) "
+                "values ('x@y.z', 'h', '', 'superuser', true)"
+            )  # fmt: skip
         )
 
 
