@@ -38,3 +38,16 @@ def test_unknown_route_uses_standard_error_format() -> None:
     resp = client.get("/api/v1/does-not-exist")
     assert resp.status_code == 404
     assert resp.json()["error"]["code"] == "not_found"
+
+
+def test_frontend_openapi_schema_is_current() -> None:
+    """The frontend's typed client is generated from this file: regenerate it with
+    `make openapi` after changing the API."""
+    from pathlib import Path
+
+    from app.openapi_dump import render
+
+    path = Path(__file__).resolve().parents[2] / "frontend" / "lib" / "api" / "openapi.json"
+    if not path.exists():  # backend-only checkout (e.g. the API image)
+        return
+    assert path.read_text() == render(), "run `make openapi` to refresh the frontend schema"

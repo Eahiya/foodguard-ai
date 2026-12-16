@@ -2,6 +2,9 @@
 
 * ``foodguard.ingest`` (monthly): ingest → build (load into Postgres) → publish the
   current bundle on the new data, then clear the response cache and check alert rules.
+* ``foodguard.evaluate``: the back-test alone, attaching its metrics to the published
+  versions trained on the same data. Queued once by ``init`` on a fresh install, where
+  forecasts are published at once and the back-test (several minutes) runs afterwards.
 * ``foodguard.retrain`` (quarterly): evaluate (rolling back-test) → train → publish the
   new version *without* activating it. An admin compares its metrics and promotes it.
   Evaluation runs first so the saved bundle carries the back-test metrics for its data.
@@ -95,3 +98,46 @@ def retrain(self: Any, demo: bool | None = None, trials: int | None = None) -> d
     """Quarterly: back-test, train a new version and publish it for review."""
     mode = get_settings().demo_mode if demo is None else demo
     return run_steps(retrain_steps(mode, trials), _reporter(self)) | {"demo": mode}
+
+
+EVALUATE_LOCK = "fg:job:evaluate"
+
+
+def evaluate_steps(demo: bool, trials: int | None) -> list[Step]:
+    from foodguard_ml import pipeline
+
+    return [
+        ("evaluate", lambda: pipeline.cmd_evaluate(demo, trials, write_docs=False)),
+        ("refresh", cache.invalidate_sync),
+    ]
+
+
+@celery_app.task(name="foodguard.evaluate", bind=True)  # type: ignore[untyped-decorator]
+def evaluate(self: Any, demo: bool | None = None, trials: int | None = None) -> dict[str, Any]:
+    """Back-test only; the report in docs/ is not rewritten (that is `make evaluate`)."""
+    mode = get_settings().demo_mode if demo is None else demo
+    return run_steps(evaluate_steps(mode, trials), _reporter(self)) | {"demo": mode}
+
+
+def queue_first_evaluation() -> bool:
+    """Queue one back-test if the active model has no metrics yet (used by ``init``).
+
+    A Redis key stops repeated container starts from queueing it again while it runs.
+    """
+    import redis
+    from sqlalchemy import create_engine, text
+
+    url = get_settings().database_url.replace("+asyncpg", "+psycopg")
+    engine = create_engine(url)
+    with engine.connect() as conn:
+        empty = conn.execute(
+            text("select metrics = '{}'::jsonb from model_versions where is_active")
+        ).scalar()
+    engine.dispose()
+    if not empty:
+        return False
+    client = redis.Redis.from_url(get_settings().redis_url)
+    if not client.set(EVALUATE_LOCK, "1", nx=True, ex=4 * 3600):
+        return False
+    evaluate.delay()
+    return True

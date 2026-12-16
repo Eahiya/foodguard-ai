@@ -23,8 +23,9 @@ from app.schemas.data import (
     ModelSummary,
     OverviewOut,
     SeriesOut,
+    SummaryOut,
 )
-from app.services import data_status, models, reference
+from app.services import data_status, models, reference, summary
 from app.services import forecasts as fc
 from app.services.common import parse_month
 
@@ -47,6 +48,12 @@ async def _cached(
         return value.model_dump(mode="json")
 
     return await cache.get_or_set(namespace, params, dumped)
+
+
+@router.get("/summary", response_model=SummaryOut)
+async def public_summary(session: SessionDep) -> Any:
+    """Headline numbers for the public landing page; no sign-in needed."""
+    return await _cached("summary", {}, lambda: summary.summary(session))
 
 
 @router.get("/countries", response_model=list[CountryOut])

@@ -4,6 +4,7 @@ step sequences (heavy ML steps replaced by recorders)."""
 from __future__ import annotations
 
 import asyncio
+import json
 from types import SimpleNamespace
 from typing import Any
 
@@ -21,7 +22,7 @@ def test_beat_schedule() -> None:
     assert ingest["schedule"].day_of_month == {5}
     assert retrain["schedule"].month_of_year == {1, 4, 7, 10}
     assert celery_app.conf.beat_schedule is BEAT_SCHEDULE
-    assert {"foodguard.ingest", "foodguard.retrain"} <= set(celery_app.tasks)
+    assert {"foodguard.ingest", "foodguard.retrain", "foodguard.evaluate"} <= set(celery_app.tasks)
 
 
 def _record_pipeline(monkeypatch: pytest.MonkeyPatch) -> list[str]:
@@ -164,3 +165,59 @@ def test_job_status_reads_celery_backend(monkeypatch: pytest.MonkeyPatch) -> Non
         monkeypatch.setattr(jobs, "AsyncResult", lambda *a, _f=fake, **k: _f)
         out = jobs._status("abc")
         assert out["state"] == state and key in out and out["kind"] == "ingest"
+
+
+def test_evaluate_steps_skip_the_report(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.core import cache
+    from app.workers import tasks
+
+    calls = _record_pipeline(monkeypatch)
+    monkeypatch.setattr(cache, "invalidate_sync", lambda: calls.append("invalidate"))
+    out = tasks.run_steps(tasks.evaluate_steps(True, None), lambda _: None)
+    assert out["steps"] == ["evaluate", "refresh"]
+    assert calls[0].startswith("cmd_evaluate") and "'write_docs': False" in calls[0]
+    assert calls[1] == "invalidate"
+
+
+def test_first_evaluation_is_queued_once(
+    monkeypatch: pytest.MonkeyPatch, api_database: dict[str, Any]
+) -> None:
+    import redis
+    from sqlalchemy import create_engine, text
+
+    from app.workers import tasks
+    from tests.conftest import _sync
+
+    keys: set[str] = set()
+    queued: list[int] = []
+
+    class FakeRedis:
+        def set(self, key: str, value: str, nx: bool, ex: int) -> bool:
+            if key in keys:
+                return False
+            keys.add(key)
+            return True
+
+    monkeypatch.setattr(redis.Redis, "from_url", staticmethod(lambda url: FakeRedis()))
+    monkeypatch.setattr(tasks.evaluate, "delay", lambda: queued.append(1))
+    engine = create_engine(_sync(api_database["url"]))
+    with engine.begin() as conn:
+        saved = conn.execute(text("select metrics from model_versions where is_active")).scalar()
+        conn.execute(text("update model_versions set metrics = '{}' where is_active"))
+    try:
+        assert tasks.queue_first_evaluation() is True
+        assert tasks.queue_first_evaluation() is False  # lock held
+        assert queued == [1]
+        with engine.begin() as conn:
+            conn.execute(
+                text("update model_versions set metrics = '{\"pooled\": {}}' where is_active")
+            )
+        keys.clear()
+        assert tasks.queue_first_evaluation() is False  # metrics present
+    finally:
+        with engine.begin() as conn:
+            conn.execute(
+                text("update model_versions set metrics = cast(:m as jsonb) where is_active"),
+                {"m": json.dumps(saved)},
+            )
+        engine.dispose()

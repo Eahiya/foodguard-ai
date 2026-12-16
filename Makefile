@@ -10,7 +10,7 @@ COMPOSE := docker compose
 
 .DEFAULT_GOAL := help
 .PHONY: help install hooks dev up down logs build migrate seed init demo pipeline train evaluate publish \
-        test test-backend test-ml test-frontend lint typecheck format e2e clean probe notebooks docs
+        test test-backend test-ml test-frontend lint typecheck format e2e clean probe notebooks docs openapi
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -71,6 +71,10 @@ evaluate: ## Rolling-origin back-test → docs/EVALUATION[_DEMO].md (several min
 
 publish: ## Write the newest model's forecasts and explanations to the database
 	$(PY) -m foodguard_ml.pipeline publish
+
+openapi: ## Regenerate the frontend's OpenAPI schema and typed client after an API change
+	cd backend && ../$(PY) -m app.openapi_dump ../frontend/lib/api/openapi.json
+	cd frontend && npm run gen:api
 
 probe: ## Print what each live source returns now (needs network access to the sources)
 	@for s in wfp_hdx pinksheet faostat fx weather acled fpma; do \

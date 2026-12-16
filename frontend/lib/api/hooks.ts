@@ -1,0 +1,128 @@
+"use client";
+
+/** TanStack Query hooks over the typed client. Query keys start with the resource name. */
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+
+import { api, unwrap } from "./client";
+
+export const useCommodities = () =>
+  useQuery({
+    queryKey: ["commodities"],
+    queryFn: () => unwrap(api.GET("/api/v1/commodities")),
+    staleTime: 10 * 60_000,
+  });
+
+export const useCountries = (withData = true) =>
+  useQuery({
+    queryKey: ["countries", withData],
+    queryFn: () => unwrap(api.GET("/api/v1/countries", { params: { query: { with_data: withData } } })),
+    staleTime: 10 * 60_000,
+  });
+
+export const useOverview = (commodity: string, horizon: number, month?: string) =>
+  useQuery({
+    queryKey: ["overview", commodity, horizon, month ?? null],
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/v1/overview", {
+          params: { query: { commodity, horizon, ...(month ? { month } : {}) } },
+        }),
+      ),
+    placeholderData: keepPreviousData,
+  });
+
+export const useSeries = (iso3: string, commodity: string, start?: string) =>
+  useQuery({
+    queryKey: ["series", iso3, commodity, start ?? null],
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/v1/series/{iso3}/{commodity}", {
+          params: { path: { iso3, commodity }, query: start ? { start } : {} },
+        }),
+      ),
+    enabled: !!iso3 && !!commodity,
+  });
+
+export const useForecasts = (iso3: string, commodity: string) =>
+  useQuery({
+    queryKey: ["forecasts", iso3, commodity],
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/forecasts/{iso3}/{commodity}", { params: { path: { iso3, commodity } } })),
+    enabled: !!iso3 && !!commodity,
+  });
+
+export const useExplanation = (forecastId: number | undefined) =>
+  useQuery({
+    queryKey: ["explanation", forecastId],
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/v1/explanations/{forecast_id}", {
+          params: { path: { forecast_id: forecastId as number } },
+        }),
+      ),
+    enabled: forecastId !== undefined,
+  });
+
+export const useDrivers = (iso3: string, months = 36) =>
+  useQuery({
+    queryKey: ["drivers", iso3, months],
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/drivers/{iso3}", { params: { path: { iso3 }, query: { months } } })),
+    enabled: !!iso3,
+  });
+
+export const useIks = (iso3: string) =>
+  useQuery({
+    queryKey: ["iks", iso3],
+    queryFn: () => unwrap(api.GET("/api/v1/iks/{iso3}", { params: { path: { iso3 } } })),
+    enabled: !!iso3,
+  });
+
+export const useModels = () =>
+  useQuery({ queryKey: ["models"], queryFn: () => unwrap(api.GET("/api/v1/models")) });
+
+export const useModelMetrics = (version: string | undefined) =>
+  useQuery({
+    queryKey: ["model-metrics", version],
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/v1/models/{version}/metrics", { params: { path: { version: version as string } } }),
+      ),
+    enabled: !!version,
+  });
+
+export const useDataStatus = () =>
+  useQuery({ queryKey: ["data-status"], queryFn: () => unwrap(api.GET("/api/v1/data/status")) });
+
+export const useAlerts = (unreadOnly: boolean, limit = 50, offset = 0, enabled = true) =>
+  useQuery({
+    queryKey: ["alerts", { unreadOnly, limit, offset }],
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/alerts", { params: { query: { unread_only: unreadOnly, limit, offset } } })),
+    enabled,
+  });
+
+export const useAlertRules = () =>
+  useQuery({ queryKey: ["alert-rules"], queryFn: () => unwrap(api.GET("/api/v1/alert-rules")) });
+
+export const useUsers = (q: string, limit = 50, offset = 0) =>
+  useQuery({
+    queryKey: ["users", q, limit, offset],
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/users", { params: { query: { limit, offset, ...(q ? { q } : {}) } } })),
+    placeholderData: keepPreviousData,
+  });
+
+export const useAuditLog = (limit = 25, offset = 0) =>
+  useQuery({
+    queryKey: ["audit-log", limit, offset],
+    queryFn: () => unwrap(api.GET("/api/v1/audit-log", { params: { query: { limit, offset } } })),
+    placeholderData: keepPreviousData,
+  });
+
+export const useJobs = (poll: boolean) =>
+  useQuery({
+    queryKey: ["jobs"],
+    queryFn: () => unwrap(api.GET("/api/v1/jobs")),
+    refetchInterval: poll ? 3000 : false,
+  });

@@ -106,6 +106,14 @@ foodguard-ai/
 | One alert per rule and forecast target (`dedup_key` = country, commodity, origin month, horizon); `forecast_id` becomes null when forecasts are republished | Re-publishing the same month never notifies twice; alerts survive republishing. |
 | Jobs: `ingest` = ingest → build → publish with the current model → clear cache → check alert rules (Beat: day 5, 02:17 UTC). `retrain` = evaluate → train → publish **without activating** (Beat: 1 Jan/Apr/Jul/Oct, 03:41 UTC) | New data is used at once; a new model goes live only after an admin compares its metrics and promotes it. Evaluate runs before train so the bundle carries back-test metrics for its data. |
 | Country brief PDF with reportlab (vector chart, no browser) | Pure Python, fast, works in the API image with no extra system packages. |
+| UI components hand-written on Radix primitives (`radix-ui`) and Tailwind v4 tokens, in the shadcn/ui style | The shadcn registry (`ui.shadcn.com`) is unreachable from the build sandbox; the components are short and live in `frontend/components/ui`. |
+| Typed client: `make openapi` dumps the FastAPI schema to `frontend/lib/api/openapi.json` and runs `openapi-typescript`; a backend test fails when the committed schema is stale | The frontend types always match the API without a running server in CI. |
+| Charts with ECharts (core build, only the charts used); each chart sits in a `ChartCard` with a "View data" table and PNG export; categorical colours validated with the dataviz palette checker | One library for line, bar, heatmap and gauge; the table is the accessible equivalent of every chart. |
+| Map with MapLibre GL and Natural Earth boundaries from `world-atlas` (bundled), blank style, no tile server; the worker is copied to `public/maplibre/` by `scripts/copy-maplibre-worker.mjs` (pre-dev/build/test hooks) | Works offline in Demo Mode; no API key or third-party tiles; the CSP allows workers only from `'self'` and `blob:`. |
+| Spike probability shown once per country and commodity ("within 3 months"); the 1/3-month toggle only changes the projected ALPS band and price | The classifier always looks 3 months ahead (`SPIKE_HORIZON_MONTHS`), so a per-horizon probability would repeat the same number. |
+| CSP with `script-src 'self' 'unsafe-inline'` (no nonces), HSTS only in production builds, `frame-ancestors 'none'` | Nonces would force every page to render per request; the pages are static shells that fetch data from the API. |
+| The back-test runs in the background after Docker's first start (`foodguard.evaluate`, queued once with a Redis `SET NX`) and its metrics are attached to versions trained on the same data (`registry.refresh_metrics`) | The Models page has real metrics soon after the first start without slowing start-up. |
+| What-if finds the model files by the stored path, else by the same version under the local `ml/artefacts` (`bundle_dir`), else returns 503 `model_unavailable` | A database published inside Docker (`/srv/ml/artefacts`) also works with the API run on the host. |
 
 ## 4. Phase checklist
 
@@ -141,9 +149,11 @@ Legend: ✅ done · 🟡 partly done (see notes) · ⬜ not started
 - ✅ Backend tests: 76 against a real Postgres with a populated demo database; `app/services` line coverage 96 % (CI fails below 80 %)
 
 ### Phase 5 — Frontend
-- ⬜ Design system (tokens, components, dark mode) — tokens started in Phase 0
-- ⬜ All pages in PROMPT.md §7.2 wired to the real API
-- ⬜ Accessibility pass + responsive pass
+- ✅ Design system: brand tokens (light and dark), Source Serif 4 + Inter, cards, buttons, form controls, tabs, segmented toggles, sliders, tables, badges, skeleton/empty/error-with-retry states, Framer Motion fade-up and count-up (off under `prefers-reduced-motion`); placeholder shield logo until `logo-full.png` / `logo-shield.png` are added
+- ✅ All pages in PROMPT.md §7.2 wired to the real API: `/`, `/login`, `/register`, `/dashboard`, `/country/[iso3]`, `/whatif`, `/compare`, `/models`, `/alerts`, `/data`, `/admin`, `/about`; role-aware navigation; PDF and CSV downloads; every forecast shows model version, data date and interval
+- ✅ Accessibility + responsive pass: skip link, labelled controls, keyboard sliders with `aria-valuetext`, text labels on every risk colour, chart tables, focus rings, contrast-checked colours, no horizontal page scroll at 375 px (wide tables scroll inside their card), dark mode on every page
+- ✅ Component tests (Vitest + Testing Library): risk badge and spike chip, gauge, forecast chart (ALPS runs, fan, data table), SHAP panel (waterfall, grouping, target switch) — 19 tests; Playwright e2e is Phase 6
+- ✅ Security headers (CSP, HSTS in production, `X-Frame-Options`, `nosniff`, referrer and permissions policies); login form posts so credentials never reach a URL
 
 ### Phase 6 — Quality, docs and polish
 - ⬜ Playwright e2e in CI, all linters and type checks clean

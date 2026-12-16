@@ -1,0 +1,293 @@
+"use client";
+
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { DownloadCloud, RefreshCw, ScrollText, Search, Users, Workflow } from "lucide-react";
+import * as React from "react";
+
+import { useAuth } from "@/components/auth/auth-provider";
+import { RequireAuth } from "@/components/auth/require-auth";
+import { PageHeader } from "@/components/layout/page-header";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Input, Select } from "@/components/ui/form";
+import { EmptyState, ErrorState, QueryState } from "@/components/ui/states";
+import { Table, Td, Th } from "@/components/ui/table";
+import { api, unwrap } from "@/lib/api/client";
+import { useAuditLog, useJobs, useUsers } from "@/lib/api/hooks";
+import type { Job, Role, User } from "@/lib/api/types";
+import { formatDateTime } from "@/lib/format";
+
+const ROLES: Role[] = ["viewer", "analyst", "admin"];
+const RUNNING = new Set(["PENDING", "STARTED", "PROGRESS", "RETRY"]);
+const STALE_MS = 30 * 60_000;
+
+/** Celery reports unknown tasks as PENDING too, so a job no worker has picked up for 30 minutes is shown as stale. */
+function isStale(job: Job) {
+  return job.state === "PENDING" && !!job.requested_at && Date.now() - new Date(job.requested_at).getTime() > STALE_MS;
+}
+const isRunning = (job: Job) => RUNNING.has(job.state) && !isStale(job);
+
+function Pager({ total, limit, offset, onChange, label }: { total: number; limit: number; offset: number; onChange: (o: number) => void; label: string }) {
+  if (total <= limit) return null;
+  return (
+    <nav aria-label={label} className="mt-4 flex items-center justify-between text-sm">
+      <Button variant="secondary" size="sm" disabled={offset === 0} onClick={() => onChange(Math.max(0, offset - limit))}>
+        Previous
+      </Button>
+      <span className="text-muted">
+        {offset + 1}–{Math.min(total, offset + limit)} of {total}
+      </span>
+      <Button variant="secondary" size="sm" disabled={offset + limit >= total} onClick={() => onChange(offset + limit)}>
+        Next
+      </Button>
+    </nav>
+  );
+}
+
+function UsersCard() {
+  const qc = useQueryClient();
+  const { user: me } = useAuth();
+  const [search, setSearch] = React.useState("");
+  const [q, setQ] = React.useState("");
+  const [offset, setOffset] = React.useState(0);
+  const users = useUsers(q, 20, offset);
+  const update = useMutation({
+    mutationFn: ({ id, body }: { id: number; body: { role?: Role; is_active?: boolean } }) =>
+      unwrap(api.PATCH("/api/v1/users/{user_id}", { params: { path: { user_id: id } }, body })),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["users"] });
+      void qc.invalidateQueries({ queryKey: ["audit-log"] });
+    },
+  });
+  React.useEffect(() => {
+    const t = setTimeout(() => {
+      setQ(search.trim());
+      setOffset(0);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [search]);
+
+  return (
+    <Card>
+      <CardHeader
+        icon={Users}
+        title="Users and roles"
+        description="Viewers read forecasts; analysts also use alerts, what-if and CSV export; admins manage users, jobs and models."
+        action={
+          <div className="relative">
+            <Search aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted" />
+            <Input aria-label="Search users by email or name" placeholder="Search users" value={search} onChange={(e) => setSearch(e.target.value)} className="w-56 pl-8" />
+          </div>
+        }
+      />
+      <CardBody>
+        {update.isError && <ErrorState error={update.error} />}
+        <QueryState query={users} isEmpty={(d) => d.items.length === 0} empty={<EmptyState title="No users match" />}>
+          {(d) => (
+            <>
+              <Table caption="Users">
+                <thead>
+                  <tr>
+                    <Th>User</Th>
+                    <Th>Role</Th>
+                    <Th>Status</Th>
+                    <Th className="hidden md:table-cell">Last sign-in</Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {d.items.map((u: User) => {
+                    const self = u.id === me?.id;
+                    return (
+                      <tr key={u.id}>
+                        <Td>
+                          <p className="font-medium text-ink">{u.full_name || "—"}</p>
+                          <p className="text-xs text-muted">{u.email}</p>
+                        </Td>
+                        <Td>
+                          <Select
+                            aria-label={`Role for ${u.email}`}
+                            value={u.role}
+                            disabled={self || update.isPending}
+                            title={self ? "You cannot change your own role" : undefined}
+                            onChange={(e) => update.mutate({ id: u.id, body: { role: e.target.value as Role } })}
+                          >
+                            {ROLES.map((r) => (
+                              <option key={r} value={r}>
+                                {r[0].toUpperCase() + r.slice(1)}
+                              </option>
+                            ))}
+                          </Select>
+                        </Td>
+                        <Td>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Badge tone={u.is_active ? "leaf" : "outline"}>{u.is_active ? "Active" : "Disabled"}</Badge>
+                            {!self && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                disabled={update.isPending}
+                                onClick={() => update.mutate({ id: u.id, body: { is_active: !u.is_active } })}
+                                aria-label={`${u.is_active ? "Disable" : "Enable"} ${u.email}`}
+                              >
+                                {u.is_active ? "Disable" : "Enable"}
+                              </Button>
+                            )}
+                          </div>
+                        </Td>
+                        <Td className="hidden text-muted md:table-cell">{u.last_login_at ? formatDateTime(u.last_login_at) : "never"}</Td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </Table>
+              <Pager total={d.total} limit={d.limit} offset={d.offset} onChange={setOffset} label="User pages" />
+            </>
+          )}
+        </QueryState>
+      </CardBody>
+    </Card>
+  );
+}
+
+function JobProgress({ job }: { job: Job }) {
+  const p = job.progress as { step?: number; steps?: number; name?: string } | null;
+  const running = isRunning(job);
+  const stale = isStale(job);
+  const pct = p?.steps ? Math.round(((p.step ?? 0) / p.steps) * 100) : running ? 5 : 100;
+  const tone = job.state === "SUCCESS" ? "leaf" : job.state === "FAILURE" ? "crimson" : running ? "amber" : "outline";
+  const stateLabel = stale ? "not picked up" : job.state.toLowerCase();
+  return (
+    <li className="py-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-medium text-ink capitalize">{job.kind ?? "job"}</span>
+        <Badge tone={tone}>{stateLabel}</Badge>
+        <span className="text-xs text-muted">{job.requested_at ? formatDateTime(job.requested_at) : ""}</span>
+      </div>
+      {running && (
+        <div className="mt-2">
+          <div
+            role="progressbar"
+            aria-label={`${job.kind ?? "Job"} progress`}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={pct}
+            aria-valuetext={p?.name ? `Step ${p.step} of ${p.steps}: ${p.name}` : "Waiting for a worker"}
+            className="h-2 overflow-hidden rounded-full bg-navy/10 dark:bg-white/10"
+          >
+            <div className="h-full rounded-full bg-navy transition-[width] dark:bg-[#6fa8ec]" style={{ width: `${pct}%` }} />
+          </div>
+          <p className="mt-1 text-xs text-muted">{p?.name ? `Step ${p.step} of ${p.steps}: ${p.name}` : "Waiting for a worker…"}</p>
+        </div>
+      )}
+      {stale && <p className="mt-1 text-xs text-muted">No worker started this job. Check that the worker service is running.</p>}
+      {job.error && <p className="mt-1 text-sm text-crimson dark:text-[#f08a80]">{job.error}</p>}
+    </li>
+  );
+}
+
+function JobsCard() {
+  const qc = useQueryClient();
+  const [poll, setPoll] = React.useState(false);
+  const jobs = useJobs(poll);
+  const anyRunning = (jobs.data ?? []).some(isRunning);
+  React.useEffect(() => setPoll(anyRunning), [anyRunning]);
+  const done = () => {
+    setPoll(true);
+    void qc.invalidateQueries({ queryKey: ["jobs"] });
+    void qc.invalidateQueries({ queryKey: ["audit-log"] });
+  };
+  const ingest = useMutation({ mutationFn: () => unwrap(api.POST("/api/v1/jobs/ingest")), onSuccess: done });
+  const retrain = useMutation({ mutationFn: () => unwrap(api.POST("/api/v1/jobs/retrain", { body: null })), onSuccess: done });
+  const err = ingest.error ?? retrain.error;
+  return (
+    <Card>
+      <CardHeader
+        icon={Workflow}
+        title="Jobs"
+        description="Ingest refreshes the data; retrain rebuilds features, trains, evaluates and publishes forecasts. Both run on the worker."
+      />
+      <CardBody className="space-y-4">
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={() => ingest.mutate()} disabled={ingest.isPending || anyRunning}>
+            <DownloadCloud /> Run ingest
+          </Button>
+          <Button variant="secondary" onClick={() => window.confirm("Retrain all models? This takes several minutes.") && retrain.mutate()} disabled={retrain.isPending || anyRunning}>
+            <RefreshCw /> Retrain models
+          </Button>
+        </div>
+        {anyRunning && <p className="text-sm text-muted">A job is running; new jobs can start when it finishes.</p>}
+        {err && <ErrorState error={err} />}
+        <QueryState query={jobs} isEmpty={(d) => d.length === 0} empty={<EmptyState title="No jobs yet" />}>
+          {(list) => (
+            <ul className="divide-y divide-line" aria-live="polite">
+              {list.map((j) => (
+                <JobProgress key={j.id} job={j} />
+              ))}
+            </ul>
+          )}
+        </QueryState>
+      </CardBody>
+    </Card>
+  );
+}
+
+function AuditCard() {
+  const [offset, setOffset] = React.useState(0);
+  const log = useAuditLog(15, offset);
+  return (
+    <Card>
+      <CardHeader icon={ScrollText} title="Audit log" description="Every admin action, newest first." />
+      <CardBody>
+        <QueryState query={log} isEmpty={(d) => d.items.length === 0} empty={<EmptyState title="No admin actions yet" />}>
+          {(d) => (
+            <>
+              <Table caption="Audit log">
+                <thead>
+                  <tr>
+                    <Th>When</Th>
+                    <Th>Who</Th>
+                    <Th>Action</Th>
+                    <Th className="hidden md:table-cell">Target</Th>
+                    <Th className="hidden lg:table-cell">Details</Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {d.items.map((a) => (
+                    <tr key={a.id}>
+                      <Td className="whitespace-nowrap">{formatDateTime(a.created_at)}</Td>
+                      <Td>{a.user_email ?? "system"}</Td>
+                      <Td>
+                        <code className="text-xs">{a.action}</code>
+                      </Td>
+                      <Td className="hidden md:table-cell">{a.target}</Td>
+                      <Td className="hidden max-w-xs truncate text-xs text-muted lg:table-cell" title={JSON.stringify(a.details)}>
+                        {Object.entries(a.details)
+                          .map(([k, v]) => `${k}: ${typeof v === "object" ? JSON.stringify(v) : String(v)}`)
+                          .join(", ")}
+                      </Td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+              <Pager total={d.total} limit={d.limit} offset={d.offset} onChange={setOffset} label="Audit log pages" />
+            </>
+          )}
+        </QueryState>
+      </CardBody>
+    </Card>
+  );
+}
+
+export default function AdminPage() {
+  return (
+    <RequireAuth role="admin">
+      <PageHeader title="Admin" description="Users, background jobs and the audit trail." />
+      <div className="space-y-6">
+        <JobsCard />
+        <UsersCard />
+        <AuditCard />
+      </div>
+    </RequireAuth>
+  );
+}

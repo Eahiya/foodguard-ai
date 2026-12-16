@@ -43,6 +43,7 @@ async def list_countries(session: AsyncSession, with_data_only: bool) -> list[Co
             iso3=c.iso3,
             name=c.name,
             region=c.region,
+            m49=c.m49,
             lat=c.lat,
             lon=c.lon,
             coverage=by_country.get(c.iso3, []),

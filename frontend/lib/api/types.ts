@@ -1,0 +1,56 @@
+/** Friendly names for the generated OpenAPI types (`npm run gen:api`). */
+import type { components } from "./schema";
+
+type S = components["schemas"];
+export type User = S["UserOut"];
+export type Session = S["SessionOut"];
+export type Summary = S["SummaryOut"];
+export type Country = S["CountryOut"];
+export type Commodity = S["CommodityOut"];
+export type Overview = S["OverviewOut"];
+export type OverviewItem = S["OverviewItem"];
+export type Series = S["SeriesOut"];
+export type SeriesPoint = S["SeriesPoint"];
+export type Forecast = S["ForecastOut"];
+export type Forecasts = S["ForecastsOut"];
+export type Explanation = S["ExplanationOut"];
+export type Drivers = S["DriversOut"];
+export type Iks = S["IksOut"];
+export type ModelSummary = S["ModelSummary"];
+export type ModelMetrics = S["ModelMetricsOut"];
+export type DataStatus = S["DataStatusOut"];
+export type Alert = S["AlertOut"];
+export type AlertsPage = S["AlertsPage"];
+export type AlertRule = S["AlertRuleOut"];
+export type AlertRuleIn = S["AlertRuleIn"];
+export type Job = S["JobOut"];
+export type AuditEntry = S["AuditLogOut"];
+export type WhatIfRequest = S["WhatIfRequest"];
+export type WhatIfResponse = S["WhatIfResponse"];
+export type ScenarioForecast = S["ScenarioForecast"];
+export type Adjustments = S["Adjustments"];
+
+export type Role = "viewer" | "analyst" | "admin";
+
+/** One SHAP contribution as the API stores it (`shap.price.top[]`, `shap.spike.top[]`). */
+export interface ShapItem {
+  feature: string;
+  family: string;
+  value: number | null;
+  shap: number;
+}
+
+export interface ShapBlock {
+  top: ShapItem[];
+  base: number;
+  output: number;
+  units: string;
+  probability?: number;
+}
+
+export interface ShapPayload {
+  price: ShapBlock;
+  spike: ShapBlock;
+}
+
+export type Grouped = { price: Record<string, number>; spike: Record<string, number> };

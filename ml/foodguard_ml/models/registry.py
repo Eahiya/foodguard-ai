@@ -38,6 +38,7 @@ def evaluation_metrics(demo: bool, digest: str) -> dict[str, Any]:
         "classification",
         "calibration_methods",
         "lead_time",
+        "over_time",
         "ranking_backtest_mase",
         "settings",
     )
@@ -85,3 +86,37 @@ def load(path: Path) -> ModelBundle:
 def metrics_of(path: Path) -> dict[str, Any]:
     f = path / "metrics.json"
     return json.loads(f.read_text()) if f.exists() else {}
+
+
+def refresh_metrics(demo: bool, engine: Any = None) -> list[str]:
+    """Attach the latest evaluation to every saved version trained on the same data.
+
+    The back-test can finish after a version was saved and published (Docker's first
+    start publishes at once and back-tests in the background). Rewrites each matching
+    bundle's ``metrics.json`` and, with an engine, ``model_versions.metrics``. Returns the
+    versions updated.
+    """
+    updated = []
+    for path in versions():
+        if ("-demo-" in path.name) != demo:
+            continue
+        digest = (path / "data_hash").read_text().strip() if (path / "data_hash").exists() else ""
+        metrics = evaluation_metrics(demo, digest) if digest else {}
+        if not metrics:
+            continue
+        (path / "metrics.json").write_text(json.dumps(metrics, indent=2, default=str))
+        updated.append(path.name)
+        if engine is not None:
+            from sqlalchemy import update
+
+            from foodguard_ml.db import reflect
+
+            table = reflect(engine, "model_versions")
+            if table is not None:
+                with engine.begin() as conn:
+                    conn.execute(
+                        update(table)
+                        .where(table.c.version == path.name)
+                        .values(metrics=json.loads(json.dumps(metrics, default=str)))
+                    )
+    return updated

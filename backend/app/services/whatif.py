@@ -7,7 +7,9 @@ features are shifted:
 * FX +p% (local currency per US$): ``fx_chg_1m`` and ``fx_chg_3m`` + log(1 + p);
 * rainfall k σ: ``rain_anom_l1..l3`` + k × σ, where σ is the standard deviation of this
   country's rainfall anomaly over its history (a season-long shift);
-* world price +p%: ``intl_logp_l1`` and ``intl_chg_3m`` + log(1 + p).
+* world price +p%: ``intl_logp_l1`` and ``intl_chg_3m`` + log(1 + p);
+* conflict +p%: the four conflict features are log(1 + count), so the count becomes
+  count × (1 + p): new value = log(1 + (exp(v) − 1) × (1 + p)).
 
 Both rows go through the same bundle code as publishing (``ModelBundle.predict_rows``),
 so with no adjustment the baseline equals the published forecast.
@@ -42,12 +44,36 @@ from foodguard_ml.models import registry
 from foodguard_ml.models.bundle import ModelBundle
 
 RAIN_FEATURES = ("rain_anom_l1", "rain_anom_l2", "rain_anom_l3")
+CONFLICT_FEATURES = (
+    "conflict_events_l1",
+    "conflict_fatalities_l1",
+    "conflict_events_3m",
+    "conflict_fatalities_3m",
+)
+
+
+def bundle_dir(version: str, path: str) -> Path:
+    """Where the version's files are. The stored path is absolute for the machine that
+    published it (``/srv/ml/artefacts`` in Docker); when it is not there, look for the
+    same version under this process's artefacts directory."""
+    stored = Path(path)
+    if (stored / "model.joblib").exists():
+        return stored
+    local = Path(ml_config.ARTEFACTS_DIR) / stored.parent.name / version
+    if (local / "model.joblib").exists():
+        return local
+    raise AppError(
+        "model_unavailable",
+        f"The files of model {version} are not available to the API; "
+        "check that ml/artefacts is mounted or re-publish the model.",
+        503,
+    )
 
 
 @lru_cache(maxsize=2)
 def load_bundle(version: str, path: str) -> ModelBundle:
     """Bundles are loaded once per version (a few MB each)."""
-    return registry.load(Path(path))
+    return registry.load(bundle_dir(version, path))
 
 
 def _shift(row: dict[str, Any], names: tuple[str, ...], delta: float) -> None:
@@ -68,6 +94,12 @@ def apply_adjustments(
         _shift(out, ("fx_chg_1m", "fx_chg_3m"), math.log1p(adj.fx_pct / 100))
     if adj.rainfall_sigma:
         _shift(out, RAIN_FEATURES, adj.rainfall_sigma * rain_sigma)
+    if adj.conflict_pct:
+        factor = 1 + adj.conflict_pct / 100
+        for name in CONFLICT_FEATURES:
+            value = out.get(name)
+            if value is not None and math.isfinite(float(value)):
+                out[name] = math.log1p(math.expm1(float(value)) * factor)
     if adj.intl_price_pct:
         _shift(out, ("intl_logp_l1", "intl_chg_3m"), math.log1p(adj.intl_price_pct / 100))
     return out

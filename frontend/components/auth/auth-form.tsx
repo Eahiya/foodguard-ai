@@ -1,0 +1,127 @@
+"use client";
+
+import { LogIn, UserPlus } from "lucide-react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import * as React from "react";
+
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Field, Input } from "@/components/ui/form";
+import { ApiError } from "@/lib/api/client";
+import { fieldErrors, loginSchema, registerSchema, type FieldErrors } from "@/lib/validation";
+
+import { useAuth } from "./auth-provider";
+
+/** Only same-site relative paths are followed after sign-in (no open redirect). */
+export function safeNext(next: string | null): string {
+  return next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
+}
+
+export function AuthForm({ mode }: { mode: "login" | "register" }) {
+  const { login, register } = useAuth();
+  const router = useRouter();
+  const params = useSearchParams();
+  const [errors, setErrors] = React.useState<FieldErrors>({});
+  const [pending, setPending] = React.useState(false);
+  const isLogin = mode === "login";
+
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
+    const parsed = isLogin ? loginSchema.safeParse(form) : registerSchema.safeParse(form);
+    if (!parsed.success) {
+      setErrors(fieldErrors(parsed.error));
+      return;
+    }
+    setErrors({});
+    setPending(true);
+    try {
+      if (isLogin) {
+        const d = parsed.data as { email: string; password: string };
+        await login(d.email, d.password);
+      } else {
+        const d = parsed.data as { full_name: string; email: string; password: string };
+        await register(d.full_name, d.email, d.password);
+      }
+      router.replace(safeNext(params.get("next")));
+    } catch (err) {
+      setErrors({
+        form:
+          err instanceof ApiError
+            ? err.status === 401
+              ? "Email or password is incorrect."
+              : err.message
+            : "Sign-in failed. Please try again.",
+      });
+    } finally {
+      setPending(false);
+    }
+  }
+
+  const err = (k: string) => errors[k];
+  const describe = (k: string) => (err(k) ? `${k}-error` : undefined);
+
+  return (
+    <Card className="mx-auto w-full max-w-md p-8">
+      <h1 className="font-serif text-3xl font-semibold text-ink">{isLogin ? "Sign in" : "Create an account"}</h1>
+      <p className="mt-1 text-sm text-muted">
+        {isLogin
+          ? "Use your FoodGuard AI account. In Demo Mode the seeded demo accounts are listed in the README."
+          : "New accounts start with the viewer role; an administrator can grant more."}
+      </p>
+      {/* method="post": if the page is submitted before hydration, credentials must never end up in the URL. */}
+      <form method="post" noValidate onSubmit={onSubmit} className="mt-6 space-y-4">
+        {!isLogin && (
+          <Field label="Full name" htmlFor="full_name" error={err("full_name")}>
+            <Input id="full_name" name="full_name" autoComplete="name" aria-invalid={!!err("full_name")} aria-describedby={describe("full_name")} />
+          </Field>
+        )}
+        <Field label="Email" htmlFor="email" error={err("email")}>
+          <Input id="email" name="email" type="email" autoComplete="email" aria-invalid={!!err("email")} aria-describedby={describe("email")} />
+        </Field>
+        <Field
+          label="Password"
+          htmlFor="password"
+          error={err("password")}
+          hint={isLogin ? undefined : "At least 10 characters."}
+        >
+          <Input
+            id="password"
+            name="password"
+            type="password"
+            autoComplete={isLogin ? "current-password" : "new-password"}
+            aria-invalid={!!err("password")}
+            aria-describedby={describe("password") ?? (isLogin ? undefined : "password-hint")}
+          />
+        </Field>
+        {err("form") && (
+          <p role="alert" className="rounded-lg bg-crimson/10 px-3 py-2 text-sm font-medium text-crimson dark:text-[#f08a80]">
+            {err("form")}
+          </p>
+        )}
+        <Button type="submit" className="w-full" disabled={pending}>
+          {isLogin ? <LogIn /> : <UserPlus />}
+          {pending ? "Please wait…" : isLogin ? "Sign in" : "Create account"}
+        </Button>
+      </form>
+      <p className="mt-6 text-center text-sm text-muted">
+        {isLogin ? (
+          <>
+            No account yet?{" "}
+            <Link className="font-medium text-navy underline-offset-2 hover:underline dark:text-[#8fbaf0]" href="/register">
+              Create one
+            </Link>
+          </>
+        ) : (
+          <>
+            Already registered?{" "}
+            <Link className="font-medium text-navy underline-offset-2 hover:underline dark:text-[#8fbaf0]" href="/login">
+              Sign in
+            </Link>
+          </>
+        )}
+      </p>
+    </Card>
+  );
+}

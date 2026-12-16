@@ -21,6 +21,9 @@ class Adjustments(BaseModel):
     rainfall_sigma: float = Field(
         default=0, ge=-4, le=4, description="Rainfall anomaly shift, in standard deviations"
     )
+    conflict_pct: float = Field(
+        default=0, ge=-100, le=500, description="Change in conflict events and fatalities"
+    )
     intl_price_pct: float = Field(
         default=0, ge=-80, le=300, description="World price change for this commodity"
     )

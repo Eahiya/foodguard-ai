@@ -140,3 +140,15 @@ async def test_responses_are_cached_and_invalidated(viewer: httpx.AsyncClient) -
     await cache.invalidate()
     assert not cache._memory
     assert (await viewer.get("/api/v1/commodities")).json() == first
+
+
+async def test_public_summary_needs_no_sign_in(
+    anon: httpx.AsyncClient, api_database: dict[str, Any]
+) -> None:
+    r = await anon.get("/api/v1/summary")
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["countries"] >= 6 and body["commodities"] == 4
+    assert body["data_is_demo"] is True and body["latest_month"].startswith("2018-12")
+    assert body["model_version"] == api_database["version"]
+    assert set(body) >= {"mase_h1", "mase_h1_seasonal_naive", "spike_roc_auc"}

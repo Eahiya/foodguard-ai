@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import io
+import math
 import smtplib
 from typing import Any
 
@@ -55,6 +56,46 @@ async def test_whatif_shocks_change_drivers_and_explanations(analyst: httpx.Asyn
     assert scen["p10"] <= scen["p50"] <= scen["p90"]
     assert any(abs(d["p50_pct"]) > 0 or abs(d["spike_prob"]) > 0 for d in body["delta"])
     assert body["is_demo"] is True
+
+
+async def test_whatif_conflict_scales_event_counts(analyst: httpx.AsyncClient) -> None:
+    payload = {"iso3": "BGD", "commodity": "rice", "adjustments": {"conflict_pct": 100}}
+    r = await analyst.post("/api/v1/whatif", json=payload)
+    assert r.status_code == 200, r.text
+    changes = {c["feature"]: c for c in r.json()["feature_changes"]}
+    assert set(changes) <= {
+        "conflict_events_l1", "conflict_fatalities_l1",
+        "conflict_events_3m", "conflict_fatalities_3m",
+    }  # fmt: skip
+    for c in changes.values():  # count doubles: log1p(2 * expm1(v))
+        assert c["after"] == pytest.approx(math.log1p(2 * math.expm1(c["before"])))
+
+
+def test_conflict_adjustment_maths() -> None:
+    from app.schemas.whatif import Adjustments
+    from app.services.whatif import apply_adjustments
+
+    row = {"conflict_events_l1": math.log1p(10), "conflict_fatalities_3m": 0.0}
+    out = apply_adjustments(row, Adjustments(conflict_pct=-50), 1.0)
+    assert out["conflict_events_l1"] == pytest.approx(math.log1p(5))
+    assert out["conflict_fatalities_3m"] == 0.0
+
+
+def test_bundle_dir_falls_back_to_local_artefacts(
+    api_database: dict[str, Any], tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.core.errors import AppError
+    from app.services.whatif import bundle_dir
+    from foodguard_ml import config as ml_config
+
+    monkeypatch.setattr(ml_config, "ARTEFACTS_DIR", api_database["artefacts"])
+    version = api_database["version"]
+    local = bundle_dir(version, str(ml_config.ARTEFACTS_DIR / "foodguard-global" / version))
+    moved = bundle_dir(version, f"/srv/elsewhere/foodguard-global/{version}")
+    assert moved == local
+    with pytest.raises(AppError) as err:
+        bundle_dir("no-such-version", str(tmp_path / "foodguard-global" / "no-such-version"))
+    assert err.value.status_code == 503
 
 
 @pytest.mark.parametrize(

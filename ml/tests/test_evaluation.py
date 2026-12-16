@@ -269,6 +269,27 @@ def test_registry_round_trip(
     assert cfg["seed"] == config.RANDOM_SEED and cfg["data_hash"] == bundle.metadata["data_hash"]
 
 
+def test_refresh_metrics_attaches_a_later_evaluation(
+    bundle: ModelBundle, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from foodguard_ml.models import registry
+
+    monkeypatch.setattr(config, "ARTEFACTS_DIR", tmp_path / "artefacts")
+    path = registry.save(bundle)
+    digest = (path / "data_hash").read_text().strip()
+    out = tmp_path / "artefacts" / "evaluation" / "demo"
+    out.mkdir(parents=True)
+    (out / "metrics.json").write_text(json.dumps({"data_hash": "other", "pooled": {"x": 1}}))
+    assert registry.refresh_metrics(demo=True) == []  # other data: left alone
+    summary = {"data_hash": digest, "pooled": {"x": 1}, "over_time": [{"fold": 0}], "junk": 1}
+    (out / "metrics.json").write_text(json.dumps(summary))
+    assert registry.refresh_metrics(demo=True) == [path.name]
+    assert registry.refresh_metrics(demo=False) == []
+    saved = json.loads((path / "metrics.json").read_text())
+    assert saved["pooled"] == {"x": 1} and saved["over_time"] == [{"fold": 0}]
+    assert "junk" not in saved
+
+
 # -------------------------------------------------------------------------------- CLI
 
 

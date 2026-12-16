@@ -20,6 +20,7 @@ class CountryOut(BaseModel):
     iso3: str
     name: str
     region: str
+    m49: int
     lat: float
     lon: float
     coverage: list[SeriesCoverage]
@@ -40,6 +41,7 @@ class OverviewItem(BaseModel):
     iso3: str
     name: str
     region: str
+    m49: int
     lat: float
     lon: float
     forecast_id: int
@@ -219,3 +221,17 @@ class IksOut(BaseModel):
     notes: list[IksNoteOut]
     calendar: list[CalendarMonth]
     disclaimer: str
+
+
+class SummaryOut(BaseModel):
+    """Public headline numbers for the landing page (no sign-in needed)."""
+
+    countries: int
+    commodities: int
+    latest_month: date | None
+    data_is_demo: bool
+    demo_mode: bool
+    model_version: str | None
+    mase_h1: float | None
+    mase_h1_seasonal_naive: float | None
+    spike_roc_auc: float | None

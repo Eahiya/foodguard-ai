@@ -43,6 +43,12 @@ with e.connect() as c:
     else
       echo "init: real data loaded but no forecasts yet: run 'make train publish' (or the admin retrain job)"
     fi
+    # Model metrics come from the back-test, which takes several minutes: on a fresh
+    # install the worker runs it in the background (the Models page shows progress).
+    python -c "
+from app.workers.tasks import queue_first_evaluation
+print('init: back-test queued for the worker' if queue_first_evaluation() else 'init: model metrics present')
+" || echo "init: could not queue the back-test (run 'make evaluate')"
     ;;
   api)
     exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --no-access-log

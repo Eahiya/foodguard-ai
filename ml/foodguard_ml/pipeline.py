@@ -169,12 +169,22 @@ def cmd_train(demo: bool, models: str, trials: int | None) -> None:
     print(f"Trained {meta['name']} {meta['version']} → {path}")
 
 
-def cmd_evaluate(demo: bool, trials: int | None) -> None:
-    """Rolling-origin back-test, report in docs/, metrics in ml/artefacts, MLflow run."""
+def cmd_evaluate(demo: bool, trials: int | None, write_docs: bool = True) -> None:
+    """Rolling-origin back-test, report in docs/, metrics in ml/artefacts, MLflow run.
+
+    Afterwards, saved model versions trained on the same data get these metrics (also in
+    the database when it is reachable).
+    """
     from foodguard_ml.evaluation import evaluate
     from foodguard_ml.evaluation.report import report_paths
+    from foodguard_ml.models import registry
 
-    _, summary = evaluate(current_build(demo), _backtest_config(trials), progress=logger.info)
+    _, summary = evaluate(
+        current_build(demo), _backtest_config(trials), write_docs=write_docs, progress=logger.info
+    )
+    refreshed = registry.refresh_metrics(demo, get_engine())
+    if refreshed:
+        print(f"Metrics attached to {len(refreshed)} saved version(s): {', '.join(refreshed)}")
     ho = summary["pooled"]["holdout"]
     for h in config.HORIZONS_MONTHS:
         m = ho[f"h{h}"].get(config.POINT_MODEL, {})
@@ -183,7 +193,8 @@ def cmd_evaluate(demo: bool, trials: int | None) -> None:
             f"Hold-out h={h}: MASE {m.get('mase', float('nan')):.3f} "
             f"(seasonal naive {sn.get('mase', float('nan')):.3f})"
         )
-    print(f"Report: {report_paths(demo)[0]}")
+    if write_docs:
+        print(f"Report: {report_paths(demo)[0]}")
 
 
 def cmd_publish(demo: bool, activate: bool) -> None:
