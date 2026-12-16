@@ -22,6 +22,7 @@ ml/data/raw/*
 ml/data/interim/*
 ml/data/processed/*
 ml/data/manual/fpma/*
+ml/data/ingestion_runs.jsonl
 !ml/data/**/.gitkeep
 ml/artefacts/*
 !ml/artefacts/.gitkeep

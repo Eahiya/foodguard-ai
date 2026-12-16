@@ -1,0 +1,67 @@
+iso3,commodity,source_commodity,pricetype,first_month,last_month,span_months,observed_months,missing_share,qualifies,source
+AFG,rice,Rice (low quality),Retail,2007-01,2026-12,240,237,0.0125,True,wfp_hdx
+AFG,vegetable_oil,Oil (cooking),Retail,2020-05,2026-12,80,80,0.0,True,wfp_hdx
+AFG,wheat,Wheat,Retail,2000-01,2026-12,324,323,0.0031,True,wfp_hdx
+BGD,rice,Rice (coarse),Retail,2004-01,2026-11,275,270,0.0182,True,wfp_hdx
+BGD,vegetable_oil,Oil (palm),Retail,2005-10,2026-11,254,250,0.0157,True,wfp_hdx
+BGD,wheat,Wheat flour,Retail,2005-10,2026-11,254,254,0.0,True,wfp_hdx
+ETH,maize,Maize (white),Wholesale,2000-01,2021-10,262,261,0.0038,True,wfp_hdx
+ETH,rice,Rice,Retail,2020-01,2026-11,83,81,0.0241,True,wfp_hdx
+ETH,vegetable_oil,Oil (palm),Retail,2020-01,2026-11,83,81,0.0241,True,wfp_hdx
+ETH,wheat,Wheat,Wholesale,2000-01,2020-03,243,242,0.0041,True,wfp_hdx
+IND,rice,Rice,Retail,1994-01,2026-10,394,394,0.0,True,wfp_hdx
+IND,vegetable_oil,Oil (mustard),Retail,1994-01,2026-10,394,331,0.1599,True,wfp_hdx
+IND,wheat,Wheat,Retail,1994-01,2026-10,394,393,0.0025,True,wfp_hdx
+KEN,maize,Maize,Wholesale,2006-01,2022-04,196,195,0.0051,True,wfp_hdx
+KEN,rice,Rice,Retail,2018-12,2026-11,96,66,0.3125,False,wfp_hdx
+KEN,vegetable_oil,Oil (vegetable),Retail,2006-01,2026-11,251,241,0.0398,True,wfp_hdx
+KEN,wheat,Wheat flour,Retail,2018-12,2026-11,96,66,0.3125,False,wfp_hdx
+LKA,rice,Rice (white),Retail,2006-07,2025-09,231,220,0.0476,True,wfp_hdx
+LKA,wheat,Wheat flour,Retail,2004-01,2022-06,222,221,0.0045,True,wfp_hdx
+MLI,maize,Maize,Retail,2003-01,2026-10,286,284,0.007,True,wfp_hdx
+MLI,rice,Rice (imported),Retail,2003-01,2026-10,286,282,0.014,True,wfp_hdx
+MLI,vegetable_oil,Oil (vegetable),Retail,2020-04,2026-10,79,72,0.0886,True,wfp_hdx
+MLI,wheat,Wheat flour,Retail,2020-04,2026-10,79,70,0.1139,True,wfp_hdx
+MMR,maize,Maize,Retail,2008-01,2011-12,48,48,0.0,False,wfp_hdx
+MMR,rice,Rice (low quality),Retail,2008-01,2026-10,226,223,0.0133,True,wfp_hdx
+MMR,vegetable_oil,Oil (palm),Retail,2008-01,2026-10,226,223,0.0133,True,wfp_hdx
+MWI,maize,Maize,Retail,2003-01,2026-11,287,254,0.115,True,wfp_hdx
+MWI,rice,Rice (imported),Retail,1998-01,2019-06,258,248,0.0388,True,wfp_hdx
+MWI,vegetable_oil,Oil (vegetable),Retail,2020-11,2026-11,73,33,0.5479,False,wfp_hdx
+NER,maize,Maize,Retail,1994-01,2026-10,394,392,0.0051,True,wfp_hdx
+NER,rice,Rice (imported),Retail,1990-01,2026-10,442,441,0.0023,True,wfp_hdx
+NER,vegetable_oil,Oil (vegetable),Retail,2025-06,2026-10,17,17,0.0,False,wfp_hdx
+NER,wheat,Wheat,Retail,2008-10,2009-01,4,2,0.5,False,wfp_hdx
+NGA,maize,Maize (white),Wholesale,2003-08,2023-01,234,234,0.0,True,wfp_hdx
+NGA,rice,Rice (imported),Wholesale,2002-01,2023-01,253,223,0.1186,True,wfp_hdx
+NGA,vegetable_oil,Oil (palm),Retail,2014-05,2026-11,151,149,0.0132,True,wfp_hdx
+NGA,wheat,Wheat,Wholesale,2003-01,2006-03,39,27,0.3077,False,wfp_hdx
+NPL,rice,Rice (coarse),Retail,2001-04,2026-10,307,293,0.0456,True,wfp_hdx
+NPL,vegetable_oil,Oil (mustard),Retail,2019-04,2026-10,91,89,0.022,True,wfp_hdx
+NPL,wheat,Wheat flour,Retail,2001-04,2026-10,307,293,0.0456,True,wfp_hdx
+PAK,rice,Rice (coarse),Retail,2006-01,2026-10,250,250,0.0,True,wfp_hdx
+PAK,vegetable_oil,Oil (cooking),Retail,2013-01,2026-10,166,164,0.012,True,wfp_hdx
+PAK,wheat,Wheat flour,Retail,2004-01,2026-10,274,274,0.0,True,wfp_hdx
+PHL,maize,Maize (yellow),Wholesale,2000-03,2020-02,240,236,0.0167,True,wfp_hdx
+PHL,vegetable_oil,Oil (cooking),Retail,2020-05,2021-02,10,10,0.0,False,wfp_hdx
+RWA,maize,Maize,Wholesale,2000-01,2021-09,261,231,0.1149,True,wfp_hdx
+RWA,rice,Rice,Wholesale,2006-01,2021-09,189,183,0.0317,True,wfp_hdx
+RWA,vegetable_oil,Oil (palm),Retail,2016-08,2026-07,120,114,0.05,True,wfp_hdx
+RWA,wheat,Wheat,Retail,2008-11,2015-12,86,81,0.0581,True,wfp_hdx
+SOM,maize,Maize (white),Retail,1995-07,2021-11,317,314,0.0095,True,wfp_hdx
+SOM,rice,Rice (imported),Retail,1995-07,2021-11,317,313,0.0126,True,wfp_hdx
+SOM,wheat,Wheat flour (imported),Retail,2017-04,2021-11,56,54,0.0357,False,wfp_hdx
+SSD,maize,Maize (white),Retail,2007-08,2026-11,232,223,0.0388,True,wfp_hdx
+SSD,rice,Rice,Retail,2018-03,2026-11,105,98,0.0667,True,wfp_hdx
+SSD,vegetable_oil,Oil (vegetable),Retail,2013-04,2026-11,164,160,0.0244,True,wfp_hdx
+SSD,wheat,Wheat flour,Retail,2009-01,2026-11,215,188,0.1256,True,wfp_hdx
+TZA,maize,Maize,Wholesale,2006-01,2026-09,249,247,0.008,True,wfp_hdx
+TZA,rice,Rice,Wholesale,2006-01,2026-09,249,247,0.008,True,wfp_hdx
+TZA,vegetable_oil,Oil (sunflower),Retail,2016-01,2022-12,84,84,0.0,True,wfp_hdx
+TZA,wheat,Wheat flour,Retail,2016-01,2022-12,84,84,0.0,True,wfp_hdx
+UGA,maize,Maize flour,Retail,2010-01,2026-10,202,197,0.0248,True,wfp_hdx
+UGA,rice,Rice,Wholesale,2006-01,2022-05,197,195,0.0102,True,wfp_hdx
+UGA,vegetable_oil,Oil (vegetable),Retail,2015-01,2026-10,142,137,0.0352,True,wfp_hdx
+YEM,rice,Rice (imported),Retail,2012-04,2026-10,175,164,0.0629,True,wfp_hdx
+YEM,vegetable_oil,Oil (vegetable),Retail,2012-04,2026-10,175,171,0.0229,True,wfp_hdx
+YEM,wheat,Wheat,Retail,2009-03,2026-10,212,208,0.0189,True,wfp_hdx
