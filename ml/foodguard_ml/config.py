@@ -141,6 +141,43 @@ INTL_SERIES: dict[str, str] = {
     "vegetable_oil": "intl_palm_oil",
 }
 
+# ---------------------------------------------------------------------------- models
+MODEL_NAME = "foodguard-global"  # pooled model across countries and commodities
+POINT_MODEL = os.getenv("FOODGUARD_POINT_MODEL", "lightgbm")  # model whose p50 is published
+INTERVAL_ALPHA = 0.2  # 80 % prediction interval (p10–p90)
+QUANTILES: tuple[float, float, float] = (0.1, 0.5, 0.9)
+SPIKE_THRESHOLD = 0.5  # operating threshold for precision/recall and lead time
+ISOTONIC_MIN_POSITIVES = 200  # else Platt scaling (PROMPT.md §5.2)
+STL_Z_THRESHOLD = 3.0  # |STL residual z| at or above this flags an anomaly
+ISOLATION_CONTAMINATION = 0.02  # share of training months the Isolation Forest treats as unusual
+RISK_WORDS: tuple[tuple[float, str], ...] = ((0.6, "high"), (0.3, "moderate"), (0.0, "low"))
+
+
+@dataclass(frozen=True)
+class BacktestConfig:
+    """Rolling-origin back-test (PROMPT.md §5.4)."""
+
+    first_origin: str = "2015-01"
+    step_months: int = 6  # a new origin every 6 months
+    gap_months: int = 3  # training rows end 3 months before the origin (targets known)
+    holdout_months: int = 24  # final hold-out, never used for tuning
+    validation_months: int = 12  # end of each training window: conformal + calibration
+    tune_trials: int = int(os.getenv("FOODGUARD_TUNE_TRIALS", "20"))
+    models: tuple[str, ...] = (
+        "seasonal_naive",
+        "elastic_net",
+        "random_forest",
+        "xgboost",
+        "lightgbm",
+        "lightgbm_per_commodity",
+    )
+
+
+BACKTEST = BacktestConfig()
+
+# MLflow: a local file store by default (the compose `mlflow` service shows the same folder).
+MLFLOW_TRACKING_URI = os.getenv("MLFLOW_TRACKING_URI", (ML_ROOT / "mlruns").as_uri())
+
 # Price the models work on: "local" (default, PROMPT.md §4.9) or "usd".
 PRICE_CURRENCY = os.getenv("FOODGUARD_PRICE_CURRENCY", "local")
 FEATURE_SET = "v1"

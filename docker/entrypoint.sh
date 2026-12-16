@@ -24,17 +24,24 @@ case "$1" in
     # One-shot: migrations, seed, and (Demo Mode or empty database) the demo pipeline.
     alembic upgrade head
     python -m app.db.seed
-    panel_rows=$(python -c "
+    counts=$(python -c "
 from foodguard_ml.db import get_engine
 from sqlalchemy import text
 e = get_engine()
-print(e.connect().execute(text('select count(*) from panel_monthly')).scalar() if e else 0)
+with e.connect() as c:
+    print(*(c.execute(text(f'select count(*) from {t}')).scalar() for t in ('panel_monthly', 'forecasts')))
 ")
-    if is_true "${DEMO_MODE:-true}" || [ "$panel_rows" = "0" ]; then
-      echo "init: building the Demo Mode panel (DEMO_MODE=${DEMO_MODE:-true}, panel rows=$panel_rows)"
-      python -m foodguard_ml.pipeline --demo all --load-db
+    panel_rows=${counts% *}
+    forecast_rows=${counts#* }
+    if [ "$panel_rows" != "0" ] && [ "$forecast_rows" != "0" ]; then
+      echo "init: data and forecasts present ($panel_rows panel rows, $forecast_rows forecasts); nothing to build"
+    elif is_true "${DEMO_MODE:-true}" || [ "$panel_rows" = "0" ]; then
+      # Build the synthetic panel, train the models and publish forecasts. The back-test
+      # (pipeline evaluate, several minutes) is not run here: see docs/EVALUATION_DEMO.md.
+      echo "init: running the Demo Mode pipeline (panel rows=$panel_rows, forecasts=$forecast_rows)"
+      python -m foodguard_ml.pipeline --demo all --load-db --skip-evaluate
     else
-      echo "init: real data already loaded ($panel_rows panel rows); skipping demo build"
+      echo "init: real data loaded but no forecasts yet: run 'make train publish' (or the admin retrain job)"
     fi
     ;;
   api)

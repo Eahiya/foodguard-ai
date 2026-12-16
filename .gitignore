@@ -25,7 +25,8 @@ ml/data/manual/fpma/*
 !ml/data/**/.gitkeep
 ml/artefacts/*
 !ml/artefacts/.gitkeep
-ml/mlruns/
+ml/mlruns/*
+!ml/mlruns/.gitkeep
 
 # Node / Next.js
 node_modules/

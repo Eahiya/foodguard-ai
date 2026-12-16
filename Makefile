@@ -9,7 +9,7 @@ BIN   := $(VENV)/bin
 COMPOSE := docker compose
 
 .DEFAULT_GOAL := help
-.PHONY: help install hooks dev up down logs build migrate seed init demo pipeline \
+.PHONY: help install hooks dev up down logs build migrate seed init demo pipeline train evaluate publish \
         test test-backend test-ml test-frontend lint typecheck format e2e clean probe notebooks docs
 
 help: ## Show this help
@@ -57,11 +57,20 @@ init: ## Start db + redis, then migrate + seed + Demo Mode data (what the compos
 	$(COMPOSE) up -d --wait db redis
 	$(MAKE) migrate seed demo
 
-demo: ## Build the synthetic Demo Mode panel and load it into the database
-	$(PY) -m foodguard_ml.pipeline --demo all --load-db
+demo: ## Demo Mode: synthetic panel → features → train → publish forecasts to the database
+	$(PY) -m foodguard_ml.pipeline --demo all --load-db --skip-evaluate
 
-pipeline: ## Real data: ingest → build (features + labels) → load (train/evaluate/publish: Phase 3)
+pipeline: ## Real data: ingest → build → train → evaluate → publish to the database
 	$(PY) -m foodguard_ml.pipeline --real all --load-db
+
+train: ## Fit and save the model bundle (mode from DEMO_MODE; logs to MLflow)
+	$(PY) -m foodguard_ml.pipeline train --models all
+
+evaluate: ## Rolling-origin back-test → docs/EVALUATION[_DEMO].md (several minutes)
+	$(PY) -m foodguard_ml.pipeline evaluate
+
+publish: ## Write the newest model's forecasts and explanations to the database
+	$(PY) -m foodguard_ml.pipeline publish
 
 probe: ## Print what each live source returns now (needs network access to the sources)
 	@for s in wfp_hdx pinksheet faostat fx weather acled fpma; do \

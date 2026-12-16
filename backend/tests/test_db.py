@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from pathlib import Path
 
 import pytest
 from alembic import command
@@ -150,3 +151,48 @@ def test_demo_build_loads_into_postgres(
     assert n_features == counts["features_monthly"] == len(result.features) == n_panel
     assert {"logp_l0", "alps_now", "brent_log_l1", "rain_anom_l1"} <= set(feature_keys)
     assert feature_sets == ["v1"]
+
+
+def test_demo_model_publishes_forecasts_and_explanations(
+    db_env: str, sync_engine: Engine, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Phase 3: a trained bundle writes model_versions, forecasts and explanations."""
+    import dataclasses
+
+    from foodguard_ml import config
+    from foodguard_ml.db import get_engine
+    from foodguard_ml.harmonise.build import build_demo
+    from foodguard_ml.loader import load_build
+    from foodguard_ml.models import registry
+    from foodguard_ml.models.bundle import train_bundle
+    from foodguard_ml.publish import publish
+
+    _seed(monkeypatch, ADMIN_PASSWORD="x")
+    monkeypatch.setattr(config, "ARTEFACTS_DIR", tmp_path)
+    engine = get_engine()
+    assert engine is not None
+    result = build_demo(end_month="2018-12")
+    load_build(engine, result)
+    cfg = dataclasses.replace(config.BACKTEST, tune_trials=0)
+    bundle = train_bundle(result, cfg, params={"n_estimators": 80})
+    path = registry.save(bundle)
+    first = publish(engine, bundle, result, path)
+    again = publish(engine, bundle, result, path)  # idempotent for the same version
+
+    with sync_engine.connect() as conn:
+        versions = conn.execute(
+            text("select version, is_active, is_demo from model_versions")
+        ).all()
+        n_forecasts = conn.scalar(text("select count(*) from forecasts"))
+        n_expl = conn.scalar(text("select count(*) from explanations"))
+        bad = conn.scalar(
+            text("select count(*) from forecasts where not (p10 <= p50 and p50 <= p90)")
+        )
+        horizons = conn.scalars(text("select distinct horizon from forecasts order by 1")).all()
+        expl = conn.execute(text("select shap, grouped, narrative from explanations limit 1")).one()
+    assert first["active"] and again["active"]
+    assert versions == [(bundle.metadata["version"], True, True)]
+    assert n_forecasts == n_expl == 24 * 2 == first["forecasts"]
+    assert bad == 0 and horizons == [1, 3]
+    assert len(expl.shap["price"]["top"]) == 10 and "spike" in expl.grouped
+    assert "risk of a price spike" in expl.narrative

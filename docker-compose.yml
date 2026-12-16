@@ -11,7 +11,8 @@ x-python-env: &python-env
     REDIS_URL: redis://redis:6379/0
     FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:3000}
     DEMO_MODE: ${DEMO_MODE:-true}
-    MLFLOW_TRACKING_URI: ${MLFLOW_TRACKING_URI:-file:/srv/ml/mlruns}
+    # Fixed inside the containers: the mlflow UI service reads this folder.
+    MLFLOW_TRACKING_URI: file:/srv/ml/mlruns
 
 services:
   db:
@@ -48,6 +49,7 @@ services:
     volumes: &ml-volumes
       - ./ml/data:/srv/ml/data
       - ./ml/artefacts:/srv/ml/artefacts
+      - ./ml/mlruns:/srv/ml/mlruns
       - ./docs:/srv/docs
     depends_on:
       db: { condition: service_healthy }
@@ -105,16 +107,16 @@ services:
     depends_on:
       api: { condition: service_healthy }
 
-  # Experiment tracking UI. Enabled by default from Phase 3; until then start it with
-  #   docker compose --profile ml up mlflow
+  # Experiment tracking UI on http://localhost:5000. Runs are written by the Python
+  # services into ./ml/mlruns (a file store); the UI reads the same folder at the same
+  # path, so artefact links resolve.
   mlflow:
     image: ghcr.io/mlflow/mlflow:v2.19.0
-    profiles: ["ml"]
-    command: ["mlflow", "ui", "--host", "0.0.0.0", "--port", "5000", "--backend-store-uri", "file:/mlruns"]
+    command: ["mlflow", "ui", "--host", "0.0.0.0", "--port", "5000", "--backend-store-uri", "file:/srv/ml/mlruns"]
     ports:
-      - "5000:5000"
+      - "127.0.0.1:5000:5000"
     volumes:
-      - ./ml/mlruns:/mlruns
+      - ./ml/mlruns:/srv/ml/mlruns:ro
 
 volumes:
   pgdata:

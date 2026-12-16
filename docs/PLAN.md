@@ -30,7 +30,7 @@ foodguard-ai/
 ├── docker/
 │   ├── entrypoint.sh              # init | api | worker | beat roles for the Python image
 │   └── compose.extra-ca.yml       # optional: CA bundle for TLS-inspecting networks
-├── docs/                          # PLAN, ARCHITECTURE, DATA_SOURCES, FEATURES (+ coverage.csv, MODEL_CARD, EVALUATION, API later)
+├── docs/                          # PLAN, ARCHITECTURE, DATA_SOURCES, FEATURES, EVALUATION_DEMO (+ img/; EVALUATION after a real run; MODEL_CARD, API later)
 ├── backend/                       # FastAPI app, Celery, Alembic   (Dockerfile here)
 │   ├── alembic/                   # migrations (own the whole schema)
 │   ├── app/{core,db,schemas,api/v1,services,workers,reports}/
@@ -40,7 +40,8 @@ foodguard-ai/
 │   ├── foodguard_ml/config.py     # countries, commodities, horizons, ALPS bands, lags
 │   ├── foodguard_ml/{demo,pipeline,loader,db,schemas,series}.py  reference/*.csv
 │   ├── data/{raw,interim,processed,manual/fpma}/   (git-ignored contents)
-│   ├── artefacts/                 (git-ignored)
+│   ├── artefacts/                 # model bundles <name>/<version>/, evaluation/ (git-ignored)
+│   ├── mlruns/                    # MLflow file store (git-ignored)
 │   └── tests/
 ├── frontend/                      # Next.js 15 App Router (Dockerfile here)
 │   ├── app/  components/  lib/  public/brand/
@@ -61,7 +62,7 @@ foodguard-ai/
 | `@types/node@22` (scaffold had 20) | Vitest 5 requires it; runtime is Node 22. |
 | API also exposes `/health` at the root | Container health checks don't depend on the API prefix. |
 | Request-ID middleware writes the access log; uvicorn's access log is off | Uvicorn logs after the request context is cleared, so its lines lost the request ID. |
-| MLflow service is behind the `ml` compose profile until Phase 3 | Nothing logs to it yet; avoids a large image pull in Phase 0. Enabled by default in Phase 3. |
+| MLflow UI is a default compose service (Phase 3); runs are a file store in `ml/mlruns`, mounted at the same path in every container | No tracking server to run or back up; the UI resolves artefact paths because the path is identical. Runs started on the host are listed too, but their artefact links point at host paths. |
 | Optional CA-bundle build secret (`docker/compose.extra-ca.yml`) | Lets `docker build` work behind TLS-inspecting campus/corporate proxies without changing the default build. |
 | Backend Alembic migrations own the whole schema; the ML package reads table definitions from the database (SQLAlchemy reflection) | One source of truth for tables; the ML package needs no backend import. |
 | Extra table `drivers_monthly` (global + country drivers per month, JSONB `driver_values` + `sources`, `is_demo`) | PROMPT.md lists `features_monthly` but the raw driver values need a home before Phase 2 builds lagged features from them. Named `driver_values` because `values` is a reserved SQL word. |
@@ -79,6 +80,19 @@ foodguard-ai/
 | Labels in a separate table, never in `features_monthly` | Targets look into the future by definition; keeping them apart prevents accidental joins. |
 | `spike_3m` is NaN (not 0) when the next 3 months are not all known | Unknown is not "no spike"; prevents optimistic labels at series ends. |
 | Brand risk colours are kept for UI badges; EDA charts use a validated categorical/diverging palette | The four risk colours fail colour-blind separation as series colours (amber vs dark amber). |
+| Regression target = change in log price over the horizon (`y_logp_h − logp_l0`); forecasts = `exp(logp_l0 + change)` | Changes are close to stationary, so one pooled model serves all countries, commodities and currencies. |
+| Global pooled models with country and commodity as categorical inputs; one-LightGBM-per-commodity kept as a comparison | More data per model. The back-test shows pooling is better on demo data (MASE 0.85 vs 0.88); re-check on real data. |
+| Published p50 = the configured point model (`FOODGUARD_POINT_MODEL`, LightGBM); p10/p90 = LightGBM quantile models + conformal (CQR) correction, widened if needed so p10 ≤ p50 ≤ p90 | Point models are compared on MASE; intervals need quantile models; CQR fixes their coverage on held-back recent months. Widening can only raise coverage. |
+| MASE scale = seasonal-naive in-sample MAE per series and horizon on each fold's *training* rows (log scale) | Uses only what was known at the origin; comparable across series. Seasonal naive = "same month last year, plus the year-on-year trend". |
+| Point errors on the log scale (MAE, RMSE, MASE) and in price units (MAPE, sMAPE, per-series MAE/RMSE in local currency) | Log errors are scale-free across currencies; price errors are what users read. |
+| Rolling origin every 6 months from 2015-01, gap 3 months, last 24 months held out; last 12 training months calibrate intervals and probabilities | Gap = longest horizon, so every training target was known at the origin. The hold-out is never used for tuning or model choice. |
+| Optuna (TPE, seed 42, 20 trials) tunes LightGBM once, on pre-hold-out rows only; `train` re-runs the same search | `train` and `evaluate` agree without sharing state; reproducible from the seed. |
+| Spike calibration: isotonic with ≥ 200 calibration positives, else Platt | Isotonic overfits small calibration sets. Calibration is judged on pooled out-of-sample folds: a single window can be hurt by a base-rate shift (seen on demo data). |
+| Anomaly = STL residual robust z ≥ 3 (last 60 months, past-only) **or** Isolation Forest on the driver vector (2 % contamination) | STL catches unusual prices for the season; the forest catches unusual driver combinations. `anomaly_source` says which. |
+| SHAP of the spike model is in log-odds *before* calibration; calibration is monotone, so rankings hold. Narratives are templates, no LLM | Exact TreeExplainer values add up to the model output; template text states only what the inputs show and says they are not proven causes. |
+| `xgboost-cpu` wheel; `mlflow-skinny` pinned to 2.19 (same as the UI image) | Avoids a ~200 MB GPU dependency; client and UI read the same store format. |
+| Demo evaluation is written to `docs/EVALUATION_DEMO.md` with a synthetic-data banner; real runs write `docs/EVALUATION.md` | Demo numbers can never be mistaken for real accuracy. |
+| `init` runs the demo pipeline (build → train → publish) only when the panel or the forecasts are empty; the back-test is not run at start-up | Fast restarts; the back-test takes several minutes (`make evaluate`). |
 | Seed users come only from `.env` passwords; `change-me*` passwords are refused when `ENVIRONMENT=production` | No password is ever in code; placeholders cannot reach production. |
 
 ## 4. Phase checklist
@@ -102,11 +116,11 @@ Legend: ✅ done · 🟡 partly done (see notes) · ⬜ not started
 - ✅ EDA notebook `01_eda_prices.ipynb` runs end to end (executed in CI)
 
 ### Phase 3 — Models and evaluation
-- ⬜ Baselines (seasonal naïve, Elastic Net, RF), XGBoost and LightGBM regressors, quantile intervals + conformal
-- ⬜ Calibrated spike classifier, anomaly detector
-- ⬜ Rolling-origin backtest, all metrics, MLflow logging, auto-generated `EVALUATION.md`
-- ⬜ SHAP per forecast + driver grouping + narrative generator
-- ⬜ Registry + publish to DB
+- ✅ Baselines (seasonal naïve, Elastic Net, RF), XGBoost and LightGBM regressors (global + per commodity), quantile intervals + conformal (CQR)
+- ✅ Calibrated spike classifier (isotonic/Platt), anomaly detector (STL + Isolation Forest)
+- ✅ Rolling-origin backtest (20 folds + 24-month hold-out), all metrics, Optuna on pre-hold-out data, MLflow logging, auto-generated report — 🟡 `docs/EVALUATION_DEMO.md` (synthetic); `docs/EVALUATION.md` needs a real-data run
+- ✅ SHAP per forecast (top 10 + families) + global importance + template narratives
+- ✅ Registry (`ml/artefacts/<name>/<version>/`) + publish to DB (`model_versions`, `forecasts`, `explanations`); `init` trains and publishes demo forecasts
 
 ### Phase 4 — API
 - ⬜ All endpoints in PROMPT.md §6 with auth, roles, caching, rate limits and the error format
@@ -151,3 +165,14 @@ Legend: ✅ done · 🟡 partly done (see notes) · ⬜ not started
 - **Demo spike base rate** is about 33 % of labelled origins — high, because the demo
   generator injects many shocks. Real data will differ; calibration handles either.
 - **Country list** for real data is chosen from `docs/coverage.csv` (coverage rule), not guessed; until a real run exists, only Demo Mode countries are shown.
+- **Model accuracy is unknown on real data.** Every Phase 3 number so far comes from
+  synthetic Demo Mode data (`docs/EVALUATION_DEMO.md`), which says nothing about
+  real-world skill. `docs/EVALUATION.md` appears after the first real-data run.
+- **Isolation Forest flag rate drifts.** Its 2 % contamination applies to the training
+  months; on later months the drivers drift (prices and fuel trend), so it flagged about
+  8 % of demo back-test months. Re-check on real data; a rolling training window may be
+  needed.
+- **Spike early warning is modest on demo data**: about a third of Alert/Crisis episodes
+  had a probability ≥ 0.5 in the 3 months before they began. The 0.5 operating threshold
+  (`config.SPIKE_THRESHOLD`) is a placeholder until real data shows the precision/recall
+  trade-off users want.

@@ -116,9 +116,3 @@ def test_cli_demo_build(capsys: pytest.CaptureFixture[str], isolated_data_dirs: 
     assert "Features:" in out and "% positive" in out
     runs = [json.loads(x) for x in (isolated_data_dirs / "runs.jsonl").read_text().splitlines()]
     assert runs[-1]["source"] == "demo" and runs[-1]["status"] == "success"
-
-
-def test_cli_later_phases_exit_cleanly() -> None:
-    with pytest.raises(SystemExit) as exc:
-        main(["--demo", "train"])
-    assert exc.value.code == 2

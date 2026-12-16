@@ -5,7 +5,11 @@ FROM python:3.11-slim AS base
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 
-RUN groupadd -r app && useradd -r -g app -d /srv app
+# libgomp1: OpenMP runtime that the LightGBM wheel links against.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends libgomp1 \
+ && rm -rf /var/lib/apt/lists/* \
+ && groupadd -r app && useradd -r -g app -d /srv app
 WORKDIR /srv
 
 # Install dependencies first (cached layer), then the source.

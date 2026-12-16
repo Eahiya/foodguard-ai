@@ -9,7 +9,7 @@ forecast with SHAP, and presents it in a dashboard for policy and humanitarian r
 > A research prototype by Team 12, B.E. CSE (AI & ML), Sri Krishna College of
 > Technology, Coimbatore. It **complements** FAO and WFP monitoring; it does not replace it.
 
-**Status:** Phase 2 (features and labels) of 6 done. See [`docs/PLAN.md`](docs/PLAN.md) for progress
+**Status:** Phase 3 (models and evaluation) of 6 done. See [`docs/PLAN.md`](docs/PLAN.md) for progress
 and [`PROMPT.md`](PROMPT.md) for the full specification.
 
 ## Quick start (Docker)
@@ -31,9 +31,11 @@ Then open:
 | http://localhost:3000 | Web app |
 | http://localhost:8000/api/v1/health | API health (also reports database and Redis) |
 | http://localhost:8000/api/v1/docs | Interactive API docs |
+| http://localhost:5000 | MLflow: training and back-test runs |
 
 On first start, a one-shot `init` service applies the database migrations, seeds
-countries, commodities and the three users from `.env`, and loads Demo Mode data.
+countries, commodities and the three users from `.env`, loads Demo Mode data, trains
+the models and publishes forecasts (about a minute; later starts skip this).
 `DEMO_MODE=true` (the default) uses synthetic data, so no internet access or API keys
 are needed. For real data (sources, licences, ERA5 token, myACLED account), see
 [`docs/DATA_SOURCES.md`](docs/DATA_SOURCES.md).
@@ -57,6 +59,28 @@ make dev
 `make init` applies migrations, seeds the database and loads Demo Mode data (once).
 `make dev` starts Postgres and Redis in Docker, the API with auto-reload on
 :8000 and the Next.js dev server on :3000. Run `make help` for every target.
+
+## Models and evaluation
+
+```bash
+make train
+```
+
+```bash
+make evaluate
+```
+
+```bash
+make publish
+```
+
+`make train` fits the forecasting bundle (LightGBM point and quantile models, the
+calibrated spike classifier and the anomaly detector) and saves it under
+`ml/artefacts/`. `make evaluate` runs the rolling-origin back-test and writes the report:
+[`docs/EVALUATION_DEMO.md`](docs/EVALUATION_DEMO.md) in Demo Mode (synthetic data, so its
+numbers say nothing about real accuracy) or `docs/EVALUATION.md` with real data.
+`make publish` writes forecasts and their explanations to the database. All runs are
+logged to MLflow. Design choices are listed in [`docs/PLAN.md`](docs/PLAN.md).
 
 ## Checks
 

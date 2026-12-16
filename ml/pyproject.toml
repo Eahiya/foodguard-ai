@@ -12,6 +12,15 @@ dependencies = [
   "openpyxl>=3.1",
   "sqlalchemy>=2.0.36",
   "psycopg[binary]>=3.2",
+  "joblib>=1.4",
+  "lightgbm>=4.5",
+  # CPU-only XGBoost build: same `xgboost` package, without the ~200 MB CUDA libraries.
+  "xgboost-cpu>=2.1",
+  "shap>=0.46",
+  "optuna>=4.1",
+  "statsmodels>=0.14.4",
+  # Same minor version as the MLflow UI image in docker-compose.yml (file store format).
+  "mlflow-skinny>=2.19,<2.20",
 ]
 
 [project.optional-dependencies]
@@ -60,6 +69,8 @@ target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "N", "SIM"]
+# Models follow the scikit-learn convention: X is the feature matrix.
+ignore = ["N803", "N806"]
 
 [tool.mypy]
 python_version = "3.11"
@@ -71,4 +82,10 @@ warn_return_any = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+filterwarnings = [
+  # Third-party deprecations we cannot fix here (mlflow 2.19 gateway models, shap colours).
+  "ignore::DeprecationWarning:mlflow.*",
+  "ignore::pydantic.warnings.PydanticDeprecatedSince20",
+  "ignore::PendingDeprecationWarning:shap.*",
+]
 asyncio_default_fixture_loop_scope = "function"

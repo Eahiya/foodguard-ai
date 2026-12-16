@@ -87,7 +87,8 @@ jobs:
         env:
           GIT_SHA: ${{ github.sha }}
       - name: Start stack
-        run: docker compose up -d --wait --wait-timeout 180
+        # init builds the demo panel, trains the models and publishes forecasts first.
+        run: docker compose up -d --wait --wait-timeout 480
         env:
           DEMO_MODE: "true"
       - name: Smoke test
@@ -98,6 +99,13 @@ jobs:
           rows=$(docker compose exec -T db psql -U foodguard -d foodguard -tAc \
             "select count(*) from panel_monthly where is_demo")
           echo "demo panel rows: $rows"; test "$rows" -gt 1000
+          sql() { docker compose exec -T db psql -U foodguard -d foodguard -tAc "$1"; }
+          forecasts=$(sql "select count(*) from forecasts f join model_versions m
+            on m.id = f.model_version_id where m.is_active and m.is_demo")
+          explanations=$(sql "select count(*) from explanations")
+          echo "forecasts: $forecasts, explanations: $explanations"
+          test "$forecasts" -eq 48 && test "$explanations" -eq 48
+          curl -fsS http://localhost:5000/health | grep -q OK
       # Playwright e2e against this stack is added in Phase 6.
       - name: Logs on failure
         if: failure()

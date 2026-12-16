@@ -91,3 +91,26 @@ def band_name(code: float) -> str | None:
     if code is None or np.isnan(code):
         return None
     return config.ALPS_BAND_NAMES[int(code)]
+
+
+def alps_projection(
+    logp_obs: np.ndarray,
+    calendar_month: np.ndarray,
+    horizon: int,
+    target_logp: float,
+    fit: AlpsFit = config.ALPS_FIT,
+) -> float:
+    """ALPS value a forecast log price would have ``horizon`` months after the series end.
+
+    The trend is fitted exactly as in :func:`alps_indicator`, on the observed months in
+    the window before the target month (so on data up to the origin only), and
+    extrapolated to the target month. NaN when there is too little history.
+    """
+    y = np.asarray(logp_obs, dtype=float)
+    cal = np.asarray(calendar_month, dtype=int)
+    future_cal = (cal[-1] - 1 + np.arange(1, horizon + 1)) % 12 + 1
+    y_ext = np.concatenate([y, np.full(horizon - 1, np.nan), [target_logp]])
+    cal_ext = np.concatenate([cal, future_cal])
+    start = max(0, len(y_ext) - fit.window_months - 1)
+    _, alps = alps_indicator(y_ext[start:], cal_ext[start:], fit)
+    return float(alps[-1])
