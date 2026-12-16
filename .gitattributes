@@ -1,0 +1,9 @@
+# Keep LF line endings in the working tree on every OS (Windows included): shell scripts
+# copied into Linux images break with CRLF, and formatters expect LF.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff2 binary
+*.parquet binary
+*.xlsx binary

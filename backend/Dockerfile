@@ -26,7 +26,8 @@ RUN --mount=type=secret,id=extra_ca,required=false \
 COPY backend/ backend/
 COPY ml/ ml/
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
-RUN chmod +x /usr/local/bin/entrypoint.sh \
+RUN sed -i "s/\r$//" /usr/local/bin/entrypoint.sh \
+ && chmod +x /usr/local/bin/entrypoint.sh \
  && mkdir -p ml/data ml/artefacts /srv/docs \
  && chown -R app:app /srv
 

@@ -316,6 +316,11 @@ else: no Python, no Node, no API keys, no internet access after the images are b
    cp .env.example .env
    ```
 
+   On Windows, use `copy .env.example .env` in Command Prompt (or `Copy-Item` in
+   PowerShell), and install [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/)
+   with the WSL 2 backend first. `make` is optional: every `make` target is a short
+   command in the [`Makefile`](Makefile) that you can run directly.
+
    The defaults work as they are. Before anyone else can reach the app, change
    `JWT_SECRET` and the three passwords in `.env`.
 
