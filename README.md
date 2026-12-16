@@ -1,42 +1,290 @@
+<div align="center">
+
+<img src="frontend/public/brand/logo-shield.svg" alt="FoodGuard AI shield logo" width="88" height="88">
+
 # FoodGuard AI
 
 **Predicting food price risks before they become crises.**
 
-FoodGuard AI forecasts staple food prices (rice, wheat, maize, vegetable oil) 1 and 3
-months ahead, estimates a calibrated short-term **price-spike risk**, explains every
-forecast with SHAP, and presents it in a dashboard for policy and humanitarian review.
+Explainable 1- and 3-month forecasts of staple food prices, with a calibrated
+price-spike risk, for policy and humanitarian review.
 
-> A research prototype by Team 12, B.E. CSE (AI & ML), Sri Krishna College of
-> Technology, Coimbatore. It **complements** FAO and WFP monitoring; it does not replace it.
-> Read the [model card](docs/MODEL_CARD.md) before using a forecast.
+[![CI](https://github.com/Eahiya/foodguard-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/Eahiya/foodguard-ai/actions/workflows/ci.yml)
+![Python 3.11](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-API-009688?logo=fastapi&logoColor=white)
+![Next.js 15](https://img.shields.io/badge/Next.js-15-000000?logo=nextdotjs&logoColor=white)
+![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
+![Redis 7](https://img.shields.io/badge/Redis-7-DC382D?logo=redis&logoColor=white)
+![LightGBM](https://img.shields.io/badge/LightGBM-forecasts-9ACD32)
+![SHAP](https://img.shields.io/badge/SHAP-explanations-FF0D57)
+![Docker Compose](https://img.shields.io/badge/docker%20compose-one%20command-2496ED?logo=docker&logoColor=white)
+![WCAG 2.1 AA](https://img.shields.io/badge/WCAG-2.1%20AA-1F6FEB)
 
-**Status:** all six build phases are done. What is still open, and why, is listed in
-[`docs/PLAN.md`](docs/PLAN.md#6-open-items); the full specification is [`PROMPT.md`](PROMPT.md).
+[Quick start](#quick-start-demo-mode-in-under-5-minutes) ·
+[Screenshots](#screenshots) ·
+[How it works](#how-it-works) ·
+[Model card](docs/MODEL_CARD.md) ·
+[API](docs/API.md) ·
+[Deployment](#deployment)
+
+</div>
 
 ![Dashboard: world risk map, top risers and the spike-risk ranking](docs/screenshots/dashboard.png)
 
-| Country page | Why? (SHAP drivers) | What-if scenario |
-|---|---|---|
-| ![Country page with forecast fan chart](docs/screenshots/country.png) | ![SHAP driver panel and narrative](docs/screenshots/country-why.png) | ![What-if result after a fuel and rainfall shock](docs/screenshots/whatif.png) |
-
-| Models | Dark mode | Phone |
-|---|---|---|
-| ![Model comparison against baselines](docs/screenshots/models.png) | ![Dashboard in dark mode](docs/screenshots/dashboard-dark.png) | ![Country page at 390 px wide](docs/screenshots/mobile-country.png) |
-
-All screenshots show **Demo Mode**: the data are synthetic, so the numbers in them mean
-nothing about any real country.
+> [!IMPORTANT]
+> FoodGuard AI is a **research prototype**. It **complements** FAO GIEWS and WFP market
+> monitoring; it does not replace them. Every forecast is decision support, not a
+> prediction to act on alone: read the [model card](docs/MODEL_CARD.md) first.
+> All screenshots here show **Demo Mode**, whose data are synthetic, so the numbers in
+> them say nothing about any real country.
 
 ## Contents
 
+- [Why FoodGuard AI](#why-foodguard-ai)
+- [Features](#features)
+- [Screenshots](#screenshots)
+- [Architecture](#architecture)
+- [How it works](#how-it-works)
+- [Tech stack](#tech-stack)
 - [Quick start: Demo Mode in under 5 minutes](#quick-start-demo-mode-in-under-5-minutes)
 - [Using real data](#using-real-data)
 - [Local development](#local-development)
 - [Models and evaluation](#models-and-evaluation)
 - [API](#api)
 - [Checks and tests](#checks-and-tests)
+- [Configuration](#configuration)
+- [Make targets](#make-targets)
 - [Deployment](#deployment)
 - [Troubleshooting](#troubleshooting)
-- [Repository layout and docs](#repository-layout-and-docs)
+- [Security](#security)
+- [Responsible use](#responsible-use)
+- [Project structure](#project-structure)
+- [Documentation](#documentation)
+- [Project status and roadmap](#project-status-and-roadmap)
+- [Contributing](#contributing)
+- [Team](#team)
+- [Data sources and acknowledgements](#data-sources-and-acknowledgements)
+- [Licence](#licence)
+
+## Why FoodGuard AI
+
+Sudden rises in the price of rice, wheat, maize or cooking oil hit the poorest
+households first, and by the time a spike shows up in monthly market reports, the
+window to act on it is short. Monitoring systems such as FAO GIEWS and WFP's Alert for
+Price Spikes (ALPS) tell analysts where prices *are* abnormal. FoodGuard AI adds a
+forward look: where prices are *likely to go* over the next one to three months, how
+uncertain that is, and which drivers (fuel, the exchange rate, rainfall, conflict,
+world prices) are pushing the risk up or down.
+
+It is built for analysts in governments, NGOs and humanitarian agencies who need a
+forecast they can question, not a black box: every number comes with its interval, its
+model version, the date of the data behind it, and a plain-language explanation.
+
+## Features
+
+**Forecasting**
+- Monthly price forecasts for **rice, wheat, maize and vegetable oil**, **1 and 3 months
+  ahead**, with an **80% interval** (p10–p90) from quantile models with a conformal
+  correction.
+- A **calibrated spike probability**: the chance that a series reaches WFP's ALPS
+  *Alert* or *Crisis* level within 3 months.
+- An **anomaly flag** for prices that already look unusual.
+- **Baselines first**: every advanced model is compared with seasonal naive, Elastic
+  Net and Random Forest in a rolling-origin back-test, and the report says where it loses.
+
+**Explanations**
+- **SHAP** values for every forecast, grouped into driver families (price momentum,
+  international prices, fuel, exchange rate, weather, conflict, seasonality,
+  structural, data quality), with a **plain-language narrative**.
+- A **what-if** tool: shock fuel, the exchange rate, rainfall, conflict or world prices
+  and see how the forecast and spike risk move.
+
+**For analysts**
+- A world **risk map**, top risers, and a sortable spike-risk ranking.
+- **Country pages** with the forecast fan chart, drivers on one time axis, and crop
+  calendars as seasonal context.
+- **Compare** up to 4 countries or commodities on one indexed chart.
+- **Alert rules** with an in-app inbox and optional email.
+- **PDF country briefs** and **CSV export**, with sources, licences and data freshness.
+- Every forecast shows its **model version, data freshness, interval and series
+  coverage**, never a single bare number.
+
+**Operations**
+- **One command** (`docker compose up`) starts Postgres, Redis, the API, the Celery
+  worker and scheduler, MLflow and the web app.
+- **Demo Mode** works offline with synthetic data and no API keys.
+- Monthly data refresh and quarterly retraining on a schedule; an admin **promotes** a
+  candidate model after comparing its metrics.
+- **Roles** (viewer, analyst, admin), an **audit log** of admin actions, light and dark
+  themes, responsive down to phone width, and a WCAG 2.1 AA check in CI.
+
+## Screenshots
+
+Click any image to see it full size.
+
+### Landing and sign-in
+
+| Landing page | Sign in |
+|---|---|
+| ![Landing page with the project tagline and a summary of what the app does](docs/screenshots/landing.png) | ![Sign-in form](docs/screenshots/login.png) |
+
+### Country analysis
+
+| Forecast and interval | Why? SHAP drivers and narrative |
+|---|---|
+| ![Country page: price history, forecast median and 80% interval, spike-risk gauge](docs/screenshots/country.png) | ![SHAP driver panel and the plain-language explanation](docs/screenshots/country-why.png) |
+
+| Drivers on one time axis | Seasonal context |
+|---|---|
+| ![Crude oil, exchange rate, rainfall anomaly and conflict events over three years](docs/screenshots/country-drivers.png) | ![Crop calendar for India showing Kharif and Rabi sowing and harvest months](docs/screenshots/country-seasonal.png) |
+
+### Scenarios and comparison
+
+| What-if scenario | Compare countries |
+|---|---|
+| ![What-if result after a fuel and rainfall shock](docs/screenshots/whatif.png) | ![Rice price index for Bangladesh, Ethiopia and India on one chart](docs/screenshots/compare.png) |
+
+### Models and data
+
+| Model comparison | Calibration, lead time and global SHAP |
+|---|---|
+| ![Back-test metrics of each model against the baselines](docs/screenshots/models.png) | ![Calibration curve, warning lead time, error over time and global SHAP importance](docs/screenshots/models-calibration.png) |
+
+| Data freshness and coverage | Alerts |
+|---|---|
+| ![Data sources, latest ingestion runs and the coverage heat map](docs/screenshots/data.png) | ![Alert inbox and the form for a new alert rule](docs/screenshots/alerts.png) |
+
+### Administration and reports
+
+| Admin: jobs, users and audit log | PDF country brief |
+|---|---|
+| ![Admin page with the Run ingest and Retrain models buttons and the user list](docs/screenshots/admin.png) | ![First page of a PDF country brief for rice in Bangladesh](docs/screenshots/pdf-brief.png) |
+
+| About: method and attribution | |
+|---|---|
+| ![About page describing the data, labels, features, models, evaluation and explanations](docs/screenshots/about.png) | |
+
+### Dark mode and phone
+
+| Dashboard, dark | Country page, dark | Phone (390 px) |
+|---|---|---|
+| ![Dashboard in dark mode](docs/screenshots/dashboard-dark.png) | ![Country page in dark mode](docs/screenshots/country-dark.png) | ![Country page at phone width](docs/screenshots/mobile-country.png) |
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph Sources["External data sources"]
+        WFP["WFP Global Food Prices<br/>(HDX CKAN)"]
+        PINK["World Bank<br/>Pink Sheet"]
+        FAOSTAT["FAOSTAT<br/>+ FAO Food Price Index"]
+        FPMA["FAO GIEWS FPMA<br/>(manual CSV)"]
+        ERA5["ERA5 (CDS)<br/>or Open-Meteo"]
+        ACLED["ACLED (OAuth)<br/>or HDX aggregates"]
+    end
+
+    subgraph ML["ml/foodguard_ml (shared Python package)"]
+        ING["ingest/<br/>raw files + ingestion_runs"]
+        HAR["harmonise/<br/>monthly panel"]
+        FEAT["features/ + labels/<br/>leakage-safe, ALPS"]
+        MOD["models/<br/>baselines, GBMs, classifier, anomaly"]
+        EVAL["evaluation/<br/>rolling-origin backtest"]
+        EXP["explain/<br/>SHAP + narratives"]
+        REG["registry<br/>artefacts/"]
+        DEMO["Demo Mode<br/>synthetic panel"]
+    end
+
+    subgraph Runtime["docker compose"]
+        DB[("PostgreSQL 16")]
+        REDIS[("Redis 7")]
+        API["FastAPI<br/>/api/v1"]
+        WORKER["Celery worker"]
+        BEAT["Celery Beat"]
+        MLF["MLflow UI"]
+        WEB["Next.js 15<br/>frontend"]
+    end
+
+    Sources --> ING --> HAR --> FEAT --> MOD --> EVAL
+    DEMO --> HAR
+    MOD --> EXP --> REG
+    EVAL -. metrics .-> MLF
+    REG -- publish forecasts,<br/>explanations --> DB
+
+    BEAT -- schedule --> REDIS
+    REDIS -- tasks --> WORKER
+    WORKER -- runs pipeline --> ING
+    API <--> DB
+    API <-- cache, rate limits,<br/>job queue --> REDIS
+    WEB -- HTTPS + httpOnly cookies --> API
+```
+
+| Service | Role |
+|---|---|
+| `db` | PostgreSQL 16: reference data, the monthly panel, forecasts, explanations, users, alerts, audit log |
+| `redis` | Redis 7: response cache, rate-limit counters, Celery broker |
+| `init` | one-shot: migrations, seed, and (Demo Mode) the first build, train and publish |
+| `api` | FastAPI on :8000, under `/api/v1` |
+| `worker`, `beat` | Celery: ingestion, retraining, back-tests and alert checks, on a schedule or on demand |
+| `mlflow` | MLflow UI on :5000 for training and back-test runs |
+| `web` | Next.js 15 on :3000 |
+
+More detail, including the jobs and their schedule: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
+## How it works
+
+1. **Ingest.** Connectors fetch prices (WFP via HDX, FAO GIEWS FPMA), world commodity
+   prices (World Bank Pink Sheet), the FAO Food Price Index, production and trade
+   (FAOSTAT), exchange rates (implied from WFP prices, cross-checked with World Bank
+   WDI), weather (ERA5 or Open-Meteo) and conflict events (ACLED). Raw files are cached with their retrieval
+   date, and every run is logged.
+2. **Harmonise.** Everything becomes one monthly panel per country × commodity. Gaps
+   stay gaps: nothing is invented. A coverage rule decides which series are modelled.
+3. **Label.** Spikes follow WFP's **ALPS** indicator: the price's distance above its
+   seasonal trend, in standard deviations.
+
+   | ALPS band | Indicator |
+   |---|---|
+   | Normal | < 0.25 |
+   | Stress | 0.25 – 1 |
+   | Alert | 1 – 2 |
+   | Crisis | ≥ 2 |
+
+   A *spike event* is Alert or worse within the next 3 months.
+4. **Features.** Lags and rolling statistics of prices, world prices, fuel, exchange
+   rates, rainfall and temperature anomalies, conflict counts and seasonality. Every
+   feature uses **only information available at the forecast month**, and leakage
+   tests enforce it ([`docs/FEATURES.md`](docs/FEATURES.md) lists each one and its lag).
+5. **Model.**
+   - Point forecasts: seasonal naive, Elastic Net and Random Forest baselines; XGBoost
+     and LightGBM (global and per commodity). LightGBM is published by default.
+   - Intervals: LightGBM quantile models with a conformal correction for 80% coverage.
+   - Spike risk: a calibrated classifier (isotonic or Platt).
+   - Anomalies: an isolation-forest detector.
+6. **Evaluate.** A rolling-origin back-test with a final hold-out that is never used
+   for tuning, reporting MAE, RMSE, MAPE and MASE against the seasonal-naive baseline,
+   ROC-AUC, PR-AUC, Brier score, calibration and warning lead time.
+7. **Explain and publish.** SHAP values are grouped into driver families and turned
+   into a short narrative. Forecasts, intervals, risks and explanations are written to
+   Postgres with the model version, and the API serves them.
+
+**Demo Mode back-test** (synthetic data, from
+[`docs/EVALUATION_DEMO.md`](docs/EVALUATION_DEMO.md); this shows that the machinery
+works, not how accurate it is on real prices):
+
+| Back-test error over time | Spike-probability reliability |
+|---|---|
+| ![3-month forecast error at each back-test fold: seasonal naive, Elastic Net, XGBoost and LightGBM](docs/img/evaluation_demo_error_over_time.png) | ![Spike-probability reliability before and after calibration, on all out-of-sample months](docs/img/evaluation_demo_reliability.png) |
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS 4, Radix primitives in the shadcn/ui style, TanStack Query, Zod, ECharts, MapLibre GL |
+| Backend | FastAPI, Pydantic 2, SQLAlchemy 2 (async) with asyncpg, Alembic, Celery with Redis, argon2, slowapi, reportlab |
+| ML | pandas, scikit-learn, LightGBM, XGBoost, SHAP, Optuna, MLflow; xarray and cdsapi for ERA5 |
+| Data | PostgreSQL 16, Redis 7 |
+| Quality | pytest (with coverage), Vitest, Playwright with axe, ruff, black, mypy, ESLint, Prettier, pre-commit |
+| Delivery | Docker Compose, GitHub Actions; Vercel plus Railway or Render for hosting |
 
 ## Quick start: Demo Mode in under 5 minutes
 
@@ -100,7 +348,7 @@ Demo Mode is on by default (`DEMO_MODE=true`). To use real data, you need two fr
 accounts and a machine with internet access to the sources listed in
 [`docs/DATA_SOURCES.md`](docs/DATA_SOURCES.md). That file gives each source's licence,
 publication lag and the exact columns used. The other sources (WFP VAM / HDX prices, FAO
-GIEWS FPMA, the FAO Food Price Index, World Bank WDI and Pink Sheet, FAOSTAT, IMF) need
+GIEWS FPMA, the FAO Food Price Index, World Bank WDI and Pink Sheet, FAOSTAT) need
 no account.
 
 ### 1. Copernicus Climate Data Store: ERA5 rainfall and temperature
@@ -259,6 +507,53 @@ CI runs all of these on every push, plus Docker image builds and the e2e suite a
 `docker compose` in Demo Mode. `make format` fixes formatting, and `make hooks` installs
 the pre-commit hooks.
 
+## Configuration
+
+All settings come from `.env` (copy `.env.example`, which documents every variable).
+The ones you are most likely to change:
+
+| Variable | Default | What it does |
+|---|---|---|
+| `DEMO_MODE` | `true` | `true`: synthetic data, offline. `false`: real data from the sources |
+| `ENVIRONMENT` | `development` | `production` turns on Secure cookies and HSTS, and refuses placeholder passwords |
+| `JWT_SECRET` | placeholder | secret that signs session tokens: **change it** |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ANALYST_PASSWORD`, `VIEWER_PASSWORD` | `change-me-…` | the three seeded accounts: **change the passwords** |
+| `FRONTEND_ORIGIN` | `http://localhost:3000` | the only browser origin CORS allows |
+| `NEXT_PUBLIC_API_URL` | `http://localhost:8000` | where the browser reaches the API (fixed at build time) |
+| `ACCESS_TOKEN_MINUTES`, `REFRESH_TOKEN_DAYS` | `15`, `7` | session token lifetimes |
+| `ALLOW_REGISTRATION` | `true` | lets visitors create viewer accounts |
+| `RATE_LIMIT_AUTH`, `RATE_LIMIT_WHATIF` | `10/minute`, `20/minute` | request limits per client |
+| `FOODGUARD_COUNTRIES` | empty | ISO3 list for real data; empty uses the default candidates that pass the coverage rule |
+| `FOODGUARD_PRICE_CURRENCY` | `local` | model prices in local currency or `usd` |
+| `FOODGUARD_POINT_MODEL` | `lightgbm` | which model's forecast is published as the median |
+| `FOODGUARD_TUNE_TRIALS` | `20` | Optuna trials for LightGBM tuning (0 uses the defaults) |
+| `CDSAPI_KEY` | empty | Copernicus token for ERA5; empty falls back to Open-Meteo |
+| `ACLED_EMAIL`, `ACLED_PASSWORD` | empty | myACLED account; empty falls back to ACLED's HDX aggregates |
+| `SMTP_ENABLED` and `SMTP_*` | `false` | email delivery for alert rules |
+
+## Make targets
+
+Run `make help` for the full list.
+
+| Target | What it does |
+|---|---|
+| `make up` / `make down` / `make logs` | start, stop and follow the Docker stack |
+| `make install` | create `.venv` (backend + ML) and install the frontend dependencies |
+| `make init` | Postgres and Redis in Docker, then migrations, seed and Demo Mode data |
+| `make dev` | API with reload on :8000 and the Next.js dev server on :3000 |
+| `make demo` | Demo Mode: synthetic panel → features → train → publish |
+| `make probe` | show what each live source returns now |
+| `make pipeline` | real data: ingest → build → train → evaluate → publish |
+| `make train` / `make evaluate` / `make publish` | the pipeline steps one at a time |
+| `make notebooks` | run the notebooks end to end and save their outputs |
+| `make docs` | regenerate `docs/FEATURES.md` |
+| `make openapi` | regenerate the frontend's typed API client |
+| `make lint` / `make typecheck` / `make format` | code quality |
+| `make test` / `make e2e` | unit tests / browser end-to-end tests |
+| `make migrate` / `make seed` | database migrations / seed data |
+| `make hooks` | install the pre-commit hooks |
+| `make clean` | remove caches and build output (not data or the database volume) |
+
 ## Deployment
 
 The recommended layout puts the **frontend on Vercel** and the **API, worker, Postgres
@@ -389,16 +684,81 @@ start; the page shows its progress. Run `make evaluate` to run it in the foregro
 **Port 3000, 5432, 6379 or 8000 is already in use.** Stop the program using it, or
 change the left-hand side of that service's port mapping in `docker-compose.yml`.
 
-## Repository layout and docs
+## Security
+
+- **Passwords** are hashed with **argon2**.
+- **Sessions** use a short-lived access token (15 minutes by default) and a refresh
+  token (7 days) that **rotates on every use**. If a refresh token that was already used
+  is presented again, every session of that user is revoked.
+- **Cookies** are `httpOnly`, `SameSite=Lax`, and `Secure` in production. The refresh
+  cookie is scoped to `/api/v1/auth`.
+- **CSRF**: every state-changing request must send the `X-CSRF-Token` header matching
+  the `fg_csrf` cookie (double-submit).
+- **Roles** (viewer < analyst < admin) are checked on the server for every endpoint, and
+  every admin action is written to the **audit log**.
+- **Rate limits** on sign-in and what-if requests, with counters in Redis.
+- **Input validation** with Pydantic on the API and Zod in the web app; SQL goes through
+  SQLAlchemy with bound parameters only.
+- **Security headers** on the web app: a Content-Security-Policy, and HSTS in
+  production. CORS allows only `FRONTEND_ORIGIN`.
+- **Secrets live only in `.env`**, which git ignores; `.env.example` documents every
+  variable. A pre-commit hook blocks committed private keys.
+- **Personal data**: only user accounts (email, role, password hash, last sign-in).
+
+Found a vulnerability? Please contact the maintainers privately rather than opening a
+public issue.
+
+## Responsible use
+
+- **Decision support, not decisions.** Forecasts are uncertain. The interval matters as
+  much as the median, and the spike probability is a probability, not a verdict.
+- **No invented data.** Missing months stay missing; series with too little data are not
+  modelled; the app shows each series' coverage (good, fair or thin) next to its forecast.
+- **Explanations describe the model, not the world.** SHAP shows what pushed the model's
+  forecast, not proven causes, and the narratives say so.
+- **Coverage is uneven.** Countries and markets with sparse reporting get wider
+  intervals and weaker forecasts; see "Fairness and coverage" in the
+  [model card](docs/MODEL_CARD.md).
+- **Local knowledge as context.** Crop calendars and traditional-knowledge notes are
+  shown as seasonal context, with credit to their source. The only seasonal-calendar
+  input to the models is a lean-season month flag, from a table flagged as approximate
+  until it is refined with local sources.
+- **Demo Mode is labelled everywhere**: an amber banner in the app and a red notice in
+  every PDF brief.
+
+## Project structure
 
 ```
-backend/    FastAPI API, Celery workers, Alembic migrations
-ml/         foodguard_ml: ingestion, harmonisation, features, models, evaluation, SHAP
-frontend/   Next.js 15 web app, Vitest component tests, Playwright e2e (frontend/e2e)
-docker/     container entrypoint and build helpers
-docs/       plan, architecture, data sources, features, model card, evaluation, API
-notebooks/  EDA notebooks (Colab-compatible)
+foodguard-ai/
+├── backend/            FastAPI app, Celery workers, Alembic migrations, PDF briefs
+│   ├── app/api/v1/     HTTP endpoints
+│   ├── app/services/   business logic (forecasts, what-if, alerts, reports, auth)
+│   ├── app/workers/    Celery app, scheduled and on-demand jobs
+│   └── tests/          pytest suite (needs Postgres; 80% coverage floor on services)
+├── ml/foodguard_ml/    shared Python package
+│   ├── ingest/         one connector per source, each with a --probe mode
+│   ├── harmonise/      the monthly country × commodity panel and coverage rule
+│   ├── labels/         ALPS indicator and spike labels
+│   ├── features/       leakage-safe feature builder and registry
+│   ├── models/         baselines, GBMs, quantiles + conformal, classifier, anomaly, registry
+│   ├── evaluation/     rolling-origin back-test and the evaluation report
+│   ├── explain/        SHAP grouping and narratives
+│   ├── demo.py         Demo Mode synthetic panel
+│   └── pipeline.py     the CLI behind make demo / pipeline / train / evaluate / publish
+├── frontend/           Next.js 15 app
+│   ├── app/            pages (dashboard, country, compare, what-if, models, alerts, data, admin, about)
+│   ├── components/     UI and chart components
+│   ├── tests/          Vitest component tests
+│   └── e2e/            Playwright journey and accessibility scan
+├── notebooks/          EDA, feature analysis and model comparison (Colab-compatible)
+├── docker/             container entrypoint and build helpers
+├── docs/               plan, architecture, data sources, features, model card, evaluation, API
+├── docker-compose.yml  the whole stack
+├── Makefile            every common task (make help)
+└── .env.example        every setting, documented
 ```
+
+## Documentation
 
 | Document | What it covers |
 |---|---|
@@ -409,5 +769,74 @@ notebooks/  EDA notebooks (Colab-compatible)
 | [`docs/EVALUATION_DEMO.md`](docs/EVALUATION_DEMO.md) | back-test on synthetic data (real data: `docs/EVALUATION.md`) |
 | [`docs/API.md`](docs/API.md) | endpoints, auth, CSRF, roles, errors |
 | [`docs/PLAN.md`](docs/PLAN.md) | build plan, decisions, checklists, open items |
+| [`PROMPT.md`](PROMPT.md) | the full specification the project was built from |
 
-Data attribution and licences are on the app's About page, and in every PDF brief.
+## Project status and roadmap
+
+All six build phases are done, and CI runs every check on each push. What is still open:
+
+- [ ] **First real-data run.** The connectors are written against the documented
+  formats and tested on fixtures, but have not yet been run against the live sources.
+  Next: `make probe`, then `make pipeline`, which writes `docs/coverage.csv` and
+  `docs/EVALUATION.md` and fixes the real country list.
+- [ ] **Check the ALPS thresholds** against the WFP guidance note.
+- [ ] **Final logo** to replace the placeholder shield.
+- [ ] **Refine the lean-season and crop calendars** per country with local sources.
+- [ ] **Choose a licence** (see [Licence](#licence)).
+
+The reasons, and the places where the build deliberately differs from the
+specification, are in [`docs/PLAN.md`](docs/PLAN.md#6-open-items).
+
+## Contributing
+
+Contributions are welcome. To propose a change:
+
+1. Fork the repository and create a branch.
+2. Set up with `make install` and `make hooks` (installs the pre-commit hooks).
+3. Make the change, with tests. Never commit `.env` or any key.
+4. Run `make lint`, `make typecheck` and `make test` (and `make e2e` for UI changes).
+   After an API change, run `make openapi`.
+5. Commit with a [Conventional Commits](https://www.conventionalcommits.org) message
+   (`feat:`, `fix:`, `docs:`, …) and open a pull request.
+
+Two rules matter more than any other here: **no data leakage** (a feature may use only
+what was known at the forecast month; the leakage tests must pass) and **no invented
+data** (a missing value stays missing).
+
+## Team
+
+Team 12, B.E. Computer Science and Engineering (Artificial Intelligence and Machine
+Learning), **Sri Krishna College of Technology**, Coimbatore.
+
+| Member | Contribution |
+|---|---|
+| **Eahiya A** | Data ingestion, preprocessing, dashboard design |
+| **Dharanish K** | Feature engineering, model development, integration |
+| **Shriram S** | Evaluation, SHAP explainability, performance analysis, testing |
+
+## Data sources and acknowledgements
+
+FoodGuard AI stands on open data. With real data, attribution is shown on the app's
+About page and in every PDF brief.
+
+| Source | Used for | Licence |
+|---|---|---|
+| [WFP Global Food Prices](https://data.humdata.org/dataset/global-wfp-food-prices) (via HDX) | local market prices | CC BY-IGO 3.0 |
+| [World Bank Commodity Price Data (Pink Sheet)](https://www.worldbank.org/en/research/commodity-markets) | world commodity and fuel prices | CC BY 4.0 |
+| [FAOSTAT](https://www.fao.org/faostat) and the [FAO Food Price Index](https://www.fao.org/worldfoodsituation/foodpricesindex) | production, trade, global food prices | CC BY 4.0 |
+| [FAO GIEWS FPMA](https://fpma.fao.org) | additional price series (manual import) | see [`docs/DATA_SOURCES.md`](docs/DATA_SOURCES.md) |
+| [World Bank WDI](https://data.worldbank.org) | official exchange rates (cross-check) | CC BY 4.0 |
+| [Copernicus ERA5](https://cds.climate.copernicus.eu) | rainfall and temperature | Licence to use Copernicus Products |
+| [Open-Meteo](https://open-meteo.com) | weather fallback | CC BY 4.0 |
+| [ACLED](https://acleddata.com) | conflict events | ACLED terms of use |
+
+The spike definition follows WFP's Alert for Price Spikes (ALPS). Contains modified
+Copernicus Climate Change Service information. Neither the data providers nor the
+institutions above endorse this project.
+
+## Licence
+
+No licence has been chosen yet, so for now the code is under the default copyright of
+its authors: you may read it, but not reuse it. If the team wants others to reuse it,
+add a `LICENSE` file (for example MIT or Apache-2.0 for the code). Whatever the code's
+licence, the data keep their own licences, listed above.
