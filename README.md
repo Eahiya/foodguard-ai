@@ -836,8 +836,8 @@ institutions above endorse this project.
 
 ## Licence
 
-The code is released under the [MIT License](LICENSE), © 2026 Eahiya A, Dharanish K
-and Shriram S. You may use, copy, modify and distribute it, including commercially,
+The code is released under the [MIT License](LICENSE), © 2026 FoodGuard AI Team 12
+(see [Team](#team)). You may use, copy, modify and distribute it, including commercially,
 provided the copyright and licence notice are kept.
 
 The MIT License covers the code only. The data keep their own licences, listed in
