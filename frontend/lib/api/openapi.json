@@ -1711,6 +1711,376 @@
         "title": "RegisterRequest",
         "type": "object"
       },
+      "ReplayEpisodeDetail": {
+        "properties": {
+          "commodity": {
+            "title": "Commodity",
+            "type": "string"
+          },
+          "country": {
+            "title": "Country",
+            "type": "string"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "duration_months": {
+            "title": "Duration Months",
+            "type": "integer"
+          },
+          "end_month": {
+            "format": "date",
+            "title": "End Month",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "iso3": {
+            "title": "Iso3",
+            "type": "string"
+          },
+          "lead_months": {
+            "title": "Lead Months",
+            "type": "integer"
+          },
+          "max_prob_before": {
+            "title": "Max Prob Before",
+            "type": "number"
+          },
+          "onset_month": {
+            "format": "date",
+            "title": "Onset Month",
+            "type": "string"
+          },
+          "path": {
+            "items": {
+              "$ref": "#/components/schemas/ReplayPathPoint"
+            },
+            "title": "Path",
+            "type": "array"
+          },
+          "peak_band": {
+            "title": "Peak Band",
+            "type": "string"
+          },
+          "shocks": {
+            "items": {
+              "$ref": "#/components/schemas/ReplayShock"
+            },
+            "title": "Shocks",
+            "type": "array"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "warned": {
+            "title": "Warned",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "iso3",
+          "country",
+          "commodity",
+          "onset_month",
+          "end_month",
+          "duration_months",
+          "peak_band",
+          "warned",
+          "lead_months",
+          "max_prob_before",
+          "shocks",
+          "unit",
+          "currency",
+          "path"
+        ],
+        "title": "ReplayEpisodeDetail",
+        "type": "object"
+      },
+      "ReplayEpisodeOut": {
+        "properties": {
+          "commodity": {
+            "title": "Commodity",
+            "type": "string"
+          },
+          "country": {
+            "title": "Country",
+            "type": "string"
+          },
+          "duration_months": {
+            "title": "Duration Months",
+            "type": "integer"
+          },
+          "end_month": {
+            "format": "date",
+            "title": "End Month",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "iso3": {
+            "title": "Iso3",
+            "type": "string"
+          },
+          "lead_months": {
+            "title": "Lead Months",
+            "type": "integer"
+          },
+          "max_prob_before": {
+            "title": "Max Prob Before",
+            "type": "number"
+          },
+          "onset_month": {
+            "format": "date",
+            "title": "Onset Month",
+            "type": "string"
+          },
+          "peak_band": {
+            "title": "Peak Band",
+            "type": "string"
+          },
+          "shocks": {
+            "items": {
+              "$ref": "#/components/schemas/ReplayShock"
+            },
+            "title": "Shocks",
+            "type": "array"
+          },
+          "warned": {
+            "title": "Warned",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "iso3",
+          "country",
+          "commodity",
+          "onset_month",
+          "end_month",
+          "duration_months",
+          "peak_band",
+          "warned",
+          "lead_months",
+          "max_prob_before",
+          "shocks"
+        ],
+        "title": "ReplayEpisodeOut",
+        "type": "object"
+      },
+      "ReplayPathPoint": {
+        "properties": {
+          "band": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Band"
+          },
+          "month": {
+            "title": "Month",
+            "type": "string"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "prob": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prob"
+          }
+        },
+        "required": [
+          "month",
+          "offset",
+          "prob",
+          "band",
+          "price"
+        ],
+        "title": "ReplayPathPoint",
+        "type": "object"
+      },
+      "ReplayShock": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "start": {
+            "title": "Start",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "title",
+          "start"
+        ],
+        "title": "ReplayShock",
+        "type": "object"
+      },
+      "ReplayShockSummary": {
+        "properties": {
+          "episodes": {
+            "title": "Episodes",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "start": {
+            "title": "Start",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "warned": {
+            "title": "Warned",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "title",
+          "start",
+          "episodes",
+          "warned"
+        ],
+        "title": "ReplayShockSummary",
+        "type": "object"
+      },
+      "ReplaysOut": {
+        "properties": {
+          "data_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Hash"
+          },
+          "episodes": {
+            "title": "Episodes",
+            "type": "integer"
+          },
+          "evaluated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evaluated At"
+          },
+          "is_demo": {
+            "title": "Is Demo",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReplayEpisodeOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "lead_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Lead Counts",
+            "type": "object"
+          },
+          "shocks": {
+            "items": {
+              "$ref": "#/components/schemas/ReplayShockSummary"
+            },
+            "title": "Shocks",
+            "type": "array"
+          },
+          "threshold": {
+            "title": "Threshold",
+            "type": "number"
+          },
+          "warned": {
+            "title": "Warned",
+            "type": "integer"
+          },
+          "warned_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warned Share"
+          }
+        },
+        "required": [
+          "is_demo",
+          "evaluated_at",
+          "data_hash",
+          "threshold",
+          "episodes",
+          "warned",
+          "warned_share",
+          "lead_counts",
+          "shocks",
+          "items"
+        ],
+        "title": "ReplaysOut",
+        "type": "object"
+      },
       "RetrainRequest": {
         "properties": {
           "trials": {
@@ -2198,6 +2568,323 @@
           "spike_roc_auc"
         ],
         "title": "SummaryOut",
+        "type": "object"
+      },
+      "TrackHorizon": {
+        "properties": {
+          "backtest_coverage_80": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backtest Coverage 80"
+          },
+          "backtest_mape": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backtest Mape"
+          },
+          "beat_no_change": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Beat No Change"
+          },
+          "coverage_80": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coverage 80"
+          },
+          "horizon": {
+            "title": "Horizon",
+            "type": "integer"
+          },
+          "mape": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mape"
+          },
+          "matured": {
+            "title": "Matured",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "horizon",
+          "matured",
+          "coverage_80",
+          "mape",
+          "beat_no_change",
+          "backtest_coverage_80",
+          "backtest_mape"
+        ],
+        "title": "TrackHorizon",
+        "type": "object"
+      },
+      "TrackRecordItem": {
+        "properties": {
+          "abs_pct_error": {
+            "title": "Abs Pct Error",
+            "type": "number"
+          },
+          "commodity": {
+            "title": "Commodity",
+            "type": "string"
+          },
+          "country": {
+            "title": "Country",
+            "type": "string"
+          },
+          "horizon": {
+            "title": "Horizon",
+            "type": "integer"
+          },
+          "inside": {
+            "title": "Inside",
+            "type": "boolean"
+          },
+          "iso3": {
+            "title": "Iso3",
+            "type": "string"
+          },
+          "model_version": {
+            "title": "Model Version",
+            "type": "string"
+          },
+          "origin_month": {
+            "format": "date",
+            "title": "Origin Month",
+            "type": "string"
+          },
+          "origin_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin Price"
+          },
+          "p10": {
+            "title": "P10",
+            "type": "number"
+          },
+          "p50": {
+            "title": "P50",
+            "type": "number"
+          },
+          "p90": {
+            "title": "P90",
+            "type": "number"
+          },
+          "price_basis": {
+            "title": "Price Basis",
+            "type": "string"
+          },
+          "published_at": {
+            "format": "date-time",
+            "title": "Published At",
+            "type": "string"
+          },
+          "realised": {
+            "title": "Realised",
+            "type": "number"
+          },
+          "target_month": {
+            "format": "date",
+            "title": "Target Month",
+            "type": "string"
+          }
+        },
+        "required": [
+          "iso3",
+          "country",
+          "commodity",
+          "model_version",
+          "origin_month",
+          "horizon",
+          "target_month",
+          "p10",
+          "p50",
+          "p90",
+          "price_basis",
+          "realised",
+          "inside",
+          "abs_pct_error",
+          "origin_price",
+          "published_at"
+        ],
+        "title": "TrackRecordItem",
+        "type": "object"
+      },
+      "TrackRecordOut": {
+        "properties": {
+          "first_published": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Published"
+          },
+          "forecasts": {
+            "title": "Forecasts",
+            "type": "integer"
+          },
+          "horizons": {
+            "items": {
+              "$ref": "#/components/schemas/TrackHorizon"
+            },
+            "title": "Horizons",
+            "type": "array"
+          },
+          "is_demo": {
+            "title": "Is Demo",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TrackRecordItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "matured": {
+            "title": "Matured",
+            "type": "integer"
+          },
+          "next_maturity": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Maturity"
+          },
+          "pending": {
+            "title": "Pending",
+            "type": "integer"
+          },
+          "spike": {
+            "$ref": "#/components/schemas/TrackSpike"
+          },
+          "threshold": {
+            "title": "Threshold",
+            "type": "number"
+          },
+          "unscored": {
+            "title": "Unscored",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "is_demo",
+          "threshold",
+          "forecasts",
+          "matured",
+          "pending",
+          "unscored",
+          "next_maturity",
+          "first_published",
+          "horizons",
+          "spike",
+          "items"
+        ],
+        "title": "TrackRecordOut",
+        "type": "object"
+      },
+      "TrackSpike": {
+        "properties": {
+          "backtest_brier": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backtest Brier"
+          },
+          "brier": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brier"
+          },
+          "scored": {
+            "title": "Scored",
+            "type": "integer"
+          },
+          "spikes": {
+            "title": "Spikes",
+            "type": "integer"
+          },
+          "spikes_warned": {
+            "title": "Spikes Warned",
+            "type": "integer"
+          },
+          "warnings": {
+            "title": "Warnings",
+            "type": "integer"
+          },
+          "warnings_followed_by_spike": {
+            "title": "Warnings Followed By Spike",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "scored",
+          "brier",
+          "backtest_brier",
+          "warnings",
+          "warnings_followed_by_spike",
+          "spikes",
+          "spikes_warned"
+        ],
+        "title": "TrackSpike",
         "type": "object"
       },
       "UserOut": {
@@ -3752,6 +4439,135 @@
         ]
       }
     },
+    "/api/v1/replays": {
+      "get": {
+        "description": "Crisis replay: every real Alert/Crisis episode the back-test scored out of sample,\nwhether the spike model warned before it, and the known shocks it matches.",
+        "operationId": "list_replays_api_v1_replays_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "iso3",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[A-Za-z]{3}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Iso3"
+            }
+          },
+          {
+            "in": "query",
+            "name": "commodity",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[a-z_]{2,32}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Commodity"
+            }
+          },
+          {
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^\\d{4}-\\d{2}(-\\d{2})?$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplaysOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Replays",
+        "tags": [
+          "data"
+        ]
+      }
+    },
+    "/api/v1/replays/{episode_id}": {
+      "get": {
+        "description": "One episode month by month: spike probability, ALPS band and price.",
+        "operationId": "replay_detail_api_v1_replays__episode_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "episode_id",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "title": "Episode Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayEpisodeDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Replay Detail",
+        "tags": [
+          "data"
+        ]
+      }
+    },
     "/api/v1/reports/{iso3}.pdf": {
       "get": {
         "description": "Country brief PDF: price chart, forecast table, narrative, model version, data\nfreshness and source attributions.",
@@ -3887,6 +4703,74 @@
           }
         },
         "summary": "Public Summary",
+        "tags": [
+          "data"
+        ]
+      }
+    },
+    "/api/v1/track-record": {
+      "get": {
+        "description": "Every published forecast scored against the price that came in (live record),\nwith the same measures from the back-test hold-out next to it.",
+        "operationId": "get_track_record_api_v1_track_record_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "iso3",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[A-Za-z]{3}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Iso3"
+            }
+          },
+          {
+            "in": "query",
+            "name": "commodity",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[a-z_]{2,32}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Commodity"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackRecordOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Track Record",
         "tags": [
           "data"
         ]

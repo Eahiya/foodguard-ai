@@ -6,7 +6,10 @@ Writes, in one transaction:
   when no version is active yet, or when ``activate`` is set;
 * ``forecasts`` for every qualifying series at its latest month and each horizon, after
   deleting this version's earlier forecasts (re-publishing is idempotent);
-* one ``explanations`` row per forecast: SHAP top 10, family totals and the narrative.
+* one ``explanations`` row per forecast: SHAP top 10, family totals and the narrative;
+* a copy of each forecast in ``forecast_archive`` (the track record). That table is
+  append-only: a forecast already archived for this version, series, origin and horizon
+  is left as first published, so the record is never revised once prices come in.
 """
 
 from __future__ import annotations
@@ -16,8 +19,10 @@ from pathlib import Path
 from typing import Any
 
 import pandas as pd
-from sqlalchemy import Engine, delete, insert, select, update
+from sqlalchemy import Connection, Engine, Table, delete, insert, select, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 
+from foodguard_ml import config
 from foodguard_ml.db import reflect
 from foodguard_ml.harmonise.build import BuildResult
 from foodguard_ml.models import registry
@@ -42,12 +47,55 @@ FORECAST_COLUMNS = (
 
 
 def _tables(engine: Engine) -> dict[str, Any]:
-    names = ("model_versions", "forecasts", "explanations")
+    names = ("model_versions", "forecasts", "explanations", "forecast_archive")
     found = {n: reflect(engine, n) for n in names}
     missing = [n for n, t in found.items() if t is None]
     if missing:
         raise RuntimeError(f"Database tables missing ({missing}): run the migrations first")
     return found
+
+
+def price_basis(build: BuildResult) -> str:
+    """Which price the forecasts are in: "local" currency or "usd"."""
+    basis = str(build.notes.get("price_currency", config.PRICE_CURRENCY)).lower()
+    return basis if basis in ("local", "usd") else "local"
+
+
+def archive_rows(
+    rows: list[dict[str, Any]], version: str, is_demo: bool, basis: str
+) -> list[dict[str, Any]]:
+    """The ``forecast_archive`` copy of published forecast rows."""
+    keep = ("iso3", "commodity", "origin_month", "horizon", "p10", "p50", "p90")
+    out = []
+    for r in rows:
+        origin = pd.Timestamp(r["origin_month"])
+        out.append(
+            {k: r[k] for k in keep}
+            | {
+                "model_version": version,
+                "is_demo": is_demo,
+                "target_month": (origin + pd.DateOffset(months=int(r["horizon"]))).date(),
+                "spike_prob": float(r["spike_prob"]),
+                "alps_band": r["alps_band"],
+                "price_basis": basis,
+                "data_as_of": r["data_as_of"],
+            }
+        )
+    return out
+
+
+def archive_forecasts(conn: Connection, table: Table, rows: list[dict[str, Any]]) -> int:
+    """Append to the archive; a forecast already there is kept as first published.
+
+    Returns how many rows were new."""
+    if not rows:
+        return 0
+    stmt = (
+        pg_insert(table)
+        .on_conflict_do_nothing(constraint="uq_forecast_archive_series")
+        .returning(table.c.id)
+    )
+    return len(conn.execute(stmt, rows).all())
 
 
 def publish(
@@ -59,7 +107,12 @@ def publish(
 ) -> dict[str, Any]:
     """Write the version, its forecasts and explanations. Returns a short summary."""
     t = _tables(engine)
-    mv, fc, ex = t["model_versions"], t["forecasts"], t["explanations"]
+    mv, fc, ex, arch = (
+        t["model_versions"],
+        t["forecasts"],
+        t["explanations"],
+        t["forecast_archive"],
+    )
     meta = bundle.metadata
     forecasts = bundle.forecast(build)
     if forecasts.empty:
@@ -120,11 +173,17 @@ def publish(
                 for fid, r in zip(ids, forecasts.to_dict("records"), strict=True)
             ],
         )
+        archived = archive_forecasts(
+            conn,
+            arch,
+            archive_rows(rows, meta["version"], bool(meta["is_demo"]), price_basis(build)),
+        )
     summary = {
         "model_version_id": version_id,
         "version": meta["version"],
         "active": make_active or bool(found and found.is_active),
         "forecasts": len(rows),
+        "archived": archived,
         "series": int(forecasts[["iso3", "commodity"]].drop_duplicates().shape[0]),
     }
     logger.info("Published %s", summary)

@@ -137,3 +137,48 @@ export const useJobs = (poll: boolean) =>
     queryFn: () => unwrap(api.GET("/api/v1/jobs")),
     refetchInterval: poll ? 3000 : false,
   });
+
+export const useReplays = (filters: { iso3?: string; commodity?: string }) =>
+  useQuery({
+    queryKey: ["replays", filters.iso3 ?? null, filters.commodity ?? null],
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/v1/replays", {
+          params: {
+            query: {
+              ...(filters.iso3 ? { iso3: filters.iso3 } : {}),
+              ...(filters.commodity ? { commodity: filters.commodity } : {}),
+            },
+          },
+        }),
+      ),
+    placeholderData: keepPreviousData,
+  });
+
+export const useReplay = (episodeId: number | undefined) =>
+  useQuery({
+    queryKey: ["replay", episodeId],
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/v1/replays/{episode_id}", {
+          params: { path: { episode_id: episodeId as number } },
+        }),
+      ),
+    enabled: episodeId !== undefined,
+  });
+
+export const useTrackRecord = (filters: { iso3?: string; commodity?: string }) =>
+  useQuery({
+    queryKey: ["track-record", filters.iso3 ?? null, filters.commodity ?? null],
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/v1/track-record", {
+          params: {
+            query: {
+              ...(filters.iso3 ? { iso3: filters.iso3 } : {}),
+              ...(filters.commodity ? { commodity: filters.commodity } : {}),
+            },
+          },
+        }),
+      ),
+  });

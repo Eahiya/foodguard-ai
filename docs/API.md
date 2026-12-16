@@ -123,6 +123,9 @@ Role: **public** needs no sign-in; otherwise the lowest role allowed.
 | `GET /iks/{iso3}` | viewer | Indigenous Knowledge Systems notes (context only, never a model input) |
 | `GET /models` | viewer | model versions, which one is active, headline metrics |
 | `GET /models/{version}/metrics` | viewer | full back-test metrics: per horizon, against baselines, calibration, over time |
+| `GET /replays?iso3=&commodity=&since=` | viewer | crisis replay: every spike episode in the back-test of the active model's mode, whether the model warned in advance (probability ≥ threshold 1–3 months before onset) and with what lead, counts by lead time, and known shocks the episodes overlap (real data only). `since` is `YYYY-MM` |
+| `GET /replays/{episode_id}` | viewer | one episode: the months around it with the back-test spike probability, ALPS band and price, plus unit and currency |
+| `GET /track-record?iso3=&commodity=` | viewer | the live record: every forecast ever published (kept append-only in `forecast_archive`), scored once its target month has an observed price: 80%-interval coverage, mean absolute error and share closer than "no change" per horizon, spike Brier score and warnings followed by a spike, each next to the back-test hold-out figure; counts of scored, pending and unscorable forecasts and the latest 300 scored ones |
 | `GET /data/status` | viewer | per-source freshness, coverage and the ingestion run log |
 
 ### Actions and reports

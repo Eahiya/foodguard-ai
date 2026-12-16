@@ -21,6 +21,8 @@ const NAV: { href: string; label: string; role?: Role }[] = [
   { href: "/compare", label: "Compare", role: "viewer" },
   { href: "/whatif", label: "What-if", role: "analyst" },
   { href: "/models", label: "Models", role: "viewer" },
+  { href: "/replay", label: "Replay", role: "viewer" },
+  { href: "/track-record", label: "Track record", role: "viewer" },
   { href: "/alerts", label: "Alerts", role: "analyst" },
   { href: "/data", label: "Data", role: "viewer" },
   { href: "/admin", label: "Admin", role: "admin" },

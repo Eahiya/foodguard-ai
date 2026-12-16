@@ -29,6 +29,10 @@ export type WhatIfRequest = S["WhatIfRequest"];
 export type WhatIfResponse = S["WhatIfResponse"];
 export type ScenarioForecast = S["ScenarioForecast"];
 export type Adjustments = S["Adjustments"];
+export type Replays = S["ReplaysOut"];
+export type ReplayEpisode = S["ReplayEpisodeOut"];
+export type ReplayEpisodeDetail = S["ReplayEpisodeDetail"];
+export type ReplayPathPoint = S["ReplayPathPoint"];
 
 export type Role = "viewer" | "analyst" | "admin";
 
@@ -54,3 +58,6 @@ export interface ShapPayload {
 }
 
 export type Grouped = { price: Record<string, number>; spike: Record<string, number> };
+export type TrackRecord = S["TrackRecordOut"];
+export type TrackRecordItem = S["TrackRecordItem"];
+export type TrackHorizon = S["TrackHorizon"];

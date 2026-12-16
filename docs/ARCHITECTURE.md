@@ -18,7 +18,7 @@ flowchart LR
         HAR["harmonise/<br/>monthly panel"]
         FEAT["features/ + labels/<br/>leakage-safe, ALPS"]
         MOD["models/<br/>baselines, GBMs, classifier, anomaly"]
-        EVAL["evaluation/<br/>rolling-origin backtest"]
+        EVAL["evaluation/<br/>rolling-origin backtest, crisis replay"]
         EXP["explain/<br/>SHAP + narratives"]
         REG["registry.py<br/>artefacts/"]
         DEMO["Demo Mode<br/>synthetic panel"]
@@ -38,6 +38,7 @@ flowchart LR
     DEMO --> HAR
     MOD --> EXP --> REG
     EVAL -. metrics .-> MLF
+    EVAL -- crisis replay<br/>episodes --> DB
     REG -- publish forecasts,<br/>explanations --> DB
 
     BEAT -- schedule --> REDIS
@@ -56,7 +57,7 @@ flowchart LR
 | `api` | Auth and roles, serving stored forecasts and explanations, what-if scoring, alert rules, reports, exports, job triggers | FastAPI, Pydantic v2, SQLAlchemy 2 async, Alembic |
 | `worker` | Runs ingestion, panel build, training, evaluation and publishing jobs | Celery + `foodguard_ml` |
 | `beat` | Monthly `ingest → build → publish`, quarterly `train → evaluate` | Celery Beat |
-| `db` | System of record: reference data, panel, features, model versions, forecasts, explanations, alerts, audit log | PostgreSQL 16 |
+| `db` | System of record: reference data, panel, features, model versions, forecasts, explanations, forecast archive, crisis-replay episodes, alerts, audit log | PostgreSQL 16 |
 | `redis` | Celery broker/results, response cache (invalidated on publish), rate-limit counters | Redis 7 |
 | `mlflow` | Experiment tracking UI over `ml/mlruns` | MLflow |
 
@@ -64,8 +65,15 @@ flowchart LR
 
 **Publish.** The pipeline writes the latest forecasts (p10/p50/p90 per horizon, spike
 probability, ALPS band, anomaly flag, model version) and per-forecast SHAP + narrative
-to Postgres. It then invalidates the Redis cache and evaluates alert rules. The API only
+to Postgres, and appends each forecast to `forecast_archive`, the append-only record the
+Track record page scores against realised prices (a forecast already archived is never
+changed). It then invalidates the Redis cache and evaluates alert rules. The API only
 reads these stored rows, so page loads never run a model.
+
+**Crisis replay.** `pipeline evaluate` turns the back-test's out-of-sample spike
+probabilities into one row per past spike episode (did the model warn, how early, the
+months around it) and replaces the `replay_episodes` rows for its mode. `GET /replays`
+serves them for the Replay page.
 
 **What-if.** `POST /whatif` loads the active model version, copies the latest feature row
 for the requested series, applies the user's driver shocks, re-scores, and returns the

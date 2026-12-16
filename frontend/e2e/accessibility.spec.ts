@@ -9,6 +9,8 @@ const PAGES = [
   "/whatif",
   "/compare",
   "/models",
+  "/replay",
+  "/track-record",
   "/alerts",
   "/data",
   "/admin",

@@ -177,12 +177,17 @@ def cmd_evaluate(demo: bool, trials: int | None, write_docs: bool = True) -> Non
     """
     from foodguard_ml.evaluation import evaluate
     from foodguard_ml.evaluation.report import report_paths
+    from foodguard_ml.evaluation.run import store_replays
     from foodguard_ml.models import registry
 
     _, summary = evaluate(
         current_build(demo), _backtest_config(trials), write_docs=write_docs, progress=logger.info
     )
-    refreshed = registry.refresh_metrics(demo, get_engine())
+    engine = get_engine()
+    refreshed = registry.refresh_metrics(demo, engine)
+    replays = store_replays(engine, demo)
+    if replays:
+        print(f"Crisis replay: {replays} episode(s) stored in the database")
     if refreshed:
         print(f"Metrics attached to {len(refreshed)} saved version(s): {', '.join(refreshed)}")
     ho = summary["pooled"]["holdout"]

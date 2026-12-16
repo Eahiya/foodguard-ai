@@ -85,6 +85,16 @@ width. Spike risk is checked on ROC-AUC, PR-AUC, the Brier score (before and aft
 calibration), reliability, and early-warning lead time. Leakage tests check that no
 feature uses information from after its forecast origin.
 
+The back-test also produces a **crisis replay** (`ml/foodguard_ml/evaluation/replay.py`,
+the Replay page). A spike episode starts in the month the ALPS band reaches Alert or
+Crisis after a month below Alert. The episode counts as *warned* if the out-of-sample
+spike probability was at least the warning threshold (0.5) one, two or three months
+before it began; the earliest such month gives the lead time. Episodes whose three
+preceding months were not all scored are left out. On real data, episodes are matched
+against a short, hand-written list of well-known market shocks (for example the 2022
+Ukraine war and the 2023 Indian rice export ban), for context only. These are
+pseudo-out-of-sample results, not a record of warnings actually issued.
+
 - **Real data:** `docs/EVALUATION.md`, written by `make pipeline`. It does **not exist
   yet**, because no real-data run has been possible from the build environment (see
   [`PLAN.md`](PLAN.md#5-risks-and-open-questions)). **Accuracy on real data is therefore
@@ -92,6 +102,17 @@ feature uses information from after its forecast origin.
 - **Demo Mode:** [`EVALUATION_DEMO.md`](EVALUATION_DEMO.md) shows that the evaluation
   machinery works end to end on synthetic data. Its numbers say **nothing** about
   real-world accuracy.
+
+### Live track record
+
+Back-test results are evidence, not proof. Every published forecast is therefore kept
+in an append-only archive (`forecast_archive`) and scored on the Track record page once
+the price for its target month is observed: interval coverage, mean absolute error, how
+often the median beats "the price stays the same", and the spike Brier score, each next
+to its back-test value. Filled-in prices are never used for scoring. A live coverage far
+below 80%, or errors well above the back-test, is a sign of drift and a reason to
+retrain or to distrust the forecasts. Few forecasts have matured early on, so the live
+figures start noisy.
 
 ## Known limitations
 

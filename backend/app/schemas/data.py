@@ -235,3 +235,109 @@ class SummaryOut(BaseModel):
     mase_h1: float | None
     mase_h1_seasonal_naive: float | None
     spike_roc_auc: float | None
+
+
+class ReplayShock(BaseModel):
+    key: str
+    title: str
+    start: str  # YYYY-MM
+
+
+class ReplayPathPoint(BaseModel):
+    month: str  # YYYY-MM
+    offset: int  # months from the onset
+    prob: float | None  # out-of-sample spike probability; None if not scored
+    band: str | None  # ALPS band name at that month
+    price: float | None
+
+
+class ReplayEpisodeOut(BaseModel):
+    id: int
+    iso3: str
+    country: str
+    commodity: str
+    onset_month: date
+    end_month: date
+    duration_months: int
+    peak_band: str
+    warned: bool
+    lead_months: int
+    max_prob_before: float
+    shocks: list[ReplayShock]
+
+
+class ReplayEpisodeDetail(ReplayEpisodeOut):
+    unit: str
+    currency: str | None
+    path: list[ReplayPathPoint]
+
+
+class ReplayShockSummary(ReplayShock):
+    episodes: int
+    warned: int
+
+
+class ReplaysOut(BaseModel):
+    is_demo: bool
+    evaluated_at: datetime | None
+    data_hash: str | None
+    threshold: float
+    episodes: int
+    warned: int
+    warned_share: float | None
+    lead_counts: dict[str, int]  # "0".."3" → episodes
+    shocks: list[ReplayShockSummary]
+    items: list[ReplayEpisodeOut]
+
+
+class TrackHorizon(BaseModel):
+    horizon: int
+    matured: int
+    coverage_80: float | None  # share of realised prices inside the 80% interval
+    mape: float | None  # mean absolute percentage error of the median, as a fraction
+    beat_no_change: float | None  # share where the median beat "price stays as at origin"
+    backtest_coverage_80: float | None  # the same measures in the back-test hold-out
+    backtest_mape: float | None  # fraction, from the point model's hold-out MAPE
+
+
+class TrackSpike(BaseModel):
+    scored: int  # forecasts whose next 3 months all have an ALPS value
+    brier: float | None
+    backtest_brier: float | None
+    warnings: int  # spike probability ≥ threshold
+    warnings_followed_by_spike: int
+    spikes: int
+    spikes_warned: int
+
+
+class TrackRecordItem(BaseModel):
+    iso3: str
+    country: str
+    commodity: str
+    model_version: str
+    origin_month: date
+    horizon: int
+    target_month: date
+    p10: float
+    p50: float
+    p90: float
+    price_basis: str
+    realised: float
+    inside: bool
+    abs_pct_error: float
+    origin_price: float | None
+    published_at: datetime
+
+
+class TrackRecordOut(BaseModel):
+    is_demo: bool
+    threshold: float
+    forecasts: int  # archived forecasts of this mode (after filters)
+    matured: int  # with a realised, observed (not filled-in) price
+    pending: int  # target month after the latest data
+    unscored: int  # target month passed but no observed price (data gap)
+    next_maturity: date | None
+    first_published: datetime | None
+    horizons: list[TrackHorizon]
+    spike: TrackSpike
+    items: list[TrackRecordItem]  # matured forecasts, latest target month first

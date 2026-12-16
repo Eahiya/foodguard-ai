@@ -559,6 +559,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/replays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Replays
+         * @description Crisis replay: every real Alert/Crisis episode the back-test scored out of sample,
+         *     whether the spike model warned before it, and the known shocks it matches.
+         */
+        get: operations["list_replays_api_v1_replays_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/replays/{episode_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Replay Detail
+         * @description One episode month by month: spike probability, ALPS band and price.
+         */
+        get: operations["replay_detail_api_v1_replays__episode_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports/{iso3}.pdf": {
         parameters: {
             query?: never;
@@ -612,6 +653,27 @@ export interface paths {
          * @description Headline numbers for the public landing page; no sign-in needed.
          */
         get: operations["public_summary_api_v1_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/track-record": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Track Record
+         * @description Every published forecast scored against the price that came in (live record),
+         *     with the same measures from the back-test hold-out next to it.
+         */
+        get: operations["get_track_record_api_v1_track_record_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1336,6 +1398,138 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** ReplayEpisodeDetail */
+        ReplayEpisodeDetail: {
+            /** Commodity */
+            commodity: string;
+            /** Country */
+            country: string;
+            /** Currency */
+            currency: string | null;
+            /** Duration Months */
+            duration_months: number;
+            /**
+             * End Month
+             * Format: date
+             */
+            end_month: string;
+            /** Id */
+            id: number;
+            /** Iso3 */
+            iso3: string;
+            /** Lead Months */
+            lead_months: number;
+            /** Max Prob Before */
+            max_prob_before: number;
+            /**
+             * Onset Month
+             * Format: date
+             */
+            onset_month: string;
+            /** Path */
+            path: components["schemas"]["ReplayPathPoint"][];
+            /** Peak Band */
+            peak_band: string;
+            /** Shocks */
+            shocks: components["schemas"]["ReplayShock"][];
+            /** Unit */
+            unit: string;
+            /** Warned */
+            warned: boolean;
+        };
+        /** ReplayEpisodeOut */
+        ReplayEpisodeOut: {
+            /** Commodity */
+            commodity: string;
+            /** Country */
+            country: string;
+            /** Duration Months */
+            duration_months: number;
+            /**
+             * End Month
+             * Format: date
+             */
+            end_month: string;
+            /** Id */
+            id: number;
+            /** Iso3 */
+            iso3: string;
+            /** Lead Months */
+            lead_months: number;
+            /** Max Prob Before */
+            max_prob_before: number;
+            /**
+             * Onset Month
+             * Format: date
+             */
+            onset_month: string;
+            /** Peak Band */
+            peak_band: string;
+            /** Shocks */
+            shocks: components["schemas"]["ReplayShock"][];
+            /** Warned */
+            warned: boolean;
+        };
+        /** ReplayPathPoint */
+        ReplayPathPoint: {
+            /** Band */
+            band: string | null;
+            /** Month */
+            month: string;
+            /** Offset */
+            offset: number;
+            /** Price */
+            price: number | null;
+            /** Prob */
+            prob: number | null;
+        };
+        /** ReplayShock */
+        ReplayShock: {
+            /** Key */
+            key: string;
+            /** Start */
+            start: string;
+            /** Title */
+            title: string;
+        };
+        /** ReplayShockSummary */
+        ReplayShockSummary: {
+            /** Episodes */
+            episodes: number;
+            /** Key */
+            key: string;
+            /** Start */
+            start: string;
+            /** Title */
+            title: string;
+            /** Warned */
+            warned: number;
+        };
+        /** ReplaysOut */
+        ReplaysOut: {
+            /** Data Hash */
+            data_hash: string | null;
+            /** Episodes */
+            episodes: number;
+            /** Evaluated At */
+            evaluated_at: string | null;
+            /** Is Demo */
+            is_demo: boolean;
+            /** Items */
+            items: components["schemas"]["ReplayEpisodeOut"][];
+            /** Lead Counts */
+            lead_counts: {
+                [key: string]: number;
+            };
+            /** Shocks */
+            shocks: components["schemas"]["ReplayShockSummary"][];
+            /** Threshold */
+            threshold: number;
+            /** Warned */
+            warned: number;
+            /** Warned Share */
+            warned_share: number | null;
+        };
         /** RetrainRequest */
         RetrainRequest: {
             /**
@@ -1491,6 +1685,108 @@ export interface components {
             model_version: string | null;
             /** Spike Roc Auc */
             spike_roc_auc: number | null;
+        };
+        /** TrackHorizon */
+        TrackHorizon: {
+            /** Backtest Coverage 80 */
+            backtest_coverage_80: number | null;
+            /** Backtest Mape */
+            backtest_mape: number | null;
+            /** Beat No Change */
+            beat_no_change: number | null;
+            /** Coverage 80 */
+            coverage_80: number | null;
+            /** Horizon */
+            horizon: number;
+            /** Mape */
+            mape: number | null;
+            /** Matured */
+            matured: number;
+        };
+        /** TrackRecordItem */
+        TrackRecordItem: {
+            /** Abs Pct Error */
+            abs_pct_error: number;
+            /** Commodity */
+            commodity: string;
+            /** Country */
+            country: string;
+            /** Horizon */
+            horizon: number;
+            /** Inside */
+            inside: boolean;
+            /** Iso3 */
+            iso3: string;
+            /** Model Version */
+            model_version: string;
+            /**
+             * Origin Month
+             * Format: date
+             */
+            origin_month: string;
+            /** Origin Price */
+            origin_price: number | null;
+            /** P10 */
+            p10: number;
+            /** P50 */
+            p50: number;
+            /** P90 */
+            p90: number;
+            /** Price Basis */
+            price_basis: string;
+            /**
+             * Published At
+             * Format: date-time
+             */
+            published_at: string;
+            /** Realised */
+            realised: number;
+            /**
+             * Target Month
+             * Format: date
+             */
+            target_month: string;
+        };
+        /** TrackRecordOut */
+        TrackRecordOut: {
+            /** First Published */
+            first_published: string | null;
+            /** Forecasts */
+            forecasts: number;
+            /** Horizons */
+            horizons: components["schemas"]["TrackHorizon"][];
+            /** Is Demo */
+            is_demo: boolean;
+            /** Items */
+            items: components["schemas"]["TrackRecordItem"][];
+            /** Matured */
+            matured: number;
+            /** Next Maturity */
+            next_maturity: string | null;
+            /** Pending */
+            pending: number;
+            spike: components["schemas"]["TrackSpike"];
+            /** Threshold */
+            threshold: number;
+            /** Unscored */
+            unscored: number;
+        };
+        /** TrackSpike */
+        TrackSpike: {
+            /** Backtest Brier */
+            backtest_brier: number | null;
+            /** Brier */
+            brier: number | null;
+            /** Scored */
+            scored: number;
+            /** Spikes */
+            spikes: number;
+            /** Spikes Warned */
+            spikes_warned: number;
+            /** Warnings */
+            warnings: number;
+            /** Warnings Followed By Spike */
+            warnings_followed_by_spike: number;
         };
         /** UserOut */
         UserOut: {
@@ -2425,6 +2721,70 @@ export interface operations {
             };
         };
     };
+    list_replays_api_v1_replays_get: {
+        parameters: {
+            query?: {
+                iso3?: string | null;
+                commodity?: string | null;
+                since?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReplaysOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    replay_detail_api_v1_replays__episode_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                episode_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReplayEpisodeDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     country_report_api_v1_reports__iso3__pdf_get: {
         parameters: {
             query: {
@@ -2506,6 +2866,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SummaryOut"];
+                };
+            };
+        };
+    };
+    get_track_record_api_v1_track_record_get: {
+        parameters: {
+            query?: {
+                iso3?: string | null;
+                commodity?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackRecordOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

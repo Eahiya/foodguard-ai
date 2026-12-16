@@ -105,6 +105,12 @@ model version, the date of the data behind it, and a plain-language explanation.
 - **Country pages** with the forecast fan chart, drivers on one time axis, and crop
   calendars as seasonal context.
 - **Compare** up to 4 countries or commodities on one indexed chart.
+- **Crisis replay**: every past price spike in the back-test, with the probability the
+  model gave in the months before it. Did it warn, and how early? Real-data runs also
+  mark well-known shocks such as the 2022 Ukraine war or the 2023 Indian rice export ban.
+- A public **track record**: every published forecast is archived unchanged and scored
+  when the real price comes in, next to the back-test figures, so accuracy in use is
+  visible and cannot be quietly revised.
 - **Alert rules** with an in-app inbox and optional email.
 - **PDF country briefs** and **CSV export**, with sources, licences and data freshness.
 - Every forecast shows its **model version, data freshness, interval and series
@@ -150,6 +156,10 @@ Click any image to see it full size.
 | Model comparison | Calibration, lead time and global SHAP |
 |---|---|
 | ![Back-test metrics of each model against the baselines](docs/screenshots/models.png) | ![Calibration curve, warning lead time, error over time and global SHAP importance](docs/screenshots/models-calibration.png) |
+
+| Crisis replay: would FoodGuard have warned? | Replaying one episode |
+|---|---|
+| ![Crisis replay headline: spike episodes, share warned in advance and lead time](docs/screenshots/replay.png) | ![Price above and spike probability below for one episode, with the warning threshold and the episode months shaded](docs/screenshots/replay-episode.png) |
 
 | Data freshness and coverage | Alerts |
 |---|---|

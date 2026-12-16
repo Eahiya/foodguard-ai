@@ -22,10 +22,13 @@ from app.schemas.data import (
     ModelMetricsOut,
     ModelSummary,
     OverviewOut,
+    ReplayEpisodeDetail,
+    ReplaysOut,
     SeriesOut,
     SummaryOut,
+    TrackRecordOut,
 )
-from app.services import data_status, models, reference, summary
+from app.services import data_status, models, reference, replays, summary, track_record
 from app.services import forecasts as fc
 from app.services.common import parse_month
 
@@ -157,6 +160,49 @@ async def model_metrics(
     """Full back-test metrics, calibration (reliability) data and global importance."""
     return await _cached(
         "model_metrics", {"v": version}, lambda: models.model_metrics(session, version)
+    )
+
+
+@router.get("/replays", response_model=ReplaysOut)
+async def list_replays(
+    user: Viewer,
+    session: SessionDep,
+    iso3: Annotated[str | None, Query(pattern=r"^[A-Za-z]{3}$")] = None,
+    commodity: Annotated[str | None, Query(pattern=r"^[a-z_]{2,32}$")] = None,
+    since: Month = None,
+) -> Any:
+    """Crisis replay: every real Alert/Crisis episode the back-test scored out of sample,
+    whether the spike model warned before it, and the known shocks it matches."""
+    return await _cached(
+        "replays",
+        {"iso3": iso3, "commodity": commodity, "since": since},
+        lambda: replays.list_replays(session, iso3, commodity, parse_month(since)),
+    )
+
+
+@router.get("/replays/{episode_id}", response_model=ReplayEpisodeDetail)
+async def replay_detail(
+    episode_id: Annotated[int, Path(ge=1)], user: Viewer, session: SessionDep
+) -> Any:
+    """One episode month by month: spike probability, ALPS band and price."""
+    return await _cached(
+        "replay", {"id": episode_id}, lambda: replays.replay_detail(session, episode_id)
+    )
+
+
+@router.get("/track-record", response_model=TrackRecordOut)
+async def get_track_record(
+    user: Viewer,
+    session: SessionDep,
+    iso3: Annotated[str | None, Query(pattern=r"^[A-Za-z]{3}$")] = None,
+    commodity: Annotated[str | None, Query(pattern=r"^[a-z_]{2,32}$")] = None,
+) -> Any:
+    """Every published forecast scored against the price that came in (live record),
+    with the same measures from the back-test hold-out next to it."""
+    return await _cached(
+        "track-record",
+        {"iso3": iso3, "commodity": commodity},
+        lambda: track_record.track_record(session, iso3, commodity),
     )
 
 

@@ -40,6 +40,7 @@ def evaluation_metrics(demo: bool, digest: str) -> dict[str, Any]:
         "lead_time",
         "over_time",
         "ranking_backtest_mase",
+        "replay",
         "settings",
     )
     return {k: summary[k] for k in keep if k in summary}
