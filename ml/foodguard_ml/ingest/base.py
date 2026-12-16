@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 import traceback
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -42,9 +43,49 @@ def raw_dir(source: str, day: date | None = None, root: Path | None = None) -> P
     return path
 
 
+RETRY_STATUSES = frozenset({502, 503, 504})
+
+
+class RetryingClient(httpx.Client):
+    """An ``httpx.Client`` that retries on a gateway error or timeout, with backoff.
+
+    Public APIs such as the World Bank's answer 502 or time out now and then; a retry
+    usually succeeds. Other errors (4xx, other 5xx) are returned at once. The retry
+    lives in the client, not a transport, so it also applies when httpx routes requests
+    through a proxy taken from the environment.
+    """
+
+    def __init__(self, *args: Any, retries: int = 3, backoff_s: float = 2.0, **kwargs: Any):
+        super().__init__(*args, **kwargs)
+        self.retries = retries
+        self.backoff_s = backoff_s
+
+    def send(self, request: httpx.Request, **kwargs: Any) -> httpx.Response:
+        for attempt in range(self.retries + 1):
+            last = attempt == self.retries
+            try:
+                response = super().send(request, **kwargs)
+            except (httpx.TimeoutException, httpx.RemoteProtocolError) as exc:
+                if last:
+                    raise
+                logger.warning("%s %s failed (%s); retrying", request.method, request.url, exc)
+            else:
+                if response.status_code not in RETRY_STATUSES or last:
+                    return response
+                response.close()
+                logger.warning(
+                    "%s %s answered %d; retrying",
+                    request.method,
+                    request.url,
+                    response.status_code,
+                )
+            time.sleep(self.backoff_s * 2**attempt)
+        raise AssertionError("unreachable")
+
+
 def http_client(**kwargs: Any) -> httpx.Client:
-    """An HTTP client with the project's timeout and user agent."""
-    return httpx.Client(
+    """An HTTP client with the project's timeout, user agent and retries."""
+    return RetryingClient(
         timeout=config.HTTP_TIMEOUT_S,
         follow_redirects=True,
         headers={"User-Agent": config.HTTP_USER_AGENT},

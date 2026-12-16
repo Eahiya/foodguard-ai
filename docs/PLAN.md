@@ -181,10 +181,10 @@ Legend: ✅ done · 🟡 partly done (see notes) · ⬜ not started
   **Outcome in Phase 1:** none of these hosts were reachable from the build sandbox, so
   every connector is unverified against live data. First real step: `make probe` on a
   machine with internet, then `make pipeline` to produce `docs/coverage.csv`.
-- **FAO FFPI URL** changes between releases; it must be set in `.env` (`FAO_FFPI_URL`) or
-  placed manually.
-- **Rice trade basis:** FAOSTAT production is paddy, trade mostly milled; the import
-  dependency ratio for rice is not yet converted (documented in `DATA_SOURCES.md`).
+- **FAO FFPI URL:** resolved. The CSV keeps one address between releases, now the
+  default (`FAO_FFPI_DEFAULT_URL`); `FAO_FFPI_URL` overrides it.
+- **Rice trade basis:** resolved. Trade uses item 30 (milled equivalent) and paddy
+  production is converted with FAO's milling rate (see `DATA_SOURCES.md`).
 - **Open-Meteo fallback** uses one capital-city point per country, a weak proxy for
   growing-area weather; ERA5 is strongly preferred.
 - **ALPS thresholds** (0.25 / 1.0 / 2.0) and the trend form are from PROMPT.md. They

@@ -7,7 +7,16 @@ Order of preference:
    ``client_id=acled``). The token is refreshed with the refresh token when it expires.
    What the API returns depends on the account's access level; a personal account may
    only get public-level data.
-2. **ACLED's country-month aggregates on HDX** (organisation ``acled``).
+2. **ACLED's country-month aggregates on HDX** (organisation ``acled``). Format checked
+   on 2026-12-16: one dataset per country with xlsx files per event family
+   (``…_political_violence_events_and_fatalities_by_month-year_as-of-<date>.xlsx``,
+   ``…_civilian_targeting_…`` and ``…_demonstration_events_…``). Each workbook has a
+   terms-of-use sheet and a ``Data`` sheet with Country, Month, Year, Events,
+   Fatalities. Only the political-violence file is used: civilian targeting is part of
+   it, so adding the files together would count events twice, and demonstrations are a
+   different signal. The month of the download is dropped because it is incomplete.
+   (The API path counts every event type, so the two sources are not interchangeable
+   within one model; each run uses one of them.)
 3. **Nothing:** conflict features are dropped and the model metadata records that.
 
 Output: iso3, month, conflict_events, conflict_fatalities, conflict_source.
@@ -158,9 +167,13 @@ def fetch_api(
     )
 
 
-def parse_hdx_aggregates(path: Path, iso3: str) -> pd.DataFrame:
+def parse_hdx_aggregates(path: Path, iso3: str, as_of: pd.Timestamp | None = None) -> pd.DataFrame:
     """Parse ACLED's HDX country-month file (csv or xlsx; columns detected by name)."""
-    df = pd.read_excel(path) if path.suffix.lower() in {".xlsx", ".xls"} else pd.read_csv(path)
+    if path.suffix.lower() in {".xlsx", ".xls"}:
+        sheets = pd.ExcelFile(path).sheet_names
+        df = pd.read_excel(path, sheet_name="Data" if "Data" in sheets else 0)
+    else:
+        df = pd.read_csv(path)
     df.columns = [str(c).strip().lower() for c in df.columns]
     df = df[~df.iloc[:, 0].astype(str).str.startswith("#")]  # HXL row, if present
     month = df["month"].astype(str).str.strip().str.lower()
@@ -181,7 +194,9 @@ def parse_hdx_aggregates(path: Path, iso3: str) -> pd.DataFrame:
             ),
         }
     ).dropna(subset=["month"])
-    # Files are split by event type / admin area: sum to country-month.
+    if as_of is not None:  # the month of the download is still being filled in
+        out = out[out["month"] < pd.Timestamp(as_of).to_period("M").to_timestamp()]
+    # Older files were split by admin area / event type: sum to country-month.
     monthly = out.groupby("month", as_index=False).agg(
         conflict_events=("events", "sum"), conflict_fatalities=("fatalities", "sum")
     )
@@ -190,20 +205,23 @@ def parse_hdx_aggregates(path: Path, iso3: str) -> pd.DataFrame:
     return monthly[CONFLICT_COLUMNS]
 
 
+def _today() -> pd.Timestamp:
+    return pd.Timestamp.today()
+
+
 def fetch_hdx(client: httpx.Client, iso3: str) -> pd.DataFrame:
     """Download and parse ACLED's aggregated country-month data from HDX."""
     packages = hdx.search_packages(client, config.ACLED_HDX_ORGANIZATION, iso3, "conflict")
-    resources = [
-        r
-        for p in packages
-        for r in hdx.resources_of(p)
-        if r.format in {"CSV", "XLSX"} and "conflict" in (r.url + r.name).lower()
+    tables = [r for p in packages for r in hdx.resources_of(p) if r.format in {"CSV", "XLSX"}]
+    # Current naming: one file per event family; older datasets had one "conflict" file.
+    resources = [r for r in tables if "political_violence" in r.name.lower()] or [
+        r for r in tables if "conflict" in (r.url + r.name).lower()
     ]
     if not resources:
         raise SourceUnavailableError(f"No ACLED aggregate on HDX for {iso3}")
     res = resources[0]
     path = download(client, res.url, raw_dir("acled_hdx") / f"{iso3.lower()}_{Path(res.url).name}")
-    return parse_hdx_aggregates(path, iso3)
+    return parse_hdx_aggregates(path, iso3, as_of=_today())
 
 
 def ingest(countries: Sequence[str], client: httpx.Client | None = None) -> pd.DataFrame:

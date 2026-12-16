@@ -263,10 +263,29 @@ FAOSTAT_ITEMS: dict[str, tuple[int, ...]] = {
     "maize": (56,),  # Maize (corn)
     "vegetable_oil": (257, 237, 268),  # Palm oil, Soya bean oil, Sunflower-seed oil
 }
+# Trade item codes, checked against the live bulk file (probe, 2026-12-16). Rice trade
+# uses item 30, "Rice, paddy (rice milled equivalent)": FAOSTAT's total of paddy, husked,
+# milled and broken rice, expressed as milled rice. Adding items 27/28/31/32 to it would
+# count rice twice.
+FAOSTAT_TRADE_ITEMS: dict[str, tuple[int, ...]] = {
+    "rice": (30,),
+    "wheat": (15,),
+    "maize": (56,),
+    "vegetable_oil": (257, 237, 268),
+}
+# Production reports rice as paddy (item 27); trade reports it as milled equivalent. To
+# put both on one footing, paddy is converted with FAO's conventional milling rate of
+# about two thirds (an approximation: actual rates vary by country and year).
+RICE_MILLED_PER_PADDY = 0.667
 FAOSTAT_ELEMENTS: dict[str, int] = {"production": 5510, "imports": 5610, "exports": 5910}
-# FAO Food Price Index (monthly). FAO publishes it as a CSV on the World Food Situation
-# page; the URL changes with each release, so it must be configured (or placed manually).
-FAO_FFPI_URL = os.getenv("FAO_FFPI_URL", "")
+# FAO Food Price Index (monthly), linked from fao.org/worldfoodsituation/foodpricesindex.
+# The file keeps this address between releases (checked 2026-12-16); only a "?sfvrsn="
+# version suffix changes, and the address works without it. Override if FAO moves it.
+FAO_FFPI_DEFAULT_URL = (
+    "https://www.fao.org/media/docs/worldfoodsituationlibraries/wfs-library/"
+    "food_price_indices_data.csv"
+)
+FAO_FFPI_URL = os.getenv("FAO_FFPI_URL") or FAO_FFPI_DEFAULT_URL
 
 WDI_API = os.getenv("WDI_API", "https://api.worldbank.org/v2")
 WDI_FX_INDICATOR = "PA.NUS.FCRF"  # Official exchange rate (LCU per US$, period average)
@@ -279,7 +298,7 @@ ERA5_DATASET = "reanalysis-era5-single-levels-monthly-means"
 ACLED_TOKEN_URL = os.getenv("ACLED_TOKEN_URL", "https://acleddata.com/oauth/token")
 ACLED_API_URL = os.getenv("ACLED_API_URL", "https://acleddata.com/api/acled/read")
 
-HTTP_TIMEOUT_S = float(os.getenv("FOODGUARD_HTTP_TIMEOUT", "60"))
+HTTP_TIMEOUT_S = float(os.getenv("FOODGUARD_HTTP_TIMEOUT", "120"))
 HTTP_USER_AGENT = "FoodGuardAI-research-prototype/0.1"
 
 # First month of the modelled history.

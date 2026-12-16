@@ -5,9 +5,10 @@ area × item × element × year with columns such as ``Area Code (M49)``, ``Item
 ``Item Code``, ``Element Code``, ``Year`` and ``Value``.
 
 * Production uses the item codes in ``config.FAOSTAT_ITEMS``.
-* Trade reports processed products (e.g. milled rice), so trade items are matched by
-  name pattern (``TRADE_ITEM_PATTERNS``) and the probe prints the real item list so the
-  patterns can be checked.
+* Trade uses the item codes in ``config.FAOSTAT_TRADE_ITEMS`` (rice: item 30, total
+  rice trade in milled equivalent). Rice production is paddy, so it is converted with
+  ``config.RICE_MILLED_PER_PADDY`` before the two are combined. The probe prints the
+  real item list so the codes can be checked.
 * Import dependency = imports ÷ (production + imports − exports). The feature builder
   only uses the *previous completed* year (publication lag).
 
@@ -43,13 +44,6 @@ from foodguard_ml.ingest.base import (
 logger = logging.getLogger(__name__)
 SOURCE = "faostat"
 
-TRADE_ITEM_PATTERNS: dict[str, str] = {
-    "rice": r"^rice",
-    "wheat": r"^wheat$",
-    "maize": r"^maize",
-    "vegetable_oil": r"^(?:palm oil|soya bean oil|soybean oil|sunflower-seed oil)",
-}
-
 
 def read_normalized_zip(path: Path, m49_codes: set[int]) -> pd.DataFrame:
     """Read the CSV inside a FAOSTAT bulk zip, keeping only the given M49 areas."""
@@ -61,8 +55,13 @@ def read_normalized_zip(path: Path, m49_codes: set[int]) -> pd.DataFrame:
                 io.TextIOWrapper(f, encoding="latin-1"), dtype=str, chunksize=500_000
             )
             for chunk in reader:
-                code = chunk["Area Code (M49)"].str.lstrip("'").astype(int)
-                frames.append(chunk[code.isin(m49_codes)].assign(m49=code))
+                # Some FAO areas (groupings such as '159.03') have non-integer codes; they
+                # never match a country's M49 code, so parse leniently and filter.
+                code = pd.to_numeric(chunk["Area Code (M49)"].str.lstrip("'"), errors="coerce")
+                keep = code.isin(m49_codes)
+                # Filter the new column too: pandas 3 gives an empty frame the index of a
+                # Series assigned to it, which would bring back every unmatched row.
+                frames.append(chunk[keep].assign(m49=code[keep].astype(int)))
     df = pd.concat(frames, ignore_index=True)
     df["Year"] = df["Year"].astype(int)
     df["Value"] = pd.to_numeric(df["Value"], errors="coerce")
@@ -80,10 +79,10 @@ def import_dependency(production: pd.DataFrame, trade: pd.DataFrame) -> pd.DataF
             production["Item Code"].isin(codes)
             & (production["Element Code"] == config.FAOSTAT_ELEMENTS["production"])
         ]
-        tr = trade[
-            trade["Item"].str.lower().str.contains(TRADE_ITEM_PATTERNS[commodity], regex=True)
-        ]
+        tr = trade[trade["Item Code"].isin(config.FAOSTAT_TRADE_ITEMS[commodity])]
         p = prod.groupby(["m49", "Year"])["Value"].sum().rename("production")
+        if commodity == "rice":
+            p = p * config.RICE_MILLED_PER_PADDY
         i = (
             tr[tr["Element Code"] == config.FAOSTAT_ELEMENTS["imports"]]
             .groupby(["m49", "Year"])["Value"]

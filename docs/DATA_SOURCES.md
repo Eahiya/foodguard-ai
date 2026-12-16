@@ -132,13 +132,19 @@ no key). Raw files go to `ml/data/raw/<source>/`, and cleaned tables go to
   - A forecast made in year Y uses year Y − 2 or earlier (`STRUCTURAL_YEAR_LAG`). FAOSTAT
     publishes year Y around the end of Y + 1, so this is the latest year that was
     actually available. A forecast never sees a year that was not yet published.
-- **Caveat on rice:**
-  - FAOSTAT production is *paddy* rice (item 27), while trade is mostly *milled* rice.
-    The two are not on the same basis, so the rice ratio overstates production slightly.
-  - Milled is about 0.67 × paddy. We do not convert yet; this is noted here so it is not
-    mistaken for a bug.
-  - Trade items are matched by name (for example "Rice", "Rice, milled", "Wheat",
-    "Maize (corn)", "Palm oil", "Soya bean oil", "Sunflower-seed oil").
+- **Items (checked against the live files on 2026-12-16):**
+  - Production: rice 27 (paddy), wheat 15, maize 56; palm oil 257, soya bean oil 237,
+    sunflower-seed oil 268 (`FAOSTAT_ITEMS`).
+  - Trade: the same codes, except rice, which uses item 30, "Rice, paddy (rice milled
+    equivalent)": FAOSTAT's total of paddy, husked, milled and broken rice expressed as
+    milled rice (`FAOSTAT_TRADE_ITEMS`). Adding items 27, 28, 31 or 32 to it would count
+    rice twice.
+- **Caveat on rice:** production is paddy and trade is milled equivalent, so paddy
+  production is multiplied by `RICE_MILLED_PER_PADDY` (0.667, FAO's conventional milling
+  rate) before the ratio is computed. Real milling rates vary by country and year, so
+  the rice ratio is approximate.
+- **Area codes:** FAO groupings have non-integer M49 codes (for example `'159.03`); they
+  never match a country and are skipped.
 - **Probe:**
 
   ```bash
@@ -151,8 +157,9 @@ no key). Raw files go to `ml/data/raw/<source>/`, and cleaned tables go to
 - **Licence:** as FAO above. **Attribution:** "Source: FAO Food Price Index."
 - **Updates:** monthly, on the first Friday of the month.
 - **Setting it up:**
-  - FAO changes the CSV link with releases, so there is no default. Copy the current CSV
-    link from the FAO World Food Situation page into `FAO_FFPI_URL` in `.env`.
+  - Built in: `…/wfs-library/food_price_indices_data.csv` on www.fao.org (the address
+    has stayed the same across releases; checked 2026-12-16). If FAO moves it, copy the
+    new CSV link from the FAO World Food Situation page into `FAO_FFPI_URL` in `.env`.
   - Or save the file as `ml/data/manual/ffpi.csv`.
   - If neither is set, the FFPI feature is left out and `build_notes.json` says so.
 

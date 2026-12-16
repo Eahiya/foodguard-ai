@@ -142,6 +142,48 @@ def test_faostat_import_dependency(tmp_path: Path) -> None:
     assert wheat["year"] == 2022
 
 
+def test_faostat_rice_uses_milled_equivalent_trade_once(tmp_path: Path) -> None:
+    """Rice trade counts item 30 only, and paddy production is converted to milled rice."""
+    prod = tmp_path / "prod.zip"
+    trade = tmp_path / "trade.zip"
+    _faostat_zip(prod, [
+        _row("'050", "27", "Rice", 5510, 2022, 3_000_000),  # paddy
+        _row("159.03", "27", "Rice", 5510, 2022, 5),  # FAO grouping: non-integer code
+    ], "Production_Crops_Livestock")  # fmt: skip
+    _faostat_zip(trade, [
+        _row("'050", "30", "Rice, paddy (rice milled equivalent)", 5610, 2022, 1_000_000),
+        _row("'050", "31", "Rice, milled", 5610, 2022, 900_000),  # part of item 30
+        _row("'050", "30", "Rice, paddy (rice milled equivalent)", 5910, 2022, 0),
+    ], "Trade_CropsLivestock")  # fmt: skip
+    p = faostat.read_normalized_zip(prod, {50})
+    t = faostat.read_normalized_zip(trade, {50})
+    assert set(p["m49"]) == {50}
+    annual = faostat.import_dependency(p, t)
+    rice = annual[(annual["commodity"] == "rice") & (annual["iso3"] == "BGD")].iloc[0]
+    milled = 3_000_000 * config.RICE_MILLED_PER_PADDY
+    assert rice["imports"] == pytest.approx(1_000_000)
+    assert rice["import_dependency"] == pytest.approx(1_000_000 / (milled + 1_000_000))
+
+
+def test_faostat_reader_skips_chunks_without_matches(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A chunk with no matching area must not bring back empty rows (pandas 3)."""
+    path = tmp_path / "prod.zip"
+    rows = [_row("'004", "15", "Wheat", 5510, 2000 + i, 1.0) for i in range(5)]
+    rows.append(_row("'050", "15", "Wheat", 5510, 2022, 7.0))
+    _faostat_zip(path, rows, "Production_Crops_Livestock")
+    orig = pd.read_csv
+
+    def small_chunks(*args: Any, **kwargs: Any) -> Any:
+        kwargs["chunksize"] = 2
+        return orig(*args, **kwargs)
+
+    monkeypatch.setattr(pd, "read_csv", small_chunks)
+    df = faostat.read_normalized_zip(path, {50})
+    assert len(df) == 1 and df["Year"].tolist() == [2022]
+
+
 def test_ffpi_parse_finds_header(fixtures: Path) -> None:
     df = faostat.parse_ffpi_csv(fixtures / "ffpi.csv")
     assert list(df["month"]) == [pd.Timestamp("2024-01-15"), pd.Timestamp("2024-02-15")]
@@ -305,3 +347,86 @@ def test_fpma_with_no_files_is_empty_not_an_error() -> None:
     folder = config.MANUAL_DIR / "fpma"
     folder.mkdir()
     assert fpma.ingest(folder).empty
+
+
+def _acled_workbook(rows: list[tuple[str, int, int, int]]) -> bytes:
+    """An xlsx shaped like ACLED's HDX files: a terms sheet, then a Data sheet."""
+    wb = Workbook()
+    tou = wb.active
+    assert tou is not None
+    tou.title = "TOU"
+    tou.append(["Licensing"])
+    tou.append(["By using ACLED data you agree to abide by the Terms of Use."])
+    data = wb.create_sheet("Data")
+    data.append(["Country", "Month", "Year", "Events", "Fatalities"])
+    for month, year, events, fatalities in rows:
+        data.append(["Kenya", month, year, events, fatalities])
+    buf = io.BytesIO()
+    wb.save(buf)
+    return buf.getvalue()
+
+
+def test_acled_hdx_current_format(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Political-violence file only, Data sheet, and the download month dropped."""
+    monkeypatch.delenv("ACLED_EMAIL", raising=False)
+    base = "https://data.humdata.org/dataset/x/resource"
+    names = [
+        "kenya_political_violence_events_and_fatalities_by_month-year",
+        "kenya_civilian_targeting_events_and_fatalities_by_month-year",
+        "kenya_demonstration_events_by_month-year",
+    ]
+    package = {
+        "name": "kenya-acled-conflict-data",
+        "resources": [
+            {"name": n, "format": "XLSX", "url": f"{base}/{i}/download/{n}_as-of-16dec2026.xlsx"}
+            for i, n in enumerate(names)
+        ],
+    }
+    violence = _acled_workbook([("November", 2026, 144, 87), ("December", 2026, 38, 26)])
+    other = _acled_workbook([("November", 2026, 999, 999)])
+    client = httpx.Client(
+        transport=_json_transport(
+            {
+                "package_search": {"success": True, "result": {"results": [package]}},
+                "political_violence": lambda r: httpx.Response(200, content=violence),
+                "civilian_targeting": lambda r: httpx.Response(200, content=other),
+                "demonstration": lambda r: httpx.Response(200, content=other),
+            }
+        )
+    )
+    monkeypatch.setattr(acled, "_today", lambda: pd.Timestamp("2026-12-16"))
+    df = acled.ingest(["KEN"], client)
+    assert df["month"].tolist() == [pd.Timestamp("2026-11-15")]
+    assert df.iloc[0]["conflict_events"] == 144 and df.iloc[0]["conflict_fatalities"] == 87
+
+
+def test_retrying_client_retries_gateway_errors_then_succeeds() -> None:
+    from foodguard_ml.ingest.base import RetryingClient
+
+    answers = iter([502, 504, 200])
+    calls: list[int] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        status = next(answers)
+        calls.append(status)
+        return httpx.Response(status, json={"ok": status == 200})
+
+    client = RetryingClient(transport=httpx.MockTransport(handler), backoff_s=0)
+    assert client.get("https://example.org/x").json() == {"ok": True}
+    assert calls == [502, 504, 200]
+
+
+def test_retrying_client_does_not_retry_client_errors_and_gives_up() -> None:
+    from foodguard_ml.ingest.base import RetryingClient
+
+    calls: list[int] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(1)
+        return httpx.Response(404 if "missing" in str(request.url) else 503)
+
+    client = RetryingClient(transport=httpx.MockTransport(handler), retries=2, backoff_s=0)
+    assert client.get("https://example.org/missing").status_code == 404
+    assert len(calls) == 1
+    assert client.get("https://example.org/down").status_code == 503
+    assert len(calls) == 4  # 1 + (1 try + 2 retries)
