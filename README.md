@@ -19,6 +19,7 @@ price-spike risk, for policy and humanitarian review.
 ![SHAP](https://img.shields.io/badge/SHAP-explanations-FF0D57)
 ![Docker Compose](https://img.shields.io/badge/docker%20compose-one%20command-2496ED?logo=docker&logoColor=white)
 ![WCAG 2.1 AA](https://img.shields.io/badge/WCAG-2.1%20AA-1F6FEB)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 [Quick start](#quick-start-demo-mode-in-under-5-minutes) ·
 [Screenshots](#screenshots) ·
@@ -782,7 +783,6 @@ All six build phases are done, and CI runs every check on each push. What is sti
 - [ ] **Check the ALPS thresholds** against the WFP guidance note.
 - [ ] **Final logo** to replace the placeholder shield.
 - [ ] **Refine the lean-season and crop calendars** per country with local sources.
-- [ ] **Choose a licence** (see [Licence](#licence)).
 
 The reasons, and the places where the build deliberately differs from the
 specification, are in [`docs/PLAN.md`](docs/PLAN.md#6-open-items).
@@ -836,7 +836,11 @@ institutions above endorse this project.
 
 ## Licence
 
-No licence has been chosen yet, so for now the code is under the default copyright of
-its authors: you may read it, but not reuse it. If the team wants others to reuse it,
-add a `LICENSE` file (for example MIT or Apache-2.0 for the code). Whatever the code's
-licence, the data keep their own licences, listed above.
+The code is released under the [MIT License](LICENSE), © 2026 Eahiya A, Dharanish K
+and Shriram S. You may use, copy, modify and distribute it, including commercially,
+provided the copyright and licence notice are kept.
+
+The MIT License covers the code only. The data keep their own licences, listed in
+[Data sources and acknowledgements](#data-sources-and-acknowledgements) and in
+[`docs/DATA_SOURCES.md`](docs/DATA_SOURCES.md): for example, WFP prices are CC BY-IGO
+3.0 and ACLED data fall under ACLED's terms of use, which a code licence cannot change.
