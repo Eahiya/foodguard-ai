@@ -4,9 +4,23 @@ Every variable is documented in `.env.example` at the repository root.
 """
 
 from functools import lru_cache
+from urllib.parse import parse_qsl, urlencode
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def _asyncpg_query(url: str) -> str:
+    """asyncpg takes ``ssl=`` where libpq URLs (Neon, Supabase…) say ``sslmode=``, and it
+    rejects libpq-only options such as ``channel_binding``."""
+    base, _, query = url.partition("?")
+    params = []
+    for key, value in parse_qsl(query, keep_blank_values=True):
+        if key == "sslmode":
+            params.append(("ssl", value))
+        elif key not in ("channel_binding", "options"):
+            params.append((key, value))
+    return f"{base}?{urlencode(params)}" if params else base
 
 
 class Settings(BaseSettings):
@@ -76,7 +90,9 @@ class Settings(BaseSettings):
         """Accept the plain URLs hosting platforms give (``postgres://``, ``postgresql://``)."""
         for prefix in ("postgresql://", "postgres://"):
             if value.startswith(prefix):
-                return "postgresql+asyncpg://" + value[len(prefix) :]
+                value = "postgresql+asyncpg://" + value[len(prefix) :]
+        if value.startswith("postgresql+asyncpg://") and "?" in value:
+            value = _asyncpg_query(value)
         return value
 
     @property

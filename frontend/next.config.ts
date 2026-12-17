@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const isProd = process.env.NODE_ENV === "production";
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+// A relative API URL (same origin, as on Vercel) is already covered by 'self'.
+const apiOrigin = apiUrl.startsWith("http") ? ` ${apiUrl}` : "";
 
 /**
  * Content Security Policy. Next.js injects small inline bootstrap scripts, so script-src
@@ -15,7 +17,7 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
-  `connect-src 'self' ${apiUrl}${isProd ? "" : " ws: wss:"}`,
+  `connect-src 'self'${apiOrigin}${isProd ? "" : " ws: wss:"}`,
   "worker-src 'self' blob:",
   "child-src 'self' blob:",
   "frame-ancestors 'none'",

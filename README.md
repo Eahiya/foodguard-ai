@@ -635,6 +635,27 @@ Replace `example.org` with your domain in all the steps below.
 
 `.env.example` documents every other variable.
 
+### All on Vercel (Demo Mode)
+
+`vercel.json` deploys the whole app as one Vercel project with two
+[Services](https://vercel.com/docs/services) (Beta): the Next.js **frontend**, and the
+**backend** as a container built from `backend/Dockerfile.vercel`. Requests to `/api/*` go
+to the backend, everything else to the frontend, so the browser talks to one origin.
+
+1. Import the repository as a Vercel project (leave Root Directory empty).
+2. In the project's **Storage** tab, add a **Neon** Postgres database. It sets
+   `DATABASE_URL` and `DATABASE_URL_UNPOOLED`; the backend uses the unpooled one.
+3. Add these environment variables: `ENVIRONMENT=production`, `DEMO_MODE=true`,
+   `NEXT_PUBLIC_API_URL=/`, `CACHE_BACKEND=memory`, `RATE_LIMIT_STORAGE=memory://`, a long
+   random `JWT_SECRET`, and `ADMIN_PASSWORD`, `ANALYST_PASSWORD`, `VIEWER_PASSWORD`.
+4. Deploy. The image builds the Demo Mode panel, model and back-test (about 5 minutes).
+   On its first start the backend migrates the database and loads them
+   (`python -m app.db.bootstrap`, about 10 seconds; later starts skip it).
+
+Limits of this setup: there is no Redis and no Celery worker, so the cache is per
+instance and the Admin page's refresh and retrain jobs do not run. For real data and the
+monthly jobs, use the Railway or Render layout below.
+
 ### Frontend on Vercel
 
 1. In Vercel, choose **Add New… → Project** and import the GitHub repository.
