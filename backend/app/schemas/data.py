@@ -341,3 +341,31 @@ class TrackRecordOut(BaseModel):
     horizons: list[TrackHorizon]
     spike: TrackSpike
     items: list[TrackRecordItem]  # matured forecasts, latest target month first
+
+
+class BasketLine(BaseModel):
+    commodity: str
+    quantity: float  # per month, in ``unit``
+    unit: str | None
+    price_month: date | None  # latest observed price
+    price: float | None
+    cost_now: float | None
+    # forecast cost of this line: h → {"p10", "p50", "p90"}
+    forecast: dict[str, dict[str, float]]
+    spike_prob: float | None
+    missing: str | None  # why the line could not be priced, when it could not
+
+
+class BasketOut(BaseModel):
+    iso3: str
+    country: str
+    currency: str | None
+    price_basis: str
+    model_version: str | None
+    is_demo: bool
+    data_as_of: date | None
+    lines: list[BasketLine]
+    cost_now: float | None
+    # total by horizon ("1", "3"): p10/p50/p90 and the change of the median from now
+    forecast: dict[str, dict[str, float]]
+    complete: bool  # every line priced, so the totals cover the whole basket

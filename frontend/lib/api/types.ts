@@ -61,3 +61,5 @@ export type Grouped = { price: Record<string, number>; spike: Record<string, num
 export type TrackRecord = S["TrackRecordOut"];
 export type TrackRecordItem = S["TrackRecordItem"];
 export type TrackHorizon = S["TrackHorizon"];
+export type Basket = S["BasketOut"];
+export type BasketLine = S["BasketLine"];

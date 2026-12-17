@@ -12,6 +12,7 @@ from app.api.deps import SessionDep, Viewer
 from app.core import cache
 from app.core.errors import AppError
 from app.schemas.data import (
+    BasketOut,
     CommodityOut,
     CountryOut,
     DataStatusOut,
@@ -28,7 +29,7 @@ from app.schemas.data import (
     SummaryOut,
     TrackRecordOut,
 )
-from app.services import data_status, models, reference, replays, summary, track_record
+from app.services import basket, data_status, models, reference, replays, summary, track_record
 from app.services import forecasts as fc
 from app.services.common import parse_month
 
@@ -187,6 +188,28 @@ async def replay_detail(
     """One episode month by month: spike probability, ALPS band and price."""
     return await _cached(
         "replay", {"id": episode_id}, lambda: replays.replay_detail(session, episode_id)
+    )
+
+
+@router.get("/basket/{iso3}", response_model=BasketOut)
+async def get_basket(
+    iso3: Iso3,
+    user: Viewer,
+    session: SessionDep,
+    items: Annotated[
+        str,
+        Query(
+            pattern=r"^[a-z_]{2,32}:\d{1,5}(\.\d{1,3})?(,[a-z_]{2,32}:\d{1,5}(\.\d{1,3})?){0,7}$",
+            description="commodity:quantity per month, e.g. rice:30,vegetable_oil:2",
+        ),
+    ],
+) -> Any:
+    """Cost of a household's monthly food basket now and 1 and 3 months ahead, with the
+    forecast range. The quantities come from the caller; nothing is assumed."""
+    return await _cached(
+        "basket",
+        {"iso3": iso3.upper(), "items": items},
+        lambda: basket.basket(session, iso3, items),
     )
 
 

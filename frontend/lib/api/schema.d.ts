@@ -217,6 +217,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/basket/{iso3}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Basket
+         * @description Cost of a household's monthly food basket now and 1 and 3 months ahead, with the
+         *     forecast range. The quantities come from the caller; nothing is assumed.
+         */
+        get: operations["get_basket_api_v1_basket__iso3__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/commodities": {
         parameters: {
             query?: never;
@@ -933,6 +954,60 @@ export interface components {
             user_email?: string | null;
             /** User Id */
             user_id: number | null;
+        };
+        /** BasketLine */
+        BasketLine: {
+            /** Commodity */
+            commodity: string;
+            /** Cost Now */
+            cost_now: number | null;
+            /** Forecast */
+            forecast: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            };
+            /** Missing */
+            missing: string | null;
+            /** Price */
+            price: number | null;
+            /** Price Month */
+            price_month: string | null;
+            /** Quantity */
+            quantity: number;
+            /** Spike Prob */
+            spike_prob: number | null;
+            /** Unit */
+            unit: string | null;
+        };
+        /** BasketOut */
+        BasketOut: {
+            /** Complete */
+            complete: boolean;
+            /** Cost Now */
+            cost_now: number | null;
+            /** Country */
+            country: string;
+            /** Currency */
+            currency: string | null;
+            /** Data As Of */
+            data_as_of: string | null;
+            /** Forecast */
+            forecast: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            };
+            /** Is Demo */
+            is_demo: boolean;
+            /** Iso3 */
+            iso3: string;
+            /** Lines */
+            lines: components["schemas"]["BasketLine"][];
+            /** Model Version */
+            model_version: string | null;
+            /** Price Basis */
+            price_basis: string;
         };
         /** CalendarMonth */
         CalendarMonth: {
@@ -2236,6 +2311,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_basket_api_v1_basket__iso3__get: {
+        parameters: {
+            query: {
+                /** @description commodity:quantity per month, e.g. rice:30,vegetable_oil:2 */
+                items: string;
+            };
+            header?: never;
+            path: {
+                iso3: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BasketOut"];
                 };
             };
             /** @description Validation Error */

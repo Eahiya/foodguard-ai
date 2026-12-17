@@ -6,6 +6,7 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import * as React from "react";
 
 import { hasRole, useAuth } from "@/components/auth/auth-provider";
+import { BasketCard } from "@/components/forecast/basket-card";
 import { DriversChart } from "@/components/forecast/drivers-chart";
 import { ForecastChart } from "@/components/forecast/forecast-chart";
 import { ForecastSummary, SpikeCard } from "@/components/forecast/forecast-summary";
@@ -257,6 +258,7 @@ export default function CountryPage() {
                   <TabsTrigger value="forecast">Forecast &amp; why</TabsTrigger>
                   <TabsTrigger value="drivers">Drivers</TabsTrigger>
                   <TabsTrigger value="season">Seasonal context</TabsTrigger>
+                  <TabsTrigger value="basket">Food basket</TabsTrigger>
                 </TabsList>
                 <TabsContent value="forecast">
                   <CommodityView iso3={iso3} commodity={c} country={country.name} />
@@ -265,6 +267,9 @@ export default function CountryPage() {
                   <QueryState query={drivers} isEmpty={(d) => d.points.length === 0}>
                     {(d) => <DriversChart drivers={d} />}
                   </QueryState>
+                </TabsContent>
+                <TabsContent value="basket">
+                  <BasketCard iso3={iso3} commodities={available} />
                 </TabsContent>
                 <TabsContent value="season">
                   <QueryState query={iks}>

@@ -182,3 +182,16 @@ export const useTrackRecord = (filters: { iso3?: string; commodity?: string }) =
         }),
       ),
   });
+
+/** ``items`` is "rice:30,vegetable_oil:2"; nothing is fetched while it is empty. */
+export const useBasket = (iso3: string, items: string) =>
+  useQuery({
+    queryKey: ["basket", iso3, items],
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/v1/basket/{iso3}", {
+          params: { path: { iso3 }, query: { items } },
+        }),
+      ),
+    enabled: items.length > 0,
+  });

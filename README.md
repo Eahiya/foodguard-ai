@@ -111,6 +111,9 @@ model version, the date of the data behind it, and a plain-language explanation.
 - A public **track record**: every published forecast is archived unchanged and scored
   when the real price comes in, next to the back-test figures, so accuracy in use is
   visible and cannot be quietly revised.
+- A **household food basket** on each country page: enter what a household buys in a
+  month (for example a WFP minimum expenditure basket) and see what it costs now and
+  in 1 and 3 months, with a range. FoodGuard never assumes the quantities for you.
 - **Alert rules** with an in-app inbox and optional email.
 - **PDF country briefs** and **CSV export**, with sources, licences and data freshness.
 - Every forecast shows its **model version, data freshness, interval and series
