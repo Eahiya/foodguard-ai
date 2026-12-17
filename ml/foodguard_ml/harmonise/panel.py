@@ -19,14 +19,14 @@ Steps:
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import pandas as pd
 
 from foodguard_ml import reference
-from foodguard_ml.config import COVERAGE, CoverageRule
+from foodguard_ml.config import COVERAGE, MARKET_MONTHS, CoverageRule
 from foodguard_ml.harmonise.units import price_per_standard_unit, standard_unit
-from foodguard_ml.schemas import PANEL_COLUMNS, mid_month
+from foodguard_ml.schemas import MARKET_COLUMNS, PANEL_COLUMNS, mid_month
 
 logger = logging.getLogger(__name__)
 
@@ -53,6 +53,7 @@ class HarmonisedPrices:
     coverage: pd.DataFrame  # COVERAGE_COLUMNS, one row per chosen series
     choices: pd.DataFrame  # every candidate series with its month count and whether chosen
     dropped: dict[str, int]  # rows dropped per reason
+    markets: pd.DataFrame = field(default_factory=lambda: pd.DataFrame(columns=MARKET_COLUMNS))
 
 
 def map_commodities(obs: pd.DataFrame) -> tuple[pd.DataFrame, int]:
@@ -123,6 +124,45 @@ def monthly_median(obs: pd.DataFrame, source: str) -> pd.DataFrame:
     return out[PANEL_COLUMNS]
 
 
+def market_monthly(obs: pd.DataFrame, months: int = MARKET_MONTHS) -> pd.DataFrame:
+    """Each market's median price per month for the chosen series (last ``months`` months).
+
+    Same series, units and months as the national median, so the two compare directly.
+    """
+    if obs.empty:
+        return pd.DataFrame(columns=MARKET_COLUMNS)
+    keys = [*SERIES_KEYS, "admin1", "market"]
+    lat = obs["latitude"] if "latitude" in obs else pd.Series(float("nan"), index=obs.index)
+    lon = obs["longitude"] if "longitude" in obs else pd.Series(float("nan"), index=obs.index)
+    out = (
+        obs.assign(
+            admin1=obs["admin1"].fillna("").astype(str) if "admin1" in obs else "",
+            lat=lat,
+            lon=lon,
+        )
+        .groupby([*keys, "month"])
+        .agg(
+            price_local=("price_std", "median"),
+            price_usd=("usd_std", "median"),
+            lat=("lat", "first"),
+            lon=("lon", "first"),
+            currency=("currency", "first"),
+            pricetype=("pricetype", "first"),
+            source_commodity=("source_commodity", "first"),
+        )
+        .reset_index()
+    )
+    out["unit"] = out["commodity"].map(standard_unit)
+    return market_monthly_window(out[MARKET_COLUMNS], months)
+
+
+def market_monthly_window(markets: pd.DataFrame, months: int) -> pd.DataFrame:
+    """Keep the last ``months`` months of each country × commodity series."""
+    last = markets.groupby(SERIES_KEYS)["month"].transform("max")
+    first = last - pd.DateOffset(months=months - 1) - pd.Timedelta(days=14)
+    return markets.loc[markets["month"] >= first].reset_index(drop=True)
+
+
 def coverage_report(panel: pd.DataFrame, rule: CoverageRule = COVERAGE) -> pd.DataFrame:
     """One row per series: span, observed months, missing share, and whether it qualifies.
 
@@ -180,6 +220,7 @@ def harmonise_observations(obs: pd.DataFrame, source: str = "wfp_hdx") -> Harmon
     coverage = coverage_report(monthly)
     panel = fill_gaps(monthly)
     return HarmonisedPrices(
+        markets=market_monthly(chosen),
         panel=panel,
         coverage=coverage,
         choices=choices,

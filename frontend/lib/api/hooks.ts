@@ -208,3 +208,14 @@ export const useExposure = (horizon: number, threshold: number) =>
     queryFn: () =>
       unwrap(api.GET("/api/v1/exposure", { params: { query: { horizon, threshold } } })),
   });
+
+export const useMarkets = (iso3: string, commodity: string) =>
+  useQuery({
+    queryKey: ["markets", iso3, commodity],
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/v1/markets/{iso3}", {
+          params: { path: { iso3 }, query: { commodity } },
+        }),
+      ),
+  });

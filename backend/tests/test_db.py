@@ -145,6 +145,10 @@ def test_demo_build_loads_into_postgres(
         n_features = conn.scalar(text("select count(*) from features_monthly"))
         feature_keys = conn.scalar(text("select features from features_monthly limit 1"))
         feature_sets = conn.scalars(text("select distinct feature_set from features_monthly")).all()
+        n_market_prices = conn.scalar(text("select count(*) from price_observations"))
+        n_markets = conn.scalar(text("select count(*) from markets"))
+    assert n_market_prices == counts["price_observations"] == len(result.markets) > 0
+    assert n_markets == 6 * 5  # five demo markets per country
     assert n_panel == counts["panel_monthly"] == len(result.panel)
     assert demo_flags is True
     assert qualifying == 24  # 84 months >= 60 for every demo series

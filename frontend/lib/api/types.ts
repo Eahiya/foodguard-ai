@@ -67,3 +67,5 @@ export type Trigger = S["TriggerOut"];
 export type TriggerIn = S["TriggerIn"];
 export type Triggers = S["TriggersOut"];
 export type Exposure = S["ExposureOut"];
+export type Markets = S["MarketsOut"];
+export type MarketRow = S["MarketRow"];

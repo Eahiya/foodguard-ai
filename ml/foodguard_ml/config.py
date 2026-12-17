@@ -303,3 +303,6 @@ HTTP_USER_AGENT = "FoodGuardAI-research-prototype/0.1"
 
 # First month of the modelled history.
 HISTORY_START = "2010-01"
+
+# Market-level detail: months of market prices kept per series (the latest ones).
+MARKET_MONTHS = 60

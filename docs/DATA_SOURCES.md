@@ -67,6 +67,9 @@ no key). Raw files go to `ml/data/raw/<source>/`, and cleaned tables go to
     markets reported.
   - Gaps of up to 2 months are forward-filled and flagged `imputed`. Longer gaps stay
     empty.
+  - For the Markets tab, each market's own monthly median for the same chosen series,
+    in the same units, is kept for the last 60 months (`MARKET_MONTHS`) and loaded into
+    `markets` and `price_observations`. Market prices are never forward-filled.
 - **Probe:**
 
   ```bash
@@ -275,6 +278,8 @@ Used only for the **People exposed** figures, never as a model input.
 `python -m foodguard_ml.pipeline --demo all --load-db` (or `make demo`) generates the
 demo data with fixed seeds. It covers 6 countries (IND, BGD, PAK, KEN, ETH, NGA) and the 4
 commodities, monthly from 2010-01. The data has seasonality, trends, exchange-rate
-pass-through and a few price shocks. Every row is stored with `is_demo = true`. No network
+pass-through and a few price shocks. Every row is stored with `is_demo = true`. For the Markets tab, each demo country gets five
+synthetic markets named "Demo market 1–5" (no coordinates), placed around the national
+median so that their median is exactly the national price. No network
 or keys are needed. `docker compose up` does this automatically on first start through the `init`
 service.

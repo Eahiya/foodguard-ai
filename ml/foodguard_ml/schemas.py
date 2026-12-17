@@ -74,3 +74,21 @@ def check_columns(df: pd.DataFrame, columns: list[str], name: str) -> pd.DataFra
     if missing:
         raise ValueError(f"{name} is missing columns: {missing}")
     return df[columns]
+
+
+# Market-level monthly prices (same series and units as the panel).
+MARKET_COLUMNS = [
+    "iso3",
+    "commodity",
+    "admin1",
+    "market",
+    "lat",
+    "lon",
+    "month",
+    "price_local",
+    "price_usd",
+    "currency",
+    "unit",
+    "pricetype",
+    "source_commodity",
+]

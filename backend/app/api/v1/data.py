@@ -21,6 +21,7 @@ from app.schemas.data import (
     ExposureOut,
     ForecastsOut,
     IksOut,
+    MarketsOut,
     ModelMetricsOut,
     ModelSummary,
     OverviewOut,
@@ -34,6 +35,7 @@ from app.services import (
     basket,
     data_status,
     exposure,
+    markets,
     models,
     reference,
     replays,
@@ -220,6 +222,23 @@ async def get_basket(
         "basket",
         {"iso3": iso3.upper(), "items": items},
         lambda: basket.basket(session, iso3, items),
+    )
+
+
+@router.get("/markets/{iso3}", response_model=MarketsOut)
+async def get_markets(
+    iso3: Iso3,
+    user: Viewer,
+    session: SessionDep,
+    commodity: Annotated[str, Query(pattern=r"^[a-z_]{2,32}$")],
+) -> Any:
+    """Market-level prices for one staple: the spread across markets each month, and each
+    market's latest price against the national median, its 3-month change and a price
+    projected with the national forecast's median change (markets reporting this month)."""
+    return await _cached(
+        "markets",
+        {"iso3": iso3.upper(), "c": commodity},
+        lambda: markets.markets(session, iso3, commodity),
     )
 
 

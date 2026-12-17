@@ -405,3 +405,46 @@ class ExposureOut(BaseModel):
     poverty_line: str | None
     population_source: str
     items: list[ExposureCountry]  # exposed first, by highest spike probability
+
+
+class MarketPathPoint(BaseModel):
+    month: date
+    national: float | None  # national median (panel)
+    p25: float | None  # spread across reporting markets
+    median: float | None
+    p75: float | None
+    low: float | None
+    high: float | None
+    markets: int
+
+
+class MarketRow(BaseModel):
+    id: int
+    name: str
+    admin1: str
+    lat: float | None
+    lon: float | None
+    latest_month: date
+    price: float
+    vs_national: float | None  # price / national median that month - 1
+    change_3m: float | None
+    months_reported: int
+    months_behind: int  # months between this market's last report and the national latest
+    projected: dict[str, float]  # "1"/"3" → price if it moves like the national forecast
+
+
+class MarketsOut(BaseModel):
+    iso3: str
+    country: str
+    commodity: str
+    unit: str | None
+    currency: str | None
+    price_basis: str
+    is_demo: bool
+    model_version: str | None
+    data_as_of: date | None
+    latest_month: date | None
+    national_price: float | None
+    forecast_change: dict[str, float]  # national p50 change by horizon
+    path: list[MarketPathPoint]
+    markets: list[MarketRow]

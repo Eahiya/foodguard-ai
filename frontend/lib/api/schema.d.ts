@@ -521,6 +521,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/markets/{iso3}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Markets
+         * @description Market-level prices for one staple: the spread across markets each month, and each
+         *     market's latest price against the national median, its 3-month change and a price
+         *     projected with the national forecast's median change (markets reporting this month).
+         */
+        get: operations["get_markets_api_v1_markets__iso3__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/models": {
         parameters: {
             query?: never;
@@ -1467,6 +1489,93 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+        };
+        /** MarketPathPoint */
+        MarketPathPoint: {
+            /** High */
+            high: number | null;
+            /** Low */
+            low: number | null;
+            /** Markets */
+            markets: number;
+            /** Median */
+            median: number | null;
+            /**
+             * Month
+             * Format: date
+             */
+            month: string;
+            /** National */
+            national: number | null;
+            /** P25 */
+            p25: number | null;
+            /** P75 */
+            p75: number | null;
+        };
+        /** MarketRow */
+        MarketRow: {
+            /** Admin1 */
+            admin1: string;
+            /** Change 3M */
+            change_3m: number | null;
+            /** Id */
+            id: number;
+            /** Lat */
+            lat: number | null;
+            /**
+             * Latest Month
+             * Format: date
+             */
+            latest_month: string;
+            /** Lon */
+            lon: number | null;
+            /** Months Behind */
+            months_behind: number;
+            /** Months Reported */
+            months_reported: number;
+            /** Name */
+            name: string;
+            /** Price */
+            price: number;
+            /** Projected */
+            projected: {
+                [key: string]: number;
+            };
+            /** Vs National */
+            vs_national: number | null;
+        };
+        /** MarketsOut */
+        MarketsOut: {
+            /** Commodity */
+            commodity: string;
+            /** Country */
+            country: string;
+            /** Currency */
+            currency: string | null;
+            /** Data As Of */
+            data_as_of: string | null;
+            /** Forecast Change */
+            forecast_change: {
+                [key: string]: number;
+            };
+            /** Is Demo */
+            is_demo: boolean;
+            /** Iso3 */
+            iso3: string;
+            /** Latest Month */
+            latest_month: string | null;
+            /** Markets */
+            markets: components["schemas"]["MarketRow"][];
+            /** Model Version */
+            model_version: string | null;
+            /** National Price */
+            national_price: number | null;
+            /** Path */
+            path: components["schemas"]["MarketPathPoint"][];
+            /** Price Basis */
+            price_basis: string;
+            /** Unit */
+            unit: string | null;
         };
         /**
          * Message
@@ -2989,6 +3098,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_markets_api_v1_markets__iso3__get: {
+        parameters: {
+            query: {
+                commodity: string;
+            };
+            header?: never;
+            path: {
+                iso3: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketsOut"];
                 };
             };
             /** @description Validation Error */

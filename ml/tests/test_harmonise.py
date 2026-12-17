@@ -154,3 +154,41 @@ def test_coverage_ignores_imputed_rows() -> None:
     rep = hp.coverage_report(filled)
     assert rep["observed_months"].item() == 2
     assert rep["span_months"].item() == 3
+
+
+def test_market_prices_follow_the_chosen_series_and_window() -> None:
+    obs = _obs(
+        [
+            ("2020-01-15", "A", "Maize", "KG", "Retail", 30),
+            ("2020-01-20", "A", "Maize", "KG", "Retail", 34),
+            ("2020-01-15", "B", "Maize", "90 KG", "Retail", 90 * 50),
+            ("2020-02-15", "B", "Maize", "KG", "Retail", 52),
+            ("2020-03-15", "A", "Maize", "KG", "Retail", 31),
+            ("2020-01-15", "A", "Onions", "KG", "Retail", 99),
+        ]
+    )
+    markets = hp.harmonise_observations(obs).markets
+    assert set(markets["commodity"]) == {"maize"}
+    jan = markets["month"] == pd.Timestamp("2020-01-15")
+    a_jan = markets[jan & (markets["market"] == "A")]
+    assert a_jan["price_local"].iloc[0] == pytest.approx(32.0)  # median of two reports
+    b_jan = markets[jan & (markets["market"] == "B")]
+    assert b_jan["price_local"].iloc[0] == pytest.approx(50.0)  # converted to per kg
+    assert (markets["unit"] == "KG").all() and (markets["admin1"] == "").all()
+    # Only the last N months of each series are kept.
+    assert set(hp.market_monthly_window(markets, 2)["month"].dt.month) == {2, 3}
+
+
+def test_demo_markets_have_the_national_median_and_no_real_places() -> None:
+    from foodguard_ml.demo import demo_markets, generate_demo
+
+    panel = generate_demo("2016-12")["panel"]
+    markets = demo_markets(panel, months=24)
+    assert markets.groupby(["iso3", "commodity"])["market"].nunique().eq(5).all()
+    assert markets["market"].str.startswith("Demo market").all()
+    assert markets["lat"].isna().all()
+    med = markets.groupby(["iso3", "commodity", "month"])["price_local"].median()
+    merged = med.rename("med").reset_index().merge(panel, on=["iso3", "commodity", "month"])
+    assert len(merged) == len(med)
+    assert (merged["med"] / merged["price_local"] - 1).abs().max() < 1e-12
+    assert markets.groupby(["iso3", "commodity"])["month"].nunique().max() <= 24

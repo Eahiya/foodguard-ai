@@ -1790,6 +1790,328 @@
         "title": "LoginRequest",
         "type": "object"
       },
+      "MarketPathPoint": {
+        "properties": {
+          "high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High"
+          },
+          "low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Low"
+          },
+          "markets": {
+            "title": "Markets",
+            "type": "integer"
+          },
+          "median": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median"
+          },
+          "month": {
+            "format": "date",
+            "title": "Month",
+            "type": "string"
+          },
+          "national": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "National"
+          },
+          "p25": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P25"
+          },
+          "p75": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P75"
+          }
+        },
+        "required": [
+          "month",
+          "national",
+          "p25",
+          "median",
+          "p75",
+          "low",
+          "high",
+          "markets"
+        ],
+        "title": "MarketPathPoint",
+        "type": "object"
+      },
+      "MarketRow": {
+        "properties": {
+          "admin1": {
+            "title": "Admin1",
+            "type": "string"
+          },
+          "change_3m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change 3M"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lat"
+          },
+          "latest_month": {
+            "format": "date",
+            "title": "Latest Month",
+            "type": "string"
+          },
+          "lon": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lon"
+          },
+          "months_behind": {
+            "title": "Months Behind",
+            "type": "integer"
+          },
+          "months_reported": {
+            "title": "Months Reported",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "price": {
+            "title": "Price",
+            "type": "number"
+          },
+          "projected": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Projected",
+            "type": "object"
+          },
+          "vs_national": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vs National"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "admin1",
+          "lat",
+          "lon",
+          "latest_month",
+          "price",
+          "vs_national",
+          "change_3m",
+          "months_reported",
+          "months_behind",
+          "projected"
+        ],
+        "title": "MarketRow",
+        "type": "object"
+      },
+      "MarketsOut": {
+        "properties": {
+          "commodity": {
+            "title": "Commodity",
+            "type": "string"
+          },
+          "country": {
+            "title": "Country",
+            "type": "string"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "data_as_of": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data As Of"
+          },
+          "forecast_change": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Forecast Change",
+            "type": "object"
+          },
+          "is_demo": {
+            "title": "Is Demo",
+            "type": "boolean"
+          },
+          "iso3": {
+            "title": "Iso3",
+            "type": "string"
+          },
+          "latest_month": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Month"
+          },
+          "markets": {
+            "items": {
+              "$ref": "#/components/schemas/MarketRow"
+            },
+            "title": "Markets",
+            "type": "array"
+          },
+          "model_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Version"
+          },
+          "national_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "National Price"
+          },
+          "path": {
+            "items": {
+              "$ref": "#/components/schemas/MarketPathPoint"
+            },
+            "title": "Path",
+            "type": "array"
+          },
+          "price_basis": {
+            "title": "Price Basis",
+            "type": "string"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          }
+        },
+        "required": [
+          "iso3",
+          "country",
+          "commodity",
+          "unit",
+          "currency",
+          "price_basis",
+          "is_demo",
+          "model_version",
+          "data_as_of",
+          "latest_month",
+          "national_price",
+          "forecast_change",
+          "path",
+          "markets"
+        ],
+        "title": "MarketsOut",
+        "type": "object"
+      },
       "Message": {
         "description": "A plain acknowledgement.",
         "properties": {
@@ -5124,6 +5446,60 @@
         "summary": "Job",
         "tags": [
           "jobs"
+        ]
+      }
+    },
+    "/api/v1/markets/{iso3}": {
+      "get": {
+        "description": "Market-level prices for one staple: the spread across markets each month, and each\nmarket's latest price against the national median, its 3-month change and a price\nprojected with the national forecast's median change (markets reporting this month).",
+        "operationId": "get_markets_api_v1_markets__iso3__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "iso3",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z]{3}$",
+              "title": "Iso3",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "commodity",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z_]{2,32}$",
+              "title": "Commodity",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Markets",
+        "tags": [
+          "data"
         ]
       }
     },

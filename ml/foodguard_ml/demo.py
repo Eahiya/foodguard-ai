@@ -34,6 +34,7 @@ from foodguard_ml.config import (
     COMMODITIES,
     DEMO_COUNTRIES,
     HISTORY_START,
+    MARKET_MONTHS,
     RANDOM_SEED,
     STRUCTURAL_YEAR_LAG,
     WEATHER_HISTORY_START,
@@ -43,6 +44,7 @@ from foodguard_ml.schemas import (
     COUNTRY_ANNUAL_COLUMNS,
     COUNTRY_DRIVER_COLUMNS,
     GLOBAL_DRIVER_COLUMNS,
+    MARKET_COLUMNS,
     PANEL_COLUMNS,
 )
 
@@ -438,3 +440,53 @@ def generate_demo(end_month: str | None = None, seed: int = RANDOM_SEED) -> dict
         "country_drivers": pd.concat(drivers, ignore_index=True),
         "country_annual": pd.DataFrame(annual)[COUNTRY_ANNUAL_COLUMNS],
     }
+
+
+# Fixed log-price offsets of the five demo markets around the national median. The middle
+# market sits on the median and the others never cross it, so the median of the five
+# markets is exactly the national (panel) price every month.
+_MARKET_OFFSETS = np.array([-0.12, -0.05, 0.0, 0.06, 0.14])
+_MARKET_NOISE = 0.02
+
+
+def demo_markets(
+    panel: pd.DataFrame, months: int = MARKET_MONTHS, seed: int = RANDOM_SEED
+) -> pd.DataFrame:
+    """Synthetic market-level prices consistent with a Demo Mode panel.
+
+    Five markets per country, named "Demo market 1–5" with no coordinates, so they can't
+    be mistaken for real places. Uses its own random stream: the panel is unchanged.
+    """
+    rng = np.random.default_rng(seed + 7919)
+    frames = []
+    observed = panel.loc[~panel["imputed"]] if "imputed" in panel else panel
+    for (iso3, commodity), g in observed.groupby(["iso3", "commodity"], sort=True):
+        g = g.sort_values("month").tail(months)
+        order = rng.permutation(len(_MARKET_OFFSETS))  # which market is cheapest varies
+        for slot, offset in enumerate(_MARKET_OFFSETS):
+            noise = (
+                np.zeros(len(g))
+                if offset == 0
+                else rng.uniform(-_MARKET_NOISE, _MARKET_NOISE, len(g))
+            )
+            factor = np.exp(offset + noise)
+            frames.append(
+                pd.DataFrame(
+                    {
+                        "iso3": iso3,
+                        "commodity": commodity,
+                        "admin1": "Demo region",
+                        "market": f"Demo market {order[slot] + 1}",
+                        "lat": np.nan,
+                        "lon": np.nan,
+                        "month": g["month"].to_numpy(),
+                        "price_local": g["price_local"].to_numpy() * factor,
+                        "price_usd": g["price_usd"].to_numpy() * factor,
+                        "currency": g["currency"].to_numpy(),
+                        "unit": g["unit"].to_numpy(),
+                        "pricetype": g["pricetype"].to_numpy(),
+                        "source_commodity": g["source_commodity"].to_numpy(),
+                    }
+                )
+            )
+    return pd.concat(frames, ignore_index=True)[MARKET_COLUMNS]

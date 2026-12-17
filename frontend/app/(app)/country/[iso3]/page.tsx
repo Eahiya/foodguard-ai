@@ -7,6 +7,7 @@ import * as React from "react";
 
 import { hasRole, useAuth } from "@/components/auth/auth-provider";
 import { BasketCard } from "@/components/forecast/basket-card";
+import { MarketsCard } from "@/components/forecast/markets-card";
 import { DriversChart } from "@/components/forecast/drivers-chart";
 import { ForecastChart } from "@/components/forecast/forecast-chart";
 import { ForecastSummary, SpikeCard } from "@/components/forecast/forecast-summary";
@@ -256,12 +257,16 @@ export default function CountryPage() {
               <Tabs value={section} onValueChange={setSection}>
                 <TabsList aria-label="Section" className="mb-2">
                   <TabsTrigger value="forecast">Forecast &amp; why</TabsTrigger>
+                  <TabsTrigger value="markets">Markets</TabsTrigger>
                   <TabsTrigger value="drivers">Drivers</TabsTrigger>
                   <TabsTrigger value="season">Seasonal context</TabsTrigger>
                   <TabsTrigger value="basket">Food basket</TabsTrigger>
                 </TabsList>
                 <TabsContent value="forecast">
                   <CommodityView iso3={iso3} commodity={c} country={country.name} />
+                </TabsContent>
+                <TabsContent value="markets">
+                  <MarketsCard iso3={iso3} commodity={c} />
                 </TabsContent>
                 <TabsContent value="drivers">
                   <QueryState query={drivers} isEmpty={(d) => d.points.length === 0}>

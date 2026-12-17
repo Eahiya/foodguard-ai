@@ -114,6 +114,9 @@ model version, the date of the data behind it, and a plain-language explanation.
 - A **household food basket** on each country page: enter what a household buys in a
   month (for example a WFP minimum expenditure basket) and see what it costs now and
   in 1 and 3 months, with a range. FoodGuard never assumes the quantities for you.
+- **Market-level detail** on each country page: how prices differ between markets (the
+  spread each month and every market against the national median), with each market's
+  likely price if it moves with the national forecast, clearly labelled as such.
 - **People exposed** on the dashboard: how many people live in countries where a spike is
   forecast, and how many of them below the World Bank poverty line (latest WDI figures,
   with their years).

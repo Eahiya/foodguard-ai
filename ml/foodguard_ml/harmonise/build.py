@@ -20,7 +20,7 @@ from pathlib import Path
 import pandas as pd
 
 from foodguard_ml import config
-from foodguard_ml.demo import generate_demo
+from foodguard_ml.demo import demo_markets, generate_demo
 from foodguard_ml.features import build_features
 from foodguard_ml.harmonise.panel import harmonise_observations, harmonise_panel
 from foodguard_ml.ingest.fx import implied_fx
@@ -49,6 +49,7 @@ class BuildResult:
     demo: bool = False
     features: pd.DataFrame = field(default_factory=pd.DataFrame)
     labels: pd.DataFrame = field(default_factory=pd.DataFrame)
+    markets: pd.DataFrame = field(default_factory=pd.DataFrame)  # MARKET_COLUMNS
 
     @property
     def qualified_panel(self) -> pd.DataFrame:
@@ -91,6 +92,7 @@ def build_demo(end_month: str | None = None) -> BuildResult:
             country_annual=tables["country_annual"],
             notes={"mode": "demo", "warning": "synthetic data for demonstration only"},
             demo=True,
+            markets=demo_markets(tables["panel"]),
         )
     )
 
@@ -148,6 +150,7 @@ def build_real() -> BuildResult:
         country_annual=annual[COUNTRY_ANNUAL_COLUMNS],
         choices=prices.choices,
         notes=notes,
+        markets=prices.markets,
     )
     return derive(result)
 
@@ -170,6 +173,8 @@ def write_outputs(
         result.features.to_parquet(processed / "features.parquet", index=False)
     if not result.labels.empty:
         result.labels.to_parquet(processed / "labels.parquet", index=False)
+    if not result.markets.empty:
+        result.markets.to_parquet(processed / "markets.parquet", index=False)
     (processed / "build_notes.json").write_text(json.dumps(result.notes, indent=2, default=str))
     coverage = result.coverage.assign(source="demo" if result.demo else "wfp_hdx")
     # Demo coverage stays out of docs/ so the committed report always describes real data.
@@ -204,4 +209,5 @@ def load_processed(processed: Path | None = None) -> BuildResult:
         demo=demo,
         features=optional("features.parquet"),
         labels=optional("labels.parquet"),
+        markets=optional("markets.parquet"),
     )
