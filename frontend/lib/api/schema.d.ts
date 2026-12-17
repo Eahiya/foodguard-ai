@@ -563,6 +563,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/models/drift": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Model Drift
+         * @description Data drift: Population Stability Index of each input feature over the last 12
+         *     months against all earlier months, and how often it is missing in each period.
+         *     Trending levels and the calendar are left out.
+         */
+        get: operations["model_drift_api_v1_models_drift_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/models/{version}/metrics": {
         parameters: {
             query?: never;
@@ -1179,6 +1201,51 @@ export interface components {
             latest_month: string | null;
             /** Runs */
             runs: components["schemas"]["IngestionRunOut"][];
+        };
+        /** DriftFeature */
+        DriftFeature: {
+            /** Description */
+            description: string;
+            /** Family */
+            family: string;
+            /** Feature */
+            feature: string;
+            /** Missing Recent */
+            missing_recent: number | null;
+            /** Missing Reference */
+            missing_reference: number | null;
+            /** Psi */
+            psi: number | null;
+            /** Recent Median */
+            recent_median: number | null;
+            /** Reference Median */
+            reference_median: number | null;
+            /** Status */
+            status: string;
+        };
+        /** DriftOut */
+        DriftOut: {
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /** Features */
+            features: components["schemas"]["DriftFeature"][];
+            /** Is Demo */
+            is_demo: boolean;
+            recent: components["schemas"]["DriftPeriod"] | null;
+            reference: components["schemas"]["DriftPeriod"] | null;
+            /** Status */
+            status: string;
+        };
+        /** DriftPeriod */
+        DriftPeriod: {
+            /** End */
+            end: string | null;
+            /** Rows */
+            rows: number;
+            /** Start */
+            start: string | null;
         };
         /** DriverPoint */
         DriverPoint: {
@@ -3160,6 +3227,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ModelSummary"][];
+                };
+            };
+        };
+    };
+    model_drift_api_v1_models_drift_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriftOut"];
                 };
             };
         };

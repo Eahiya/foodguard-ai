@@ -16,6 +16,7 @@ from app.schemas.data import (
     CommodityOut,
     CountryOut,
     DataStatusOut,
+    DriftOut,
     DriversOut,
     ExplanationOut,
     ExposureOut,
@@ -34,6 +35,7 @@ from app.schemas.data import (
 from app.services import (
     basket,
     data_status,
+    drift,
     exposure,
     markets,
     models,
@@ -164,6 +166,14 @@ async def drivers(
 async def list_models(user: Viewer, session: SessionDep) -> Any:
     """Model versions with headline hold-out metrics; the active one is flagged."""
     return await _cached("models", {}, lambda: models.list_models(session))
+
+
+@router.get("/models/drift", response_model=DriftOut)
+async def model_drift(user: Viewer, session: SessionDep) -> Any:
+    """Data drift: Population Stability Index of each input feature over the last 12
+    months against all earlier months, and how often it is missing in each period.
+    Trending levels and the calendar are left out."""
+    return await _cached("drift", {}, lambda: drift.drift(session))
 
 
 @router.get("/models/{version}/metrics", response_model=ModelMetricsOut)

@@ -143,7 +143,10 @@ figures start noisy.
   fixed, which real economies do not do.
 - **Drift.** Relationships change, for example after a currency regime or subsidy
   changes. Models are retrained quarterly, and a new version goes live only after an
-  admin compares its metrics with the active one.
+  admin compares its metrics with the active one. The Models page also shows **data
+  drift**: the population stability index of each input over the last 12 months against
+  all earlier months (PSI 0.1 to 0.25 is a moderate shift, above 0.25 a major one), and
+  flags any source that has stopped arriving.
 
 ## Fairness and coverage
 

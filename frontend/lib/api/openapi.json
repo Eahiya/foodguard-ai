@@ -894,6 +894,189 @@
         "title": "DataStatusOut",
         "type": "object"
       },
+      "DriftFeature": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "family": {
+            "title": "Family",
+            "type": "string"
+          },
+          "feature": {
+            "title": "Feature",
+            "type": "string"
+          },
+          "missing_recent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Missing Recent"
+          },
+          "missing_reference": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Missing Reference"
+          },
+          "psi": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Psi"
+          },
+          "recent_median": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recent Median"
+          },
+          "reference_median": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Median"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "feature",
+          "family",
+          "description",
+          "psi",
+          "status",
+          "reference_median",
+          "recent_median",
+          "missing_reference",
+          "missing_recent"
+        ],
+        "title": "DriftFeature",
+        "type": "object"
+      },
+      "DriftOut": {
+        "properties": {
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Counts",
+            "type": "object"
+          },
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/DriftFeature"
+            },
+            "title": "Features",
+            "type": "array"
+          },
+          "is_demo": {
+            "title": "Is Demo",
+            "type": "boolean"
+          },
+          "recent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DriftPeriod"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DriftPeriod"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "is_demo",
+          "status",
+          "reference",
+          "recent",
+          "counts",
+          "features"
+        ],
+        "title": "DriftOut",
+        "type": "object"
+      },
+      "DriftPeriod": {
+        "properties": {
+          "end": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "rows": {
+            "title": "Rows",
+            "type": "integer"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "rows"
+        ],
+        "title": "DriftPeriod",
+        "type": "object"
+      },
       "DriverPoint": {
         "properties": {
           "month": {
@@ -5524,6 +5707,28 @@
           }
         },
         "summary": "List Models",
+        "tags": [
+          "data"
+        ]
+      }
+    },
+    "/api/v1/models/drift": {
+      "get": {
+        "description": "Data drift: Population Stability Index of each input feature over the last 12\nmonths against all earlier months, and how often it is missing in each period.\nTrending levels and the calendar are left out.",
+        "operationId": "model_drift_api_v1_models_drift_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriftOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Model Drift",
         "tags": [
           "data"
         ]

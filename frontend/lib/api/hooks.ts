@@ -219,3 +219,6 @@ export const useMarkets = (iso3: string, commodity: string) =>
         }),
       ),
   });
+
+export const useDrift = () =>
+  useQuery({ queryKey: ["drift"], queryFn: () => unwrap(api.GET("/api/v1/models/drift")) });

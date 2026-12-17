@@ -448,3 +448,30 @@ class MarketsOut(BaseModel):
     forecast_change: dict[str, float]  # national p50 change by horizon
     path: list[MarketPathPoint]
     markets: list[MarketRow]
+
+
+class DriftFeature(BaseModel):
+    feature: str
+    family: str
+    description: str
+    psi: float | None
+    status: str  # stable | moderate | major | not_scored
+    reference_median: float | None
+    recent_median: float | None
+    missing_reference: float | None
+    missing_recent: float | None
+
+
+class DriftPeriod(BaseModel):
+    start: date | None
+    end: date | None
+    rows: int
+
+
+class DriftOut(BaseModel):
+    is_demo: bool
+    status: str
+    reference: DriftPeriod | None
+    recent: DriftPeriod | None
+    counts: dict[str, int]
+    features: list[DriftFeature]

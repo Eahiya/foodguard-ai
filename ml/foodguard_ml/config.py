@@ -232,13 +232,24 @@ HDX_API = os.getenv("HDX_API", "https://data.humdata.org/api/3/action")
 WFP_HDX_ORGANIZATION = "wfp"
 ACLED_HDX_ORGANIZATION = "acled"
 
-# World Bank Pink Sheet monthly history. The file URL changes occasionally; override with
-# PINKSHEET_URL. The probe locates the sheet and header row instead of assuming them.
-PINKSHEET_URL = os.getenv(
-    "PINKSHEET_URL",
-    "https://thedocs.worldbank.org/en/doc/5d903e848db1d1b83e0ec8f744e55570-0350012021/"
-    "related/CMO-Historical-Data-Monthly.xlsx",
+# World Bank Pink Sheet monthly history. The World Bank republishes the workbook under a
+# new address from time to time and leaves the old copies online, frozen. So we know
+# several addresses and use whichever copy the server says was modified most recently
+# (Last-Modified). PINKSHEET_URL, if set, is used alone. The probe locates the sheet and
+# header row instead of assuming them.
+_PINKSHEET_DOCS = "https://thedocs.worldbank.org/en/doc/"
+PINKSHEET_URLS: tuple[str, ...] = tuple(
+    [u for u in [os.getenv("PINKSHEET_URL", "")] if u]
+    or [
+        _PINKSHEET_DOCS + d + "/related/CMO-Historical-Data-Monthly.xlsx"
+        for d in (
+            "74e8be41ceb20fa0da750cda2f6b9e4e-0050012026",  # updated monthly in 2026
+            "18675f1d1639c7a34d463f59263ba0a2-0050012025",
+            "5d903e848db1d1b83e0ec8f744e55570-0350012021",  # frozen in January 2025
+        )
+    ]
 )
+PINKSHEET_URL = PINKSHEET_URLS[0]  # kept for callers that need one address
 # Pink Sheet column (prefix, case-insensitive) -> our driver name.
 PINKSHEET_SERIES: dict[str, str] = {
     "crude oil, brent": "brent",

@@ -7,6 +7,7 @@ import * as React from "react";
 import { hasRole, useAuth } from "@/components/auth/auth-provider";
 import { ChartCard } from "@/components/charts/chart-card";
 import { PageHeader } from "@/components/layout/page-header";
+import { DriftCard } from "@/components/models/drift-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -581,6 +582,7 @@ export default function ModelsPage() {
               </>
             )}
           </QueryState>
+          <DriftCard />
           <Versions />
         </div>
       )}

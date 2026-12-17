@@ -108,6 +108,8 @@ model version, the date of the data behind it, and a plain-language explanation.
 - **Crisis replay**: every past price spike in the back-test, with the probability the
   model gave in the months before it. Did it warn, and how early? Real-data runs also
   mark well-known shocks such as the 2022 Ukraine war or the 2023 Indian rice export ban.
+- **Data drift monitoring** on the Models page: which inputs have shifted, and which
+  sources have stopped arriving.
 - A public **track record**: every published forecast is archived unchanged and scored
   when the real price comes in, next to the back-test figures, so accuracy in use is
   visible and cannot be quietly revised.

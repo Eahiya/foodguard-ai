@@ -18,6 +18,8 @@ import logging
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import datetime
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 
 import httpx
@@ -105,16 +107,40 @@ def parse_workbook(path: Path) -> pd.DataFrame:
     return out.reset_index(drop=True)
 
 
+def newest_url(client: httpx.Client, urls: Sequence[str] = config.PINKSHEET_URLS) -> str:
+    """The candidate address whose copy was modified most recently (Last-Modified)."""
+    if len(urls) == 1:
+        return urls[0]
+    found: list[tuple[datetime, str]] = []
+    for url in urls:
+        try:
+            resp = client.head(url, follow_redirects=True)
+        except httpx.HTTPError as exc:
+            logger.info("Pink Sheet candidate unreachable: %s (%s)", url, exc)
+            continue
+        modified = resp.headers.get("last-modified")
+        if resp.status_code == 200 and modified:
+            found.append((parsedate_to_datetime(modified), url))
+    if not found:
+        raise RuntimeError(f"No Pink Sheet address answered: {', '.join(urls)}")
+    when, url = max(found)
+    logger.info("Pink Sheet: using %s (modified %s)", url, when.date())
+    return url
+
+
 def ingest(client: httpx.Client | None = None) -> pd.DataFrame:
     """Download the monthly workbook and save the parsed driver table to interim."""
     client = client or http_client()
     with ingestion_run(SOURCE) as run:
-        path = download(
-            client, config.PINKSHEET_URL, raw_dir(SOURCE) / "CMO-Historical-Monthly.xlsx"
-        )
+        url = newest_url(client)
+        path = download(client, url, raw_dir(SOURCE) / "CMO-Historical-Monthly.xlsx")
         df = parse_workbook(path)
         run.rows = len(df)
-        run.details = {"url": config.PINKSHEET_URL, "sheet": locate_layout(path).sheet}
+        run.details = {
+            "url": url,
+            "sheet": locate_layout(path).sheet,
+            "last_month": str(df["month"].max().date()) if len(df) else None,
+        }
         save_interim(df, "pinksheet_monthly")
     return df
 
@@ -122,9 +148,9 @@ def ingest(client: httpx.Client | None = None) -> pd.DataFrame:
 def probe() -> None:
     """Print every sheet's first rows, the detected layout and the parsed table."""
     with http_client() as client:
-        path = download(
-            client, config.PINKSHEET_URL, raw_dir(SOURCE) / "CMO-Historical-Monthly.xlsx"
-        )
+        url = newest_url(client)
+        print("Using", url)
+        path = download(client, url, raw_dir(SOURCE) / "CMO-Historical-Monthly.xlsx")
     wb = load_workbook(path, read_only=True, data_only=True)
     for ws in wb.worksheets:
         print(f"\n--- sheet {ws.title!r}")

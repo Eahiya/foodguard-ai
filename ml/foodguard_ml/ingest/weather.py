@@ -23,8 +23,10 @@ Usage::
 from __future__ import annotations
 
 import argparse
+import json
 import logging
 import os
+import time
 from collections.abc import Sequence
 from datetime import date
 from pathlib import Path
@@ -75,7 +77,10 @@ def parse_open_meteo(payload: dict[str, Any], iso3: str) -> pd.DataFrame:
 
 
 def fetch_open_meteo(
-    countries: Sequence[str], client: httpx.Client | None = None, start: str = "1991-01-01"
+    countries: Sequence[str],
+    client: httpx.Client | None = None,
+    start: str = "1991-01-01",
+    pause_s: float = 20.0,
 ) -> pd.DataFrame:
     """Daily archive at each country's capital, aggregated to months."""
     client = client or http_client()
@@ -86,22 +91,33 @@ def fetch_open_meteo(
     end = (pd.Timestamp(date.today()).to_period("M") - 1).end_time.date().isoformat()
     folder = raw_dir("open_meteo")
     frames = []
-    for iso3 in countries:
+    for i, iso3 in enumerate(countries):
+        cached = folder / f"{iso3.lower()}.json"
+        if cached.exists():  # today's download (a re-run resumes where it stopped)
+            frames.append(parse_open_meteo(json.loads(cached.read_text()), iso3))
+            continue
+        if i and pause_s:
+            # A 35-year daily request weighs ~180 "calls" against Open-Meteo's free
+            # 600-per-minute limit, so pace requests instead of tripping HTTP 429.
+            time.sleep(pause_s)
         lat, lon = points[iso3]
-        resp = client.get(
-            config.OPEN_METEO_ARCHIVE,
-            params={
-                "latitude": lat,
-                "longitude": lon,
-                "start_date": start,
-                "end_date": end,
-                "daily": "precipitation_sum,temperature_2m_mean",
-                "timezone": "UTC",
-            },
-        )
+        params = {
+            "latitude": lat,
+            "longitude": lon,
+            "start_date": start,
+            "end_date": end,
+            "daily": "precipitation_sum,temperature_2m_mean",
+            "timezone": "UTC",
+        }
+        for attempt in range(4):
+            resp = client.get(config.OPEN_METEO_ARCHIVE, params=params)
+            if resp.status_code != 429 or attempt == 3:
+                break
+            logger.info("Open-Meteo rate limit for %s; waiting %ss", iso3, 65)
+            time.sleep(65)
         resp.raise_for_status()
         payload = resp.json()
-        write_json(folder / f"{iso3.lower()}.json", payload)
+        write_json(cached, payload)
         frames.append(parse_open_meteo(payload, iso3))
     return pd.concat(frames, ignore_index=True)
 

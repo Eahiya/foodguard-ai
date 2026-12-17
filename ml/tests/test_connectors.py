@@ -430,3 +430,21 @@ def test_retrying_client_does_not_retry_client_errors_and_gives_up() -> None:
     assert len(calls) == 1
     assert client.get("https://example.org/down").status_code == 503
     assert len(calls) == 4  # 1 + (1 try + 2 retries)
+
+
+def test_pinksheet_uses_the_most_recently_modified_copy() -> None:
+    modified = {
+        "https://x.test/old.xlsx": "Fri, 03 Jan 2025 21:53:39 GMT",
+        "https://x.test/new.xlsx": "Wed, 02 Dec 2026 20:08:47 GMT",
+    }
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        url = str(request.url)
+        if url == "https://x.test/gone.xlsx":
+            return httpx.Response(404)
+        return httpx.Response(200, headers={"last-modified": modified[url]})
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    urls = ["https://x.test/old.xlsx", "https://x.test/gone.xlsx", "https://x.test/new.xlsx"]
+    assert pinksheet.newest_url(client, urls) == "https://x.test/new.xlsx"
+    assert pinksheet.newest_url(client, ["https://x.test/only.xlsx"]) == "https://x.test/only.xlsx"

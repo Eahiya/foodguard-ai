@@ -122,6 +122,7 @@ Role: **public** needs no sign-in; otherwise the lowest role allowed.
 | `GET /drivers/{iso3}?months=` | viewer | recent fuel, exchange-rate, rainfall and conflict indicators |
 | `GET /iks/{iso3}` | viewer | Indigenous Knowledge Systems notes (context only, never a model input) |
 | `GET /models` | viewer | model versions, which one is active, headline metrics |
+| `GET /models/drift` | viewer | data drift: population stability index (PSI) of each model input, last 12 months against all earlier months, with sources that stopped arriving |
 | `GET /models/{version}/metrics` | viewer | full back-test metrics: per horizon, against baselines, calibration, over time |
 | `GET /replays?iso3=&commodity=&since=` | viewer | crisis replay: every spike episode in the back-test of the active model's mode, whether the model warned in advance (probability ≥ threshold 1–3 months before onset) and with what lead, counts by lead time, and known shocks the episodes overlap (real data only). `since` is `YYYY-MM` |
 | `GET /replays/{episode_id}` | viewer | one episode: the months around it with the back-test spike probability, ALPS band and price, plus unit and currency |
