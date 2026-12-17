@@ -1,0 +1,34 @@
+# syntax=docker/dockerfile:1
+# Base image for the Vercel API container: Python dependencies plus the Demo Mode model,
+# panel and back-test, built once by .github/workflows/model-image.yml and published to
+# ghcr.io. backend/Dockerfile.vercel starts from it, so a Vercel deploy only adds the API
+# code instead of retraining (about 25 minutes) on every push.
+FROM python:3.11-slim
+
+LABEL org.opencontainers.image.source=https://github.com/Eahiya/foodguard-ai
+LABEL org.opencontainers.image.description="FoodGuard AI: API dependencies and the Demo Mode model"
+LABEL org.opencontainers.image.licenses=MIT
+
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 DEMO_MODE=true MPLBACKEND=Agg
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends libgomp1 \
+ && rm -rf /var/lib/apt/lists/*
+WORKDIR /srv
+
+COPY backend/pyproject.toml backend/pyproject.toml
+COPY ml/pyproject.toml ml/pyproject.toml
+RUN mkdir -p backend/app ml/foodguard_ml \
+ && pip install --upgrade "pip>=25" \
+ && pip install -e ./backend -e ./ml "matplotlib>=3.9"
+
+COPY ml/ ml/
+RUN mkdir -p ml/data ml/artefacts docs
+
+# Synthetic panel, model bundle and back-test (no database needed at build time).
+# matplotlib (installed above) draws the back-test figures.
+WORKDIR /srv/ml
+RUN DATABASE_URL= python -m foodguard_ml.pipeline --demo build \
+ && DATABASE_URL= python -m foodguard_ml.pipeline --demo train --trials 0
+RUN DATABASE_URL= python -m foodguard_ml.pipeline --demo evaluate --trials 0
