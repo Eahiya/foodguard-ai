@@ -16,7 +16,7 @@ COPY backend/pyproject.toml backend/pyproject.toml
 COPY ml/pyproject.toml ml/pyproject.toml
 RUN mkdir -p backend/app ml/foodguard_ml \
  && pip install --upgrade "pip>=25" \
- && pip install -e ./backend -e ./ml
+ && pip install -e ./backend -e ./ml "matplotlib>=3.9"
 
 COPY backend/ backend/
 COPY ml/ ml/
@@ -24,9 +24,11 @@ RUN mkdir -p ml/data ml/artefacts docs
 
 # Synthetic panel, model bundle and back-test (no database needed at build time).
 WORKDIR /srv/ml
+# matplotlib (installed above) draws the back-test figures; it comes with the era5 extra
+# in the main image, which this one leaves out.
 RUN DATABASE_URL= python -m foodguard_ml.pipeline --demo build \
- && DATABASE_URL= python -m foodguard_ml.pipeline --demo train --trials 0 \
- && DATABASE_URL= python -m foodguard_ml.pipeline --demo evaluate --trials 0
+ && DATABASE_URL= python -m foodguard_ml.pipeline --demo train --trials 0
+RUN DATABASE_URL= python -m foodguard_ml.pipeline --demo evaluate --trials 0
 
 WORKDIR /srv/backend
 ENV PORT=80
