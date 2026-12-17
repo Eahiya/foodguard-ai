@@ -88,6 +88,9 @@ export const WorldMap = React.forwardRef<
   const { resolvedTheme } = useTheme();
   const dark = resolvedTheme === "dark";
   const map = React.useRef<MapRef>(null);
+  // A new style object makes MapLibre swap the whole style (and blank the map), so build it
+  // only when the theme changes, not on every hover re-render.
+  const style = React.useMemo(() => blankStyle(dark), [dark]);
   const box = React.useRef<HTMLDivElement>(null);
 
   // MapLibre falls back to 400×300 when its container measures 0 at creation (the card is
@@ -175,7 +178,7 @@ export const WorldMap = React.forwardRef<
           e.target.fitBounds([-170, -58, 180, 78], { padding: 8, animate: false });
           e.target.triggerRepaint();
         }}
-        mapStyle={blankStyle(dark)}
+        mapStyle={style}
         interactiveLayerIds={["countries-fill"]}
         onMouseMove={onMove}
         onMouseLeave={() => setHover(null)}
