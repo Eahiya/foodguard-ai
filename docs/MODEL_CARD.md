@@ -95,10 +95,21 @@ against a short, hand-written list of well-known market shocks (for example the 
 Ukraine war and the 2023 Indian rice export ban), for context only. These are
 pseudo-out-of-sample results, not a record of warnings actually issued.
 
-- **Real data:** `docs/EVALUATION.md`, written by `make pipeline`. It does **not exist
-  yet**, because no real-data run has been possible from the build environment (see
-  [`PLAN.md`](PLAN.md#5-risks-and-open-questions)). **Accuracy on real data is therefore
-  unknown.** Until that report exists, no forecast should be treated as validated.
+- **Real data:** [`EVALUATION.md`](EVALUATION.md), 57 WFP series in 20 countries
+  (December 2026 run). On the 2025–2026 hold-out, the published p50 beats the seasonal
+  naive baseline: MASE 0.61 against 0.88 at 1 month and 0.65 against 0.95 at 3 months
+  (MAPE 4.6% and 8.4%). The 80% intervals covered 85% and 87% of outcomes, a little wide.
+  Spike risk: ROC-AUC 0.93, PR-AUC 0.83. 56% of Alert/Crisis episodes had a probability of
+  0.5 or more in the 3 months before they began. Elastic Net is a strong baseline and is
+  close behind. These are back-test numbers; the live track record is the real test.
+- **Data fixes count.** Drift monitoring showed that weather inputs were missing and the
+  world-price inputs stopped at 2024-12. With both fixed, the 1-month MASE fell from 0.82
+  to 0.61, and the intervals narrowed (1-month width from 19.5% to 13.9% of price) while
+  coverage moved closer to 80%.
+- **Tried and not kept: export-ban features.** Features from a cited table of five large
+  export bans (Russia 2010, Indonesia 2022, India 2022 and 2023) changed hold-out MASE
+  from 0.61 to 0.63 at 1 month and from 0.65 to 0.64 at 3 months: no clear gain, so they
+  are not in the model. Five events are too few to learn from.
 - **Demo Mode:** [`EVALUATION_DEMO.md`](EVALUATION_DEMO.md) shows that the evaluation
   machinery works end to end on synthetic data. Its numbers say **nothing** about
   real-world accuracy.

@@ -295,7 +295,9 @@ More detail, including the jobs and their schedule: [`docs/ARCHITECTURE.md`](doc
 
 **Demo Mode back-test** (synthetic data, from
 [`docs/EVALUATION_DEMO.md`](docs/EVALUATION_DEMO.md); this shows that the machinery
-works, not how accurate it is on real prices):
+works, not how accurate it is on real prices; the real-data back-test is
+[`docs/EVALUATION.md`](docs/EVALUATION.md): hold-out MASE 0.61 at 1 month and 0.65 at
+3 months, against 0.88 and 0.95 for the seasonal-naive baseline):
 
 | Back-test error over time | Spike-probability reliability |
 |---|---|
@@ -797,7 +799,7 @@ foodguard-ai/
 | [`docs/DATA_SOURCES.md`](docs/DATA_SOURCES.md) | every source, its licence, lag and columns |
 | [`docs/FEATURES.md`](docs/FEATURES.md) | every model feature and its lag (generated) |
 | [`docs/MODEL_CARD.md`](docs/MODEL_CARD.md) | intended use, limitations, fairness |
-| [`docs/EVALUATION_DEMO.md`](docs/EVALUATION_DEMO.md) | back-test on synthetic data (real data: `docs/EVALUATION.md`) |
+| [`docs/EVALUATION_DEMO.md`](docs/EVALUATION_DEMO.md) | back-test on synthetic data (real data: [`docs/EVALUATION.md`](docs/EVALUATION.md)) |
 | [`docs/API.md`](docs/API.md) | endpoints, auth, CSRF, roles, errors |
 | [`docs/PLAN.md`](docs/PLAN.md) | build plan, decisions, checklists, open items |
 | [`PROMPT.md`](PROMPT.md) | the full specification the project was built from |
@@ -806,10 +808,8 @@ foodguard-ai/
 
 All six build phases are done, and CI runs every check on each push. What is still open:
 
-- [ ] **First real-data run.** The connectors are written against the documented
-  formats and tested on fixtures, but have not yet been run against the live sources.
-  Next: `make probe`, then `make pipeline`, which writes `docs/coverage.csv` and
-  `docs/EVALUATION.md` and fixes the real country list.
+- [x] **First real-data run.** 57 series in 20 countries;
+  [`docs/EVALUATION.md`](docs/EVALUATION.md) has the real back-test.
 - [ ] **Check the ALPS thresholds** against the WFP guidance note.
 - [ ] **Final logo** to replace the placeholder shield.
 - [ ] **Refine the lean-season and crop calendars** per country with local sources.
