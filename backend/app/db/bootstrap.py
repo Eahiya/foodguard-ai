@@ -1,8 +1,11 @@
 """First start on a hosting platform with no separate init job (Vercel).
 
 Runs migrations and the seed, then, if the database has no forecasts, loads the Demo
-Mode build and model baked into the image and publishes them. A Postgres advisory lock
-makes concurrent cold starts wait for one another instead of loading twice.
+Mode build and model baked into the image and publishes them. It does the same when the
+active demo model's files are not in this image (a new image was built with a newly
+trained model), so the What-if page always finds the model the forecasts came from. A
+Postgres advisory lock makes concurrent cold starts wait for one another instead of
+loading twice.
 """
 
 from __future__ import annotations
@@ -12,7 +15,7 @@ import os
 import subprocess
 import sys
 
-from sqlalchemy import create_engine, text
+from sqlalchemy import Connection, create_engine, text
 
 LOCK_ID = 4_217_301  # any constant shared by all instances
 
@@ -44,14 +47,35 @@ def main() -> None:
             subprocess.run([sys.executable, "-m", "app.db.seed"], check=True)
             forecasts = conn.execute(text("SELECT count(*) FROM forecasts")).scalar()
             conn.commit()
-            if forecasts:
-                logger.info("bootstrap: %s forecasts present; nothing to load", forecasts)
-            else:
+            if not forecasts:
                 _load_demo()
+            elif _active_demo_model_missing(conn):
+                logger.info("bootstrap: the active demo model is not in this image; reloading")
+                _load_demo()
+            else:
+                logger.info("bootstrap: %s forecasts present; nothing to load", forecasts)
         finally:
             conn.execute(text("SELECT pg_advisory_unlock(:id)"), {"id": LOCK_ID})
             conn.commit()
     engine.dispose()
+
+
+def _active_demo_model_missing(conn: Connection) -> bool:
+    """True when the active model is a demo model whose files this image does not have."""
+    from app.core.errors import AppError
+    from app.services.whatif import bundle_dir
+
+    row = conn.execute(
+        text("SELECT version, artefact_path FROM model_versions WHERE is_active AND is_demo")
+    ).first()
+    conn.commit()
+    if row is None:
+        return False
+    try:
+        bundle_dir(row.version, row.artefact_path)
+    except AppError:
+        return True
+    return False
 
 
 def _load_demo() -> None:
