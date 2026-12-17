@@ -806,6 +806,7 @@ foodguard-ai/
 | [`docs/FEATURES.md`](docs/FEATURES.md) | every model feature and its lag (generated) |
 | [`docs/MODEL_CARD.md`](docs/MODEL_CARD.md) | intended use, limitations, fairness |
 | [`docs/EVALUATION_DEMO.md`](docs/EVALUATION_DEMO.md) | back-test on synthetic data (real data: [`docs/EVALUATION.md`](docs/EVALUATION.md)) |
+| [`docs/USER_RESEARCH.md`](docs/USER_RESEARCH.md) | interview guide for analysts, programme managers, officials and field staff |
 | [`docs/API.md`](docs/API.md) | endpoints, auth, CSRF, roles, errors |
 | [`docs/PLAN.md`](docs/PLAN.md) | build plan, decisions, checklists, open items |
 | [`PROMPT.md`](PROMPT.md) | the full specification the project was built from |
