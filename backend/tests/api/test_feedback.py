@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import httpx
 
 
-async def _forecast(client: httpx.AsyncClient) -> dict:
+async def _forecast(client: httpx.AsyncClient) -> dict[str, Any]:
     r = await client.get("/api/v1/forecasts/BGD/rice")
-    return r.json()["forecasts"][0]
+    first: dict[str, Any] = r.json()["forecasts"][0]
+    return first
 
 
 async def test_feedback_lifecycle(

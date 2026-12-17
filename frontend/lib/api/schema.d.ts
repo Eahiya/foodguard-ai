@@ -238,6 +238,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/brief/{iso3}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Brief
+         * @description A plain-text brief of the country's latest forecasts for low-bandwidth use (SMS,
+         *     WhatsApp, radio scripts): price now, median and 80% range at each horizon, spike risk,
+         *     ALPS band, model version and data date. Languages: en, fr, es, bn. ``format=text``
+         *     returns the text alone.
+         */
+        get: operations["get_brief_api_v1_brief__iso3__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/commodities": {
         parameters: {
             query?: never;
@@ -1169,6 +1192,32 @@ export interface components {
             model_version: string | null;
             /** Price Basis */
             price_basis: string;
+        };
+        /** BriefLanguage */
+        BriefLanguage: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+        };
+        /** BriefOut */
+        BriefOut: {
+            /** Chars */
+            chars: number;
+            /** Data As Of */
+            data_as_of: string | null;
+            /** Iso3 */
+            iso3: string;
+            /** Lang */
+            lang: string;
+            /** Languages */
+            languages: components["schemas"]["BriefLanguage"][];
+            /** Model Version */
+            model_version: string | null;
+            /** Sms Parts */
+            sms_parts: number;
+            /** Text */
+            text: string;
         };
         /** CalendarMonth */
         CalendarMonth: {
@@ -2900,6 +2949,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BasketOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_brief_api_v1_brief__iso3__get: {
+        parameters: {
+            query?: {
+                lang?: "en" | "fr" | "es" | "bn";
+                format?: string;
+            };
+            header?: never;
+            path: {
+                iso3: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BriefOut"];
                 };
             };
             /** @description Validation Error */

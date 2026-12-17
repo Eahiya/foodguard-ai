@@ -228,3 +228,10 @@ export const useFeedback = (params: { iso3?: string; include_resolved?: boolean 
     queryKey: ["feedback", params],
     queryFn: () => unwrap(api.GET("/api/v1/feedback", { params: { query: params } })),
   });
+
+export const useBrief = (iso3: string, lang: "en" | "fr" | "es" | "bn") =>
+  useQuery({
+    queryKey: ["brief", iso3, lang],
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/brief/{iso3}", { params: { path: { iso3 }, query: { lang } } })),
+  });

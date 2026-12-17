@@ -11,6 +11,7 @@ import { MarketsCard } from "@/components/forecast/markets-card";
 import { DriversChart } from "@/components/forecast/drivers-chart";
 import { ForecastChart } from "@/components/forecast/forecast-chart";
 import { ForecastSummary, SpikeCard } from "@/components/forecast/forecast-summary";
+import { BriefCard } from "@/components/forecast/brief-card";
 import { FeedbackCard } from "@/components/forecast/feedback-card";
 import { Provenance } from "@/components/forecast/provenance";
 import { SeasonalContext } from "@/components/forecast/seasonal-context";
@@ -263,6 +264,7 @@ export default function CountryPage() {
                   <TabsTrigger value="drivers">Drivers</TabsTrigger>
                   <TabsTrigger value="season">Seasonal context</TabsTrigger>
                   <TabsTrigger value="basket">Food basket</TabsTrigger>
+                  <TabsTrigger value="brief">Text brief</TabsTrigger>
                 </TabsList>
                 <TabsContent value="forecast">
                   <CommodityView iso3={iso3} commodity={c} country={country.name} />
@@ -277,6 +279,9 @@ export default function CountryPage() {
                 </TabsContent>
                 <TabsContent value="basket">
                   <BasketCard iso3={iso3} commodities={available} />
+                </TabsContent>
+                <TabsContent value="brief">
+                  <BriefCard iso3={iso3} />
                 </TabsContent>
                 <TabsContent value="season">
                   <QueryState query={iks}>

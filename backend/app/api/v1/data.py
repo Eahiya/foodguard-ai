@@ -6,6 +6,7 @@ from collections.abc import Awaitable, Callable
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Path, Query
+from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel
 
 from app.api.deps import SessionDep, Viewer
@@ -13,6 +14,7 @@ from app.core import cache
 from app.core.errors import AppError
 from app.schemas.data import (
     BasketOut,
+    BriefOut,
     CommodityOut,
     CountryOut,
     DataStatusOut,
@@ -44,6 +46,7 @@ from app.services import (
     summary,
     track_record,
 )
+from app.services import brief as brief_service
 from app.services import forecasts as fc
 from app.services.common import parse_month
 
@@ -250,6 +253,28 @@ async def get_markets(
         {"iso3": iso3.upper(), "c": commodity},
         lambda: markets.markets(session, iso3, commodity),
     )
+
+
+@router.get("/brief/{iso3}", response_model=BriefOut)
+async def get_brief(
+    iso3: Iso3,
+    user: Viewer,
+    session: SessionDep,
+    lang: Annotated[brief_service.Lang, Query()] = "en",
+    format: Annotated[str, Query(pattern=r"^(json|text)$")] = "json",
+) -> Any:
+    """A plain-text brief of the country's latest forecasts for low-bandwidth use (SMS,
+    WhatsApp, radio scripts): price now, median and 80% range at each horizon, spike risk,
+    ALPS band, model version and data date. Languages: en, fr, es, bn. ``format=text``
+    returns the text alone."""
+
+    async def make() -> BriefOut:
+        return BriefOut(**await brief_service.brief(session, iso3, lang))
+
+    out = await _cached("brief", {"iso3": iso3.upper(), "lang": lang}, make)
+    if format == "text":
+        return PlainTextResponse(out["text"] + "\n")
+    return out
 
 
 @router.get("/exposure", response_model=ExposureOut)

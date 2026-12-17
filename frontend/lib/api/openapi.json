@@ -641,6 +641,90 @@
         "title": "BasketOut",
         "type": "object"
       },
+      "BriefLanguage": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ],
+        "title": "BriefLanguage",
+        "type": "object"
+      },
+      "BriefOut": {
+        "properties": {
+          "chars": {
+            "title": "Chars",
+            "type": "integer"
+          },
+          "data_as_of": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data As Of"
+          },
+          "iso3": {
+            "title": "Iso3",
+            "type": "string"
+          },
+          "lang": {
+            "title": "Lang",
+            "type": "string"
+          },
+          "languages": {
+            "items": {
+              "$ref": "#/components/schemas/BriefLanguage"
+            },
+            "title": "Languages",
+            "type": "array"
+          },
+          "model_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Version"
+          },
+          "sms_parts": {
+            "title": "Sms Parts",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "iso3",
+          "lang",
+          "text",
+          "chars",
+          "sms_parts",
+          "model_version",
+          "data_as_of",
+          "languages"
+        ],
+        "title": "BriefOut",
+        "type": "object"
+      },
       "CalendarMonth": {
         "properties": {
           "harvest": {
@@ -5167,6 +5251,77 @@
           }
         },
         "summary": "Get Basket",
+        "tags": [
+          "data"
+        ]
+      }
+    },
+    "/api/v1/brief/{iso3}": {
+      "get": {
+        "description": "A plain-text brief of the country's latest forecasts for low-bandwidth use (SMS,\nWhatsApp, radio scripts): price now, median and 80% range at each horizon, spike risk,\nALPS band, model version and data date. Languages: en, fr, es, bn. ``format=text``\nreturns the text alone.",
+        "operationId": "get_brief_api_v1_brief__iso3__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "iso3",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z]{3}$",
+              "title": "Iso3",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "default": "en",
+              "enum": [
+                "en",
+                "fr",
+                "es",
+                "bn"
+              ],
+              "title": "Lang",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "json",
+              "pattern": "^(json|text)$",
+              "title": "Format",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BriefOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Brief",
         "tags": [
           "data"
         ]

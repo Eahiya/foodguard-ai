@@ -475,3 +475,19 @@ class DriftOut(BaseModel):
     recent: DriftPeriod | None
     counts: dict[str, int]
     features: list[DriftFeature]
+
+
+class BriefLanguage(BaseModel):
+    code: str
+    name: str
+
+
+class BriefOut(BaseModel):
+    iso3: str
+    lang: str
+    text: str
+    chars: int
+    sms_parts: int
+    model_version: str | None
+    data_as_of: date | None
+    languages: list[BriefLanguage]

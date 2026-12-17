@@ -73,3 +73,4 @@ export type Drift = S["DriftOut"];
 export type Feedback = S["FeedbackOut"];
 export type FeedbackList = S["FeedbackListOut"];
 export type Verdict = S["FeedbackIn"]["verdict"];
+export type Brief = S["BriefOut"];
