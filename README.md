@@ -650,8 +650,14 @@ to the backend, everything else to the frontend, so the browser talks to one ori
    `NEXT_PUBLIC_API_URL=/`, `CACHE_BACKEND=memory`, `RATE_LIMIT_STORAGE=memory://`, a long
    random `JWT_SECRET`, and `ADMIN_PASSWORD`, `ANALYST_PASSWORD`, `VIEWER_PASSWORD`
    (add `SEED_RESET_PASSWORDS=true` to change them later on an existing database).
-4. Deploy. The image builds the Demo Mode panel, model and back-test (about 25 minutes on
-   Vercel's 2-core build machine; later builds reuse it unless `ml/` changed).
+4. Deploy. The backend image starts from `ghcr.io/<owner>/<repo>-model`, which the
+   **Model image** GitHub Action (`.github/workflows/model-image.yml`) builds from
+   `backend/Dockerfile.model` whenever `ml/` changes: dependencies, Demo Mode panel, model
+   and back-test. Make that package public once (GitHub → Packages → package settings →
+   Change visibility) so Vercel can pull it; in a fork, also change `MODEL_IMAGE` in
+   `backend/Dockerfile.vercel`. A deploy then takes a few minutes instead of retraining
+   (about 25 minutes). To redeploy automatically when a new model is published, add a
+   Vercel deploy hook URL as the `VERCEL_DEPLOY_HOOK` repository secret.
    On its first start the backend migrates the database and loads them
    (`python -m app.db.bootstrap`, about 10 seconds; later starts skip it).
 
