@@ -12,9 +12,7 @@ test("admin journey through the app in Demo Mode", async ({ page }) => {
   await test.step("dashboard shows the map, KPIs and the top-10 table", async () => {
     await expect(page.getByRole("heading", { name: "Global overview" })).toBeVisible();
     await expect(page.getByText("Countries in Alert or Crisis")).toBeVisible();
-    await expect(
-      page.getByRole("table", { name: /top/i }).or(page.locator("table").first()),
-    ).toBeVisible();
+    await expect(page.getByRole("table", { name: /top 10/i })).toBeVisible();
   });
 
   await test.step("click Nigeria on the map", async () => {
