@@ -12,6 +12,7 @@ const PAGES = [
   "/replay",
   "/track-record",
   "/triggers",
+  "/feedback",
   "/alerts",
   "/data",
   "/admin",

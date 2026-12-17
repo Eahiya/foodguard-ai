@@ -380,6 +380,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Feedback
+         * @description Feedback, newest first (up to 200), with counts per verdict (analyst or admin).
+         */
+        get: operations["list_feedback_api_v1_feedback_get"];
+        put?: never;
+        /**
+         * Give Feedback
+         * @description Say whether a published forecast was useful, too high, too low, missing context or
+         *     built on a data problem, with an optional comment (up to 1,000 characters).
+         */
+        post: operations["give_feedback_api_v1_feedback_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/feedback/{feedback_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Resolve Feedback
+         * @description Mark feedback as dealt with, or reopen it (analyst or admin; audited).
+         */
+        patch: operations["resolve_feedback_api_v1_feedback__feedback_id__patch"];
+        trace?: never;
+    };
     "/api/v1/forecasts/{iso3}/{commodity}": {
         parameters: {
             query?: never;
@@ -1370,6 +1415,85 @@ export interface components {
             before: number | null;
             /** Feature */
             feature: string;
+        };
+        /** FeedbackIn */
+        FeedbackIn: {
+            /**
+             * Comment
+             * @default
+             */
+            comment: string;
+            /** Forecast Id */
+            forecast_id: number;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "useful" | "too_high" | "too_low" | "missing_context" | "data_problem";
+        };
+        /** FeedbackListOut */
+        FeedbackListOut: {
+            /** Items */
+            items: components["schemas"]["FeedbackOut"][];
+            /** Open */
+            open: number;
+            /** Summary */
+            summary: components["schemas"]["FeedbackSummary"][];
+        };
+        /** FeedbackOut */
+        FeedbackOut: {
+            /** Comment */
+            comment: string;
+            /** Commodity */
+            commodity: string;
+            /** Country */
+            country: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Horizon */
+            horizon: number;
+            /** Id */
+            id: number;
+            /** Iso3 */
+            iso3: string;
+            /** Mine */
+            mine: boolean;
+            /** Model Version */
+            model_version: string;
+            /**
+             * Origin Month
+             * Format: date
+             */
+            origin_month: string;
+            /** P50 */
+            p50: number;
+            /** Resolved */
+            resolved: boolean;
+            /** Spike Prob */
+            spike_prob: number;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "useful" | "too_high" | "too_low" | "missing_context" | "data_problem";
+        };
+        /** FeedbackSummary */
+        FeedbackSummary: {
+            /** Count */
+            count: number;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "useful" | "too_high" | "too_low" | "missing_context" | "data_problem";
+        };
+        /** FeedbackUpdate */
+        FeedbackUpdate: {
+            /** Resolved */
+            resolved: boolean;
         };
         /** ForecastOut */
         ForecastOut: {
@@ -2976,6 +3100,107 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExposureOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_feedback_api_v1_feedback_get: {
+        parameters: {
+            query?: {
+                iso3?: string | null;
+                commodity?: string | null;
+                include_resolved?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedbackListOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    give_feedback_api_v1_feedback_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedbackOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resolve_feedback_api_v1_feedback__feedback_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                feedback_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedbackOut"];
                 };
             };
             /** @description Validation Error */

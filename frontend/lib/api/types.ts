@@ -70,3 +70,6 @@ export type Exposure = S["ExposureOut"];
 export type Markets = S["MarketsOut"];
 export type MarketRow = S["MarketRow"];
 export type Drift = S["DriftOut"];
+export type Feedback = S["FeedbackOut"];
+export type FeedbackList = S["FeedbackListOut"];
+export type Verdict = S["FeedbackIn"]["verdict"];

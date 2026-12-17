@@ -160,6 +160,18 @@ forecast crosses the threshold but the run is still too short, or crosses the op
 | `PATCH /triggers/{id}` | analyst | change `name`, `threshold`, `watch_threshold`, `consecutive`, `action` or `is_active` |
 | `DELETE /triggers/{id}` | analyst | delete one |
 
+### Feedback on forecasts
+
+Users say whether a published forecast was right. Each answer keeps a copy of the
+forecast (country, commodity, months, model version, median, spike probability), so it
+still makes sense after the forecast is replaced. Comments should hold no personal data.
+
+| Method and path | Role | Does |
+|---|---|---|
+| `POST /feedback` | viewer | `forecast_id`, `verdict` (`useful`, `too_high`, `too_low`, `missing_context`, `data_problem`) and an optional `comment` (≤ 1,000 characters) |
+| `GET /feedback?iso3=&commodity=&include_resolved=` | analyst | newest first (up to 200), with a count per verdict and the number still open |
+| `PATCH /feedback/{id}` | analyst | `resolved`: mark it dealt with or reopen it (audited) |
+
 ### Alerts
 
 | Method and path | Role | Does |

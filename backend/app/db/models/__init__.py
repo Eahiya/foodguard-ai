@@ -1,6 +1,6 @@
 """All ORM models. Importing this package registers every table on ``Base.metadata``."""
 
-from app.db.models.alerts import ActionTrigger, Alert, AlertRule
+from app.db.models.alerts import ActionTrigger, Alert, AlertRule, ForecastFeedback
 from app.db.models.data import (
     DriversMonthly,
     FeaturesMonthly,
@@ -29,6 +29,7 @@ __all__ = [
     "Explanation",
     "FeaturesMonthly",
     "Forecast",
+    "ForecastFeedback",
     "IksNote",
     "IngestionRun",
     "Market",

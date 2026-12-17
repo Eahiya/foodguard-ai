@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
+    Date,
     DateTime,
     Float,
     ForeignKey,
@@ -100,6 +101,41 @@ class ActionTrigger(TimestampMixin, Base):
     consecutive: Mapped[int] = mapped_column(SmallInteger, default=1)
     action: Mapped[str] = mapped_column(Text, default="")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_by: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+
+
+FEEDBACK_VERDICTS = ("useful", "too_high", "too_low", "missing_context", "data_problem")
+
+
+class ForecastFeedback(TimestampMixin, Base):
+    """A user's verdict on one published forecast, with an optional comment.
+
+    The forecast is copied in (country, commodity, months, model version, median and
+    spike probability), so the feedback still makes sense after the forecast is replaced.
+    """
+
+    __tablename__ = "forecast_feedback"
+    __table_args__ = (
+        CheckConstraint(f"verdict IN {FEEDBACK_VERDICTS}", name="verdict_valid"),
+        CheckConstraint("horizon IN (1, 3)", name="horizon_valid"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    forecast_id: Mapped[int | None] = mapped_column(
+        ForeignKey("forecasts.id", ondelete="SET NULL"), nullable=True
+    )
+    iso3: Mapped[str] = mapped_column(ForeignKey("countries.iso3"), index=True)
+    commodity: Mapped[str] = mapped_column(ForeignKey("commodities.code"))
+    origin_month: Mapped[date] = mapped_column(Date)
+    horizon: Mapped[int] = mapped_column(SmallInteger)
+    model_version: Mapped[str] = mapped_column(String(64))
+    p50: Mapped[float] = mapped_column(Float)
+    spike_prob: Mapped[float] = mapped_column(Float)
+    verdict: Mapped[str] = mapped_column(String(16))
+    comment: Mapped[str] = mapped_column(Text, default="")
+    resolved: Mapped[bool] = mapped_column(Boolean, default=False)
     created_by: Mapped[int | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )

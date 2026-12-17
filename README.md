@@ -126,6 +126,9 @@ model version, the date of the data behind it, and a plain-language explanation.
   probability at or above 50% in 2 consecutive forecasts → release cash transfers"),
   each shown as met, watch or not met, judged only on forecasts that were actually
   published, with their history. Shared across the organisation and audited.
+- **Feedback from the field**: under each forecast, users say whether it was useful, too
+  high, too low, missing context or built on bad data. Analysts review the answers on
+  the Feedback page before promoting a new model.
 - **Alert rules** with an in-app inbox and optional email.
 - **PDF country briefs** and **CSV export**, with sources, licences and data freshness.
 - Every forecast shows its **model version, data freshness, interval and series

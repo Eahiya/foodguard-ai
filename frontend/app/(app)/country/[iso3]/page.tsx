@@ -11,6 +11,7 @@ import { MarketsCard } from "@/components/forecast/markets-card";
 import { DriversChart } from "@/components/forecast/drivers-chart";
 import { ForecastChart } from "@/components/forecast/forecast-chart";
 import { ForecastSummary, SpikeCard } from "@/components/forecast/forecast-summary";
+import { FeedbackCard } from "@/components/forecast/feedback-card";
 import { Provenance } from "@/components/forecast/provenance";
 import { SeasonalContext } from "@/components/forecast/seasonal-context";
 import { ShapPanel } from "@/components/forecast/shap-panel";
@@ -132,6 +133,7 @@ function CommodityView({
           </QueryState>
         </div>
       )}
+      <FeedbackCard key={`${iso3}-${commodity}`} forecasts={f.forecasts} context={name} />
     </div>
   );
 }

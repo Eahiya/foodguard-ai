@@ -222,3 +222,9 @@ export const useMarkets = (iso3: string, commodity: string) =>
 
 export const useDrift = () =>
   useQuery({ queryKey: ["drift"], queryFn: () => unwrap(api.GET("/api/v1/models/drift")) });
+
+export const useFeedback = (params: { iso3?: string; include_resolved?: boolean } = {}) =>
+  useQuery({
+    queryKey: ["feedback", params],
+    queryFn: () => unwrap(api.GET("/api/v1/feedback", { params: { query: params } })),
+  });

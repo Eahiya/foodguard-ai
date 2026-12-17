@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from slowapi.errors import RateLimitExceeded
 
 from app.api.deps import csrf_protect
-from app.api.v1 import actions, auth, data, health, jobs, triggers, users
+from app.api.v1 import actions, auth, data, feedback, health, jobs, triggers, users
 from app.core.config import Settings, get_settings
 from app.core.errors import register_error_handlers
 from app.core.logging import RequestIdMiddleware, configure_logging
@@ -51,7 +51,7 @@ def create_app() -> FastAPI:
 
     app.include_router(health.router, prefix=API_PREFIX)
     protected = [Depends(csrf_protect)]
-    for module in (auth, users, data, actions, triggers, jobs):
+    for module in (auth, users, data, actions, triggers, feedback, jobs):
         app.include_router(module.router, prefix=API_PREFIX, dependencies=protected)
     # Root-level alias so container health checks don't depend on the API prefix.
     app.add_api_route("/health", health.health, include_in_schema=False)
