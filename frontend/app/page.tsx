@@ -12,7 +12,7 @@ export default function Landing() {
   return (
     <>
       <section className="from-navy to-navy-deep relative overflow-hidden bg-gradient-to-b text-white">
-        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-16 sm:px-6 md:grid-cols-[1.4fr_1fr] md:py-24">
+        <div className="mx-auto grid max-w-7xl gap-10 px-4 pt-16 pb-24 sm:px-6 md:grid-cols-[1.4fr_1fr] md:pt-24 md:pb-32">
           <FadeUp>
             <p className="text-amber text-sm font-semibold tracking-widest uppercase">
               FoodGuard AI
@@ -51,7 +51,10 @@ export default function Landing() {
         </div>
       </section>
 
-      <section aria-labelledby="numbers-heading" className="mx-auto -mt-10 max-w-7xl px-4 sm:px-6">
+      <section
+        aria-labelledby="numbers-heading"
+        className="relative z-10 mx-auto -mt-12 max-w-7xl px-4 sm:px-6"
+      >
         <h2 id="numbers-heading" className="sr-only">
           Key numbers
         </h2>

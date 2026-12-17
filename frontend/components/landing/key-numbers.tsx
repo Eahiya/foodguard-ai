@@ -54,7 +54,7 @@ export function KeyNumbers() {
     <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Key numbers">
       {tiles.map((t, i) => (
         <li key={t.label}>
-          <FadeUp delay={i * 0.06}>
+          <FadeUp delay={i * 0.06} className="h-full">
             <Card className="h-full p-4 sm:p-6">
               <IconCircle icon={t.icon} />
               <p className="text-muted mt-3 text-sm">{t.label}</p>
