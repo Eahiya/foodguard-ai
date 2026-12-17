@@ -1005,6 +1005,229 @@
         "title": "ExplanationOut",
         "type": "object"
       },
+      "ExposureCommodity": {
+        "properties": {
+          "alps_band": {
+            "title": "Alps Band",
+            "type": "string"
+          },
+          "commodity": {
+            "title": "Commodity",
+            "type": "string"
+          },
+          "origin_month": {
+            "format": "date",
+            "title": "Origin Month",
+            "type": "string"
+          },
+          "spike_prob": {
+            "title": "Spike Prob",
+            "type": "number"
+          }
+        },
+        "required": [
+          "commodity",
+          "spike_prob",
+          "alps_band",
+          "origin_month"
+        ],
+        "title": "ExposureCommodity",
+        "type": "object"
+      },
+      "ExposureCountry": {
+        "properties": {
+          "commodities": {
+            "items": {
+              "$ref": "#/components/schemas/ExposureCommodity"
+            },
+            "title": "Commodities",
+            "type": "array"
+          },
+          "country": {
+            "title": "Country",
+            "type": "string"
+          },
+          "exposed": {
+            "title": "Exposed",
+            "type": "boolean"
+          },
+          "iso3": {
+            "title": "Iso3",
+            "type": "string"
+          },
+          "max_spike_prob": {
+            "title": "Max Spike Prob",
+            "type": "number"
+          },
+          "people_in_poverty": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "People In Poverty"
+          },
+          "population": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Population"
+          },
+          "population_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Population Year"
+          },
+          "poverty_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Poverty Share"
+          },
+          "poverty_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Poverty Year"
+          }
+        },
+        "required": [
+          "iso3",
+          "country",
+          "exposed",
+          "max_spike_prob",
+          "commodities",
+          "population",
+          "population_year",
+          "poverty_share",
+          "poverty_year",
+          "people_in_poverty"
+        ],
+        "title": "ExposureCountry",
+        "type": "object"
+      },
+      "ExposureOut": {
+        "properties": {
+          "countries_covered": {
+            "title": "Countries Covered",
+            "type": "integer"
+          },
+          "countries_exposed": {
+            "title": "Countries Exposed",
+            "type": "integer"
+          },
+          "data_as_of": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data As Of"
+          },
+          "horizon": {
+            "title": "Horizon",
+            "type": "integer"
+          },
+          "is_demo": {
+            "title": "Is Demo",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ExposureCountry"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "model_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Version"
+          },
+          "people_exposed": {
+            "title": "People Exposed",
+            "type": "integer"
+          },
+          "poor_people_exposed": {
+            "title": "Poor People Exposed",
+            "type": "integer"
+          },
+          "population_covered": {
+            "title": "Population Covered",
+            "type": "integer"
+          },
+          "population_source": {
+            "title": "Population Source",
+            "type": "string"
+          },
+          "poverty_line": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Poverty Line"
+          },
+          "threshold": {
+            "title": "Threshold",
+            "type": "number"
+          }
+        },
+        "required": [
+          "horizon",
+          "threshold",
+          "model_version",
+          "is_demo",
+          "data_as_of",
+          "countries_covered",
+          "countries_exposed",
+          "population_covered",
+          "people_exposed",
+          "poor_people_exposed",
+          "poverty_line",
+          "population_source",
+          "items"
+        ],
+        "title": "ExposureOut",
+        "type": "object"
+      },
       "FeatureChange": {
         "properties": {
           "after": {
@@ -4565,6 +4788,64 @@
         "summary": "Export Csv",
         "tags": [
           "reports"
+        ]
+      }
+    },
+    "/api/v1/exposure": {
+      "get": {
+        "description": "People living in countries where any staple's spike probability is at or above\nthe threshold, with the share below the World Bank poverty line (latest WDI values;\nmissing values are left out, never estimated).",
+        "operationId": "get_exposure_api_v1_exposure_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "horizon",
+            "required": false,
+            "schema": {
+              "default": 3,
+              "maximum": 3,
+              "minimum": 1,
+              "title": "Horizon",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "threshold",
+            "required": false,
+            "schema": {
+              "default": 0.5,
+              "maximum": 0.95,
+              "minimum": 0.05,
+              "title": "Threshold",
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExposureOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Exposure",
+        "tags": [
+          "data"
         ]
       }
     },

@@ -83,6 +83,12 @@ export const ATTRIBUTIONS: { source: string; text: string; licence: string; url:
     url: "https://cds.climate.copernicus.eu/",
   },
   {
+    source: "World Bank WDI",
+    text: "Population (SP.POP.TOTL) and poverty headcount at the international poverty line (SI.POV.DDAY), for the People exposed figures: World Bank, World Development Indicators.",
+    licence: "CC BY 4.0",
+    url: "https://data.worldbank.org/",
+  },
+  {
     source: "ACLED",
     text: "Conflict: Armed Conflict Location & Event Data (ACLED), acleddata.com.",
     licence: "ACLED terms of use",

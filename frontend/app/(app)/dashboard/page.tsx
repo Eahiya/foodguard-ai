@@ -4,6 +4,7 @@ import * as React from "react";
 
 import { hasRole, useAuth } from "@/components/auth/auth-provider";
 import { AlertsFeed } from "@/components/dashboard/alerts-feed";
+import { ExposureCard } from "@/components/dashboard/exposure-card";
 import { Kpis } from "@/components/dashboard/kpis";
 import { MapCard } from "@/components/dashboard/map-card";
 import { TopRiskTable } from "@/components/dashboard/top-risk-table";
@@ -97,6 +98,7 @@ export default function DashboardPage() {
           <div className="space-y-6">
             <Kpis overview={d} unread={analyst ? unread : null} />
             <MapCard overview={d} />
+            <ExposureCard horizon={Number(horizon)} />
             <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
               <TopRiskTable horizon={Number(horizon)} month={month} />
               <AlertsFeed enabled={analyst} />

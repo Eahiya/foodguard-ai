@@ -36,3 +36,22 @@ def iso3_to_m49() -> dict[str, int]:
     """ISO3 -> UN M49 numeric code (FAOSTAT identifies countries by M49)."""
     df = countries()
     return dict(zip(df["iso3"], df["m49"], strict=True))
+
+
+@lru_cache
+def population() -> pd.DataFrame:
+    """Latest World Bank population and poverty rate per country (``population.csv``).
+
+    Refreshed with ``python -m foodguard_ml.reference.fetch_population``; blanks stay
+    blank (no imputation). Source: World Bank WDI, CC BY 4.0.
+    """
+    dtypes: dict[str, str] = {
+        "iso3": "str",
+        "population": "Int64",
+        "population_year": "Int64",
+        "poverty_year": "Int64",
+        "poverty_line": "str",
+        "retrieved": "str",
+    }
+    with resources.files(__package__).joinpath("population.csv").open() as f:
+        return pd.read_csv(f, dtype=dtypes)

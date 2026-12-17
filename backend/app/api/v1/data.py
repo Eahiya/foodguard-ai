@@ -18,6 +18,7 @@ from app.schemas.data import (
     DataStatusOut,
     DriversOut,
     ExplanationOut,
+    ExposureOut,
     ForecastsOut,
     IksOut,
     ModelMetricsOut,
@@ -29,7 +30,16 @@ from app.schemas.data import (
     SummaryOut,
     TrackRecordOut,
 )
-from app.services import basket, data_status, models, reference, replays, summary, track_record
+from app.services import (
+    basket,
+    data_status,
+    exposure,
+    models,
+    reference,
+    replays,
+    summary,
+    track_record,
+)
 from app.services import forecasts as fc
 from app.services.common import parse_month
 
@@ -210,6 +220,25 @@ async def get_basket(
         "basket",
         {"iso3": iso3.upper(), "items": items},
         lambda: basket.basket(session, iso3, items),
+    )
+
+
+@router.get("/exposure", response_model=ExposureOut)
+async def get_exposure(
+    user: Viewer,
+    session: SessionDep,
+    horizon: Horizon = 3,
+    threshold: Annotated[float, Query(ge=0.05, le=0.95)] = 0.5,
+) -> Any:
+    """People living in countries where any staple's spike probability is at or above
+    the threshold, with the share below the World Bank poverty line (latest WDI values;
+    missing values are left out, never estimated)."""
+    if horizon not in (1, 3):
+        raise AppError("invalid_horizon", "Horizon must be 1 or 3", 422)
+    return await _cached(
+        "exposure",
+        {"horizon": horizon, "threshold": round(threshold, 4)},
+        lambda: exposure.exposure(session, horizon, threshold),
     )
 
 

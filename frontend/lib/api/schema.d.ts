@@ -358,6 +358,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/exposure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Exposure
+         * @description People living in countries where any staple's spike probability is at or above
+         *     the threshold, with the share below the World Bank poverty line (latest WDI values;
+         *     missing values are left out, never estimated).
+         */
+        get: operations["get_exposure_api_v1_exposure_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/forecasts/{iso3}/{commodity}": {
         parameters: {
             query?: never;
@@ -1184,6 +1206,72 @@ export interface components {
             shap: {
                 [key: string]: unknown;
             };
+        };
+        /** ExposureCommodity */
+        ExposureCommodity: {
+            /** Alps Band */
+            alps_band: string;
+            /** Commodity */
+            commodity: string;
+            /**
+             * Origin Month
+             * Format: date
+             */
+            origin_month: string;
+            /** Spike Prob */
+            spike_prob: number;
+        };
+        /** ExposureCountry */
+        ExposureCountry: {
+            /** Commodities */
+            commodities: components["schemas"]["ExposureCommodity"][];
+            /** Country */
+            country: string;
+            /** Exposed */
+            exposed: boolean;
+            /** Iso3 */
+            iso3: string;
+            /** Max Spike Prob */
+            max_spike_prob: number;
+            /** People In Poverty */
+            people_in_poverty: number | null;
+            /** Population */
+            population: number | null;
+            /** Population Year */
+            population_year: number | null;
+            /** Poverty Share */
+            poverty_share: number | null;
+            /** Poverty Year */
+            poverty_year: number | null;
+        };
+        /** ExposureOut */
+        ExposureOut: {
+            /** Countries Covered */
+            countries_covered: number;
+            /** Countries Exposed */
+            countries_exposed: number;
+            /** Data As Of */
+            data_as_of: string | null;
+            /** Horizon */
+            horizon: number;
+            /** Is Demo */
+            is_demo: boolean;
+            /** Items */
+            items: components["schemas"]["ExposureCountry"][];
+            /** Model Version */
+            model_version: string | null;
+            /** People Exposed */
+            people_exposed: number;
+            /** Poor People Exposed */
+            poor_people_exposed: number;
+            /** Population Covered */
+            population_covered: number;
+            /** Population Source */
+            population_source: string;
+            /** Poverty Line */
+            poverty_line: string | null;
+            /** Threshold */
+            threshold: number;
         };
         /** FeatureChange */
         FeatureChange: {
@@ -2681,6 +2769,38 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_exposure_api_v1_exposure_get: {
+        parameters: {
+            query?: {
+                horizon?: number;
+                threshold?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExposureOut"];
+                };
             };
             /** @description Validation Error */
             422: {

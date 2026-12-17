@@ -114,6 +114,9 @@ model version, the date of the data behind it, and a plain-language explanation.
 - A **household food basket** on each country page: enter what a household buys in a
   month (for example a WFP minimum expenditure basket) and see what it costs now and
   in 1 and 3 months, with a range. FoodGuard never assumes the quantities for you.
+- **People exposed** on the dashboard: how many people live in countries where a spike is
+  forecast, and how many of them below the World Bank poverty line (latest WDI figures,
+  with their years).
 - **Anticipatory-action triggers**: thresholds agreed in advance ("3-month spike
   probability at or above 50% in 2 consecutive forecasts → release cash transfers"),
   each shown as met, watch or not met, judged only on forecasts that were actually

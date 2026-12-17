@@ -201,3 +201,10 @@ export const useTriggers = (iso3 = "") =>
     queryKey: ["triggers", iso3],
     queryFn: () => unwrap(api.GET("/api/v1/triggers", { params: { query: iso3 ? { iso3 } : {} } })),
   });
+
+export const useExposure = (horizon: number, threshold: number) =>
+  useQuery({
+    queryKey: ["exposure", horizon, threshold],
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/exposure", { params: { query: { horizon, threshold } } })),
+  });

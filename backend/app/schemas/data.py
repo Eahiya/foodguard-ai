@@ -369,3 +369,39 @@ class BasketOut(BaseModel):
     # total by horizon ("1", "3"): p10/p50/p90 and the change of the median from now
     forecast: dict[str, dict[str, float]]
     complete: bool  # every line priced, so the totals cover the whole basket
+
+
+class ExposureCommodity(BaseModel):
+    commodity: str
+    spike_prob: float
+    alps_band: str
+    origin_month: date
+
+
+class ExposureCountry(BaseModel):
+    iso3: str
+    country: str
+    exposed: bool
+    max_spike_prob: float
+    commodities: list[ExposureCommodity]  # those at or above the threshold
+    population: int | None
+    population_year: int | None
+    poverty_share: float | None
+    poverty_year: int | None
+    people_in_poverty: int | None
+
+
+class ExposureOut(BaseModel):
+    horizon: int
+    threshold: float
+    model_version: str | None
+    is_demo: bool
+    data_as_of: date | None
+    countries_covered: int
+    countries_exposed: int
+    population_covered: int
+    people_exposed: int
+    poor_people_exposed: int
+    poverty_line: str | None
+    population_source: str
+    items: list[ExposureCountry]  # exposed first, by highest spike probability

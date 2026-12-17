@@ -29,6 +29,7 @@ synthetic, and every view labels it so.
 | Exchange rate | Implied from WFP + World Bank WDI | Local-currency / USD rate | 0 months |
 | Weather | ERA5 (Copernicus) or Open-Meteo archive | Rainfall and temperature anomalies | 1 month |
 | Conflict | ACLED (API or HDX aggregates) | Events and fatalities per month | 1 month |
+| Population | World Bank WDI | People exposed (not a model input) | — |
 
 "Publication lag" means a forecast made in month *t* only sees source data dated
 *t − lag* or earlier. That is what keeps the back-tests honest. The lags live in
@@ -234,6 +235,24 @@ no key). Raw files go to `ml/data/raw/<source>/`, and cleaned tables go to
   ```
 
 ---
+
+## Population and poverty: World Bank WDI
+
+Used only for the **People exposed** figures, never as a model input.
+
+- **Source:** World Bank, World Development Indicators, `api.worldbank.org/v2`
+  (CC BY 4.0). Indicators `SP.POP.TOTL` (total population) and `SI.POV.DDAY` (poverty
+  headcount ratio at the international poverty line, currently $3.00 a day at 2021 PPP;
+  the line's exact definition is stored with each value, since it changes between PPP
+  rounds).
+- **What is kept:** the most recent non-empty value per country and the year it refers
+  to, in `ml/foodguard_ml/reference/population.csv`, shipped with the package so the app
+  needs no network for it. Countries with no poverty survey are left blank, and left out
+  of the poverty total; nothing is estimated.
+- **Refresh:** `python -m foodguard_ml.reference.fetch_population` (from `ml/`), then commit
+  the CSV.
+- **Demo Mode:** the population figures are real even though the forecasts are
+  synthetic; the dashboard says so.
 
 ## Which countries make the cut
 
