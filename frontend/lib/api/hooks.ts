@@ -195,3 +195,9 @@ export const useBasket = (iso3: string, items: string) =>
       ),
     enabled: items.length > 0,
   });
+
+export const useTriggers = (iso3 = "") =>
+  useQuery({
+    queryKey: ["triggers", iso3],
+    queryFn: () => unwrap(api.GET("/api/v1/triggers", { params: { query: iso3 ? { iso3 } : {} } })),
+  });

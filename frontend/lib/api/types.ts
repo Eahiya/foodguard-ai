@@ -63,3 +63,6 @@ export type TrackRecordItem = S["TrackRecordItem"];
 export type TrackHorizon = S["TrackHorizon"];
 export type Basket = S["BasketOut"];
 export type BasketLine = S["BasketLine"];
+export type Trigger = S["TriggerOut"];
+export type TriggerIn = S["TriggerIn"];
+export type Triggers = S["TriggersOut"];

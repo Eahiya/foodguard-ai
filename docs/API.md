@@ -141,6 +141,22 @@ Role: **public** needs no sign-in; otherwise the lowest role allowed.
 What-if limits: `fuel_pct`, `fx_pct` and `intl_price_pct` −80 to 300 (percent),
 `rainfall_sigma` −4 to 4 (standard deviations), `conflict_pct` −100 to 500 (percent).
 
+### Anticipatory-action triggers
+
+Shared by the whole organisation. A trigger is **met** when the spike probability at its
+horizon is at or above its threshold in its last `consecutive` published forecasts (one per
+origin month, read from the append-only `forecast_archive`; when a month was published
+more than once, the latest publication counts). It is on **watch** when the latest
+forecast crosses the threshold but the run is still too short, or crosses the optional
+`watch_threshold`. Every change is written to the audit log.
+
+| Method and path | Role | Does |
+|---|---|---|
+| `GET /triggers?iso3=` | viewer | every trigger with `status` (`met`, `watch`, `not_met`, `no_data`, `inactive`), `streak`, `met_since`, the latest forecast and the last 24 it was judged on; met first |
+| `POST /triggers` | analyst | add one: `name`, `iso3`, `commodity`, `horizon` (1 or 3), `threshold` (0.05–0.95), optional `watch_threshold` (≤ threshold), `consecutive` (1–6), `action` (≤ 500 characters, the pre-agreed response). Returns that country's triggers |
+| `PATCH /triggers/{id}` | analyst | change `name`, `threshold`, `watch_threshold`, `consecutive`, `action` or `is_active` |
+| `DELETE /triggers/{id}` | analyst | delete one |
+
 ### Alerts
 
 | Method and path | Role | Does |

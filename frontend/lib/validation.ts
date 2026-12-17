@@ -44,3 +44,20 @@ export function fieldErrors(error: z.ZodError): FieldErrors {
   }
   return out;
 }
+
+export const triggerSchema = z
+  .object({
+    name: z.string().trim().min(1, "Give the trigger a name").max(120),
+    iso3: z.string().length(3, "Choose a country"),
+    commodity: z.string().min(2, "Choose a commodity"),
+    horizon: z.union([z.literal(1), z.literal(3)]),
+    threshold: z.number().min(0.05, "At least 5%").max(0.95, "At most 95%"),
+    watch_threshold: z.number().min(0).max(0.95).nullable(),
+    consecutive: z.number().int().min(1).max(6),
+    action: z.string().trim().max(500, "At most 500 characters"),
+    is_active: z.boolean(),
+  })
+  .refine((t) => t.watch_threshold === null || t.watch_threshold <= t.threshold, {
+    path: ["watch_threshold"],
+    message: "The watch level must be at or below the trigger threshold",
+  });

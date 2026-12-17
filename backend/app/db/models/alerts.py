@@ -69,3 +69,37 @@ class Alert(TimestampMixin, Base):
         JSONB, default=dict, server_default=text("'{}'::jsonb")
     )
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ActionTrigger(TimestampMixin, Base):
+    """A pre-agreed anticipatory-action trigger, shared by the whole organisation.
+
+    E.g. "spike probability ≥ 0.5 at the 3-month horizon for rice in BGD in 2
+    consecutive published forecasts → release cash transfers". Its status is computed
+    from the append-only ``forecast_archive``, so history can't be rewritten.
+    """
+
+    __tablename__ = "action_triggers"
+    __table_args__ = (
+        CheckConstraint("threshold BETWEEN 0 AND 1", name="threshold_range"),
+        CheckConstraint(
+            "watch_threshold IS NULL OR (watch_threshold >= 0 AND watch_threshold <= threshold)",
+            name="watch_range",
+        ),
+        CheckConstraint("horizon IN (1, 3)", name="horizon_valid"),
+        CheckConstraint("consecutive BETWEEN 1 AND 6", name="consecutive_range"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(120))
+    iso3: Mapped[str] = mapped_column(ForeignKey("countries.iso3"), index=True)
+    commodity: Mapped[str] = mapped_column(ForeignKey("commodities.code"))
+    horizon: Mapped[int] = mapped_column(SmallInteger, default=3)
+    threshold: Mapped[float] = mapped_column(Float)
+    watch_threshold: Mapped[float | None] = mapped_column(Float, nullable=True)
+    consecutive: Mapped[int] = mapped_column(SmallInteger, default=1)
+    action: Mapped[str] = mapped_column(Text, default="")
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_by: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )

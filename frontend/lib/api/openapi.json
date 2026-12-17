@@ -3090,6 +3090,342 @@
         "title": "TrackSpike",
         "type": "object"
       },
+      "TriggerIn": {
+        "properties": {
+          "action": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Action",
+            "type": "string"
+          },
+          "commodity": {
+            "pattern": "^[a-z_]{2,32}$",
+            "title": "Commodity",
+            "type": "string"
+          },
+          "consecutive": {
+            "default": 1,
+            "maximum": 6.0,
+            "minimum": 1.0,
+            "title": "Consecutive",
+            "type": "integer"
+          },
+          "horizon": {
+            "default": 3,
+            "enum": [
+              1,
+              3
+            ],
+            "title": "Horizon",
+            "type": "integer"
+          },
+          "is_active": {
+            "default": true,
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "iso3": {
+            "pattern": "^[A-Za-z]{3}$",
+            "title": "Iso3",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "threshold": {
+            "maximum": 0.95,
+            "minimum": 0.05,
+            "title": "Threshold",
+            "type": "number"
+          },
+          "watch_threshold": {
+            "anyOf": [
+              {
+                "maximum": 0.95,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Watch Threshold"
+          }
+        },
+        "required": [
+          "name",
+          "iso3",
+          "commodity",
+          "threshold"
+        ],
+        "title": "TriggerIn",
+        "type": "object"
+      },
+      "TriggerOut": {
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "commodity": {
+            "title": "Commodity",
+            "type": "string"
+          },
+          "consecutive": {
+            "title": "Consecutive",
+            "type": "integer"
+          },
+          "country": {
+            "title": "Country",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/TriggerPoint"
+            },
+            "title": "History",
+            "type": "array"
+          },
+          "horizon": {
+            "title": "Horizon",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "iso3": {
+            "title": "Iso3",
+            "type": "string"
+          },
+          "latest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TriggerPoint"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "met_since": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Met Since"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "met",
+              "watch",
+              "not_met",
+              "no_data",
+              "inactive"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "streak": {
+            "title": "Streak",
+            "type": "integer"
+          },
+          "threshold": {
+            "title": "Threshold",
+            "type": "number"
+          },
+          "watch_threshold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Watch Threshold"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "iso3",
+          "country",
+          "commodity",
+          "horizon",
+          "threshold",
+          "watch_threshold",
+          "consecutive",
+          "action",
+          "is_active",
+          "created_at",
+          "status",
+          "latest",
+          "streak",
+          "met_since",
+          "history"
+        ],
+        "title": "TriggerOut",
+        "type": "object"
+      },
+      "TriggerPoint": {
+        "properties": {
+          "met": {
+            "title": "Met",
+            "type": "boolean"
+          },
+          "model_version": {
+            "title": "Model Version",
+            "type": "string"
+          },
+          "origin_month": {
+            "format": "date",
+            "title": "Origin Month",
+            "type": "string"
+          },
+          "spike_prob": {
+            "title": "Spike Prob",
+            "type": "number"
+          },
+          "target_month": {
+            "format": "date",
+            "title": "Target Month",
+            "type": "string"
+          }
+        },
+        "required": [
+          "origin_month",
+          "target_month",
+          "spike_prob",
+          "model_version",
+          "met"
+        ],
+        "title": "TriggerPoint",
+        "type": "object"
+      },
+      "TriggerUpdate": {
+        "properties": {
+          "action": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action"
+          },
+          "consecutive": {
+            "anyOf": [
+              {
+                "maximum": 6.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consecutive"
+          },
+          "is_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Active"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "maximum": 0.95,
+                "minimum": 0.05,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threshold"
+          },
+          "watch_threshold": {
+            "anyOf": [
+              {
+                "maximum": 0.95,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Watch Threshold"
+          }
+        },
+        "title": "TriggerUpdate",
+        "type": "object"
+      },
+      "TriggersOut": {
+        "properties": {
+          "is_demo": {
+            "title": "Is Demo",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TriggerOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "is_demo",
+          "items"
+        ],
+        "title": "TriggersOut",
+        "type": "object"
+      },
       "UserOut": {
         "properties": {
           "created_at": {
@@ -5032,6 +5368,186 @@
         "summary": "Get Track Record",
         "tags": [
           "data"
+        ]
+      }
+    },
+    "/api/v1/triggers": {
+      "get": {
+        "description": "Every trigger with its status (met, watch, not met, no data, inactive), the run of\nconsecutive forecasts above the threshold, when it was met, and the last 24 published\nforecasts it was judged on. Met triggers come first.",
+        "operationId": "list_triggers_api_v1_triggers_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "iso3",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[A-Za-z]{3}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Iso3"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TriggersOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Triggers",
+        "tags": [
+          "triggers"
+        ]
+      },
+      "post": {
+        "description": "Add a trigger (analyst or admin; audited). Returns the trigger list for its country.",
+        "operationId": "create_trigger_api_v1_triggers_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TriggerIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TriggersOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Trigger",
+        "tags": [
+          "triggers"
+        ]
+      }
+    },
+    "/api/v1/triggers/{trigger_id}": {
+      "delete": {
+        "description": "Delete a trigger (analyst or admin; audited).",
+        "operationId": "delete_trigger_api_v1_triggers__trigger_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "trigger_id",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "title": "Trigger Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Trigger",
+        "tags": [
+          "triggers"
+        ]
+      },
+      "patch": {
+        "description": "Change a trigger's threshold, run length, action or state (analyst or admin; audited).",
+        "operationId": "update_trigger_api_v1_triggers__trigger_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "trigger_id",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "title": "Trigger Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TriggerUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TriggersOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Trigger",
+        "tags": [
+          "triggers"
         ]
       }
     },

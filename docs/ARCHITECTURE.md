@@ -67,7 +67,7 @@ flowchart LR
 probability, ALPS band, anomaly flag, model version) and per-forecast SHAP + narrative
 to Postgres, and appends each forecast to `forecast_archive`, the append-only record the
 Track record page scores against realised prices (a forecast already archived is never
-changed). It then invalidates the Redis cache and evaluates alert rules. The API only
+changed; anticipatory-action triggers are judged on the same archive). It then invalidates the Redis cache and evaluates alert rules. The API only
 reads these stored rows, so page loads never run a model.
 
 **Crisis replay.** `pipeline evaluate` turns the back-test's out-of-sample spike

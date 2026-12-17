@@ -11,6 +11,7 @@ const PAGES = [
   "/models",
   "/replay",
   "/track-record",
+  "/triggers",
   "/alerts",
   "/data",
   "/admin",

@@ -703,6 +703,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/triggers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Triggers
+         * @description Every trigger with its status (met, watch, not met, no data, inactive), the run of
+         *     consecutive forecasts above the threshold, when it was met, and the last 24 published
+         *     forecasts it was judged on. Met triggers come first.
+         */
+        get: operations["list_triggers_api_v1_triggers_get"];
+        put?: never;
+        /**
+         * Create Trigger
+         * @description Add a trigger (analyst or admin; audited). Returns the trigger list for its country.
+         */
+        post: operations["create_trigger_api_v1_triggers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/triggers/{trigger_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Trigger
+         * @description Delete a trigger (analyst or admin; audited).
+         */
+        delete: operations["delete_trigger_api_v1_triggers__trigger_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Trigger
+         * @description Change a trigger's threshold, run length, action or state (analyst or admin; audited).
+         */
+        patch: operations["update_trigger_api_v1_triggers__trigger_id__patch"];
+        trace?: never;
+    };
     "/api/v1/users": {
         parameters: {
             query?: never;
@@ -1863,6 +1913,123 @@ export interface components {
             /** Warnings Followed By Spike */
             warnings_followed_by_spike: number;
         };
+        /** TriggerIn */
+        TriggerIn: {
+            /**
+             * Action
+             * @default
+             */
+            action: string;
+            /** Commodity */
+            commodity: string;
+            /**
+             * Consecutive
+             * @default 1
+             */
+            consecutive: number;
+            /**
+             * Horizon
+             * @default 3
+             * @enum {integer}
+             */
+            horizon: 1 | 3;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /** Iso3 */
+            iso3: string;
+            /** Name */
+            name: string;
+            /** Threshold */
+            threshold: number;
+            /** Watch Threshold */
+            watch_threshold?: number | null;
+        };
+        /** TriggerOut */
+        TriggerOut: {
+            /** Action */
+            action: string;
+            /** Commodity */
+            commodity: string;
+            /** Consecutive */
+            consecutive: number;
+            /** Country */
+            country: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** History */
+            history: components["schemas"]["TriggerPoint"][];
+            /** Horizon */
+            horizon: number;
+            /** Id */
+            id: number;
+            /** Is Active */
+            is_active: boolean;
+            /** Iso3 */
+            iso3: string;
+            latest: components["schemas"]["TriggerPoint"] | null;
+            /** Met Since */
+            met_since: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "met" | "watch" | "not_met" | "no_data" | "inactive";
+            /** Streak */
+            streak: number;
+            /** Threshold */
+            threshold: number;
+            /** Watch Threshold */
+            watch_threshold: number | null;
+        };
+        /** TriggerPoint */
+        TriggerPoint: {
+            /** Met */
+            met: boolean;
+            /** Model Version */
+            model_version: string;
+            /**
+             * Origin Month
+             * Format: date
+             */
+            origin_month: string;
+            /** Spike Prob */
+            spike_prob: number;
+            /**
+             * Target Month
+             * Format: date
+             */
+            target_month: string;
+        };
+        /** TriggerUpdate */
+        TriggerUpdate: {
+            /** Action */
+            action?: string | null;
+            /** Consecutive */
+            consecutive?: number | null;
+            /** Is Active */
+            is_active?: boolean | null;
+            /** Name */
+            name?: string | null;
+            /** Threshold */
+            threshold?: number | null;
+            /** Watch Threshold */
+            watch_threshold?: number | null;
+        };
+        /** TriggersOut */
+        TriggersOut: {
+            /** Is Demo */
+            is_demo: boolean;
+            /** Items */
+            items: components["schemas"]["TriggerOut"][];
+        };
         /** UserOut */
         UserOut: {
             /**
@@ -2998,6 +3165,134 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TrackRecordOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_triggers_api_v1_triggers_get: {
+        parameters: {
+            query?: {
+                iso3?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriggersOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_trigger_api_v1_triggers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TriggerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriggersOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_trigger_api_v1_triggers__trigger_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trigger_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_trigger_api_v1_triggers__trigger_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trigger_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TriggerUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriggersOut"];
                 };
             };
             /** @description Validation Error */
