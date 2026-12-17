@@ -22,7 +22,7 @@ export function ForecastSummary({
 }) {
   const change = lastPrice ? f.p50 / lastPrice - 1 : null;
   return (
-    <Card className="p-5">
+    <Card className="p-4 sm:p-6">
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className="text-muted text-sm">
@@ -45,7 +45,7 @@ export function ForecastSummary({
 /** Spike risk (the classifier looks 3 months ahead) with the anomaly flag. */
 export function SpikeCard({ forecast: f }: { forecast: Forecast }) {
   return (
-    <Card className="p-5">
+    <Card className="p-4 sm:p-6">
       <div className="flex items-center justify-between gap-2">
         <p className="text-ink text-sm font-medium">Spike risk</p>
         {f.anomaly_flag ? (

@@ -18,7 +18,8 @@ RUN mkdir -p backend/app ml/foodguard_ml \
  && pip install --upgrade "pip>=25" \
  && pip install -e ./backend -e ./ml "matplotlib>=3.9"
 
-COPY backend/ backend/
+# ml/ first: the model build below only needs it, so a change to backend/ alone reuses the
+# cached build and back-test layers.
 COPY ml/ ml/
 RUN mkdir -p ml/data ml/artefacts docs
 
@@ -30,6 +31,7 @@ RUN DATABASE_URL= python -m foodguard_ml.pipeline --demo build \
  && DATABASE_URL= python -m foodguard_ml.pipeline --demo train --trials 0
 RUN DATABASE_URL= python -m foodguard_ml.pipeline --demo evaluate --trials 0
 
+COPY backend/ /srv/backend/
 WORKDIR /srv/backend
 ENV PORT=80
 EXPOSE 80

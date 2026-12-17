@@ -77,7 +77,7 @@ export default function Landing() {
                     {/* bold 18px counts as large text (3:1); white on SDG red is 4.2:1 */}
                     <span className="text-lg leading-tight font-bold">{s.title}</span>
                   </div>
-                  <p className="text-ink p-5 text-sm">{s.text}</p>
+                  <p className="text-ink p-4 text-sm sm:p-5">{s.text}</p>
                 </Card>
               </FadeUp>
             </li>

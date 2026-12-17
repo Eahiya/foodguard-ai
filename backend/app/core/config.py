@@ -41,6 +41,8 @@ class Settings(BaseSettings):
     admin_password: str = ""
     analyst_password: str = ""
     viewer_password: str = ""
+    # Reset the seeded users' passwords to the values above on every start (demo sites).
+    seed_reset_passwords: bool = False
     frontend_origin: str = "http://localhost:3000"
 
     demo_mode: bool = True

@@ -55,7 +55,7 @@ export function KeyNumbers() {
       {tiles.map((t, i) => (
         <li key={t.label}>
           <FadeUp delay={i * 0.06}>
-            <Card className="h-full p-5">
+            <Card className="h-full p-4 sm:p-6">
               <IconCircle icon={t.icon} />
               <p className="text-muted mt-3 text-sm">{t.label}</p>
               <p className="text-ink font-serif text-3xl font-semibold tabular-nums">

@@ -7,7 +7,9 @@
 * Users (PROMPT.md §11): ``ADMIN_EMAIL`` / ``ADMIN_PASSWORD``, plus
   ``analyst@foodguard.local`` (``ANALYST_PASSWORD``) and ``viewer@foodguard.local``
   (``VIEWER_PASSWORD``). A user is created only if missing, so passwords changed later
-  are never overwritten. A user whose password variable is empty is skipped.
+  are never overwritten, unless ``SEED_RESET_PASSWORDS=true``: then an existing user's
+  password is set back to its variable on every start (for demo sites).
+  A user whose password variable is empty is skipped.
   In production, placeholder passwords (``change-me…``) are refused.
 * IKS notes for India: Kharif and Rabi crop calendars, as seasonal context only.
 """
@@ -23,7 +25,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.core.config import get_settings
-from app.core.security import hash_password
+from app.core.security import hash_password, verify_password
 from app.db.models import Commodity, Country, IksNote, User
 from foodguard_ml import reference
 from foodguard_ml.config import COMMODITIES, COMMODITY_LABELS
@@ -118,18 +120,28 @@ async def seed_reference(session: AsyncSession) -> None:
 
 
 async def seed_accounts(session: AsyncSession) -> list[str]:
-    """Create missing demo users. Returns the emails created."""
+    """Create missing demo users (and reset passwords if asked). Returns the emails created."""
+    settings = get_settings()
     created = []
     for u in seed_users():
         password = u.password
         if not password:
             logger.warning("No password configured for %s; skipping", u.email)
             continue
-        exists = await session.scalar(select(User.id).where(User.email == u.email))
-        if exists:
+        existing = await session.scalar(select(User).where(User.email == u.email))
+        reset = (
+            existing is not None
+            and settings.seed_reset_passwords
+            and not verify_password(password, existing.password_hash)
+        )
+        if existing is not None and not reset:
             continue
-        if get_settings().is_production and password.startswith("change-me"):
+        if settings.is_production and password.startswith("change-me"):
             raise RuntimeError(f"Refusing to seed {u.email} with a placeholder password")
+        if existing is not None:
+            existing.password_hash = hash_password(password)
+            logger.info("Password reset from the environment for %s", u.email)
+            continue
         session.add(
             User(
                 email=u.email,

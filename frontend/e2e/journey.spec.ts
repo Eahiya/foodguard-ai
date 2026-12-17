@@ -60,7 +60,8 @@ test("admin journey through the app in Demo Mode", async ({ page }) => {
   });
 
   await test.step("see the Data page", async () => {
-    await page.getByRole("navigation").getByRole("link", { name: "Data" }).first().click();
+    await page.getByRole("navigation").getByRole("button", { name: "More" }).click();
+    await page.getByRole("menuitem", { name: "Data" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Data" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Coverage" })).toBeVisible();
     await expect(page.getByText(/Demo Mode/).first()).toBeVisible();

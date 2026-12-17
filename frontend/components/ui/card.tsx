@@ -33,9 +33,14 @@ export function CardHeader({
   id?: string;
 }) {
   return (
-    <div className={cn("flex flex-wrap items-start gap-3 p-5 pb-3", className)}>
+    <div
+      className={cn(
+        "flex flex-wrap items-start gap-x-3 gap-y-3 p-4 pb-3 sm:gap-x-4 sm:p-6 sm:pb-4",
+        className,
+      )}
+    >
       {Icon && <IconCircle icon={Icon} tone={iconTone} />}
-      <div className="min-w-[min(100%,14rem)] flex-1">
+      <div className="min-w-[min(100%,12rem)] flex-1">
         <Heading id={id} className="text-ink font-serif text-lg leading-tight font-semibold">
           {title}
         </Heading>
@@ -47,7 +52,7 @@ export function CardHeader({
 }
 
 export function CardBody({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("px-5 pb-5", className)} {...props} />;
+  return <div className={cn("px-4 pb-4 sm:px-6 sm:pb-6", className)} {...props} />;
 }
 
 export type IconTone = "navy" | "leaf" | "amber" | "crimson";
@@ -72,12 +77,12 @@ export function IconCircle({
     <span
       aria-hidden
       className={cn(
-        "inline-flex size-10 shrink-0 items-center justify-center rounded-full",
+        "inline-flex size-9 shrink-0 items-center justify-center rounded-full sm:size-10",
         TONES[tone],
         className,
       )}
     >
-      <Icon className="size-5" />
+      <Icon className="size-[18px] sm:size-5" />
     </span>
   );
 }

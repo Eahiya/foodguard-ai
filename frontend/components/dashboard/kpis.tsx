@@ -46,7 +46,7 @@ export function Kpis({ overview, unread }: { overview: Overview; unread: number 
       {cards.map((c, i) => (
         <li key={c.label}>
           <FadeUp delay={i * 0.05}>
-            <Card className="flex h-full items-start gap-4 p-5">
+            <Card className="flex h-full items-start gap-3 p-4 sm:gap-4 sm:p-6">
               <IconCircle icon={c.icon} tone={c.tone} />
               <div className="min-w-0">
                 <p className="text-muted text-sm">{c.label}</p>

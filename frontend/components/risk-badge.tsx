@@ -29,7 +29,7 @@ export function RiskBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold",
+        "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap",
         style?.className ?? "border-line text-muted border",
         className,
       )}
@@ -46,7 +46,7 @@ export function SpikeChip({ p, className }: { p: number; className?: string }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums",
+        "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap tabular-nums",
         className,
       )}
       style={{ background: spikeColor(p), color: onSpikeColor(p) }}

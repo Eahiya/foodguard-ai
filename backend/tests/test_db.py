@@ -94,6 +94,25 @@ def test_seed_is_idempotent_and_hashes_passwords(
     assert all(r.credit.startswith("General agricultural calendar") for r in iks)
 
 
+def test_seed_resets_passwords_only_when_asked(
+    db_env: str, sync_engine: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def admin_hash() -> str:
+        with sync_engine.connect() as conn:
+            return str(
+                conn.scalar(
+                    text("select password_hash from users where email = 'admin@foodguard.local'")
+                )
+            )
+
+    _seed(monkeypatch, ADMIN_PASSWORD="first-pw", SEED_RESET_PASSWORDS="true")
+    assert verify_password("first-pw", admin_hash())
+    _seed(monkeypatch, ADMIN_PASSWORD="second-pw", SEED_RESET_PASSWORDS="false")
+    assert verify_password("first-pw", admin_hash())  # kept by default
+    _seed(monkeypatch, ADMIN_PASSWORD="second-pw", SEED_RESET_PASSWORDS="true")
+    assert verify_password("second-pw", admin_hash())
+
+
 def test_seed_refuses_placeholder_passwords_in_production(
     db_env: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:

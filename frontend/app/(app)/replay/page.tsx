@@ -337,8 +337,8 @@ export default function ReplayPage() {
         <div className="space-y-6">
           <Headline data={replays.data} />
           {current !== undefined && <Detail id={current} threshold={replays.data.threshold} />}
-          <div className="grid gap-6 xl:grid-cols-3">
-            <div className="xl:col-span-2">
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+            <div className="min-w-0 xl:col-span-2">
               <Episodes items={replays.data.items} selected={current} onSelect={setSelected} />
             </div>
             <Shocks data={replays.data} />

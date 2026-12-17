@@ -557,6 +557,7 @@ The ones you are most likely to change:
 | `ENVIRONMENT` | `development` | `production` turns on Secure cookies and HSTS, and refuses placeholder passwords |
 | `JWT_SECRET` | placeholder | secret that signs session tokens: **change it** |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ANALYST_PASSWORD`, `VIEWER_PASSWORD` | `change-me-…` | the three seeded accounts: **change the passwords** |
+| `SEED_RESET_PASSWORDS` | `false` | `true`: set those three accounts' passwords back to these values on every start (public demo sites) |
 | `FRONTEND_ORIGIN` | `http://localhost:3000` | the only browser origin CORS allows |
 | `NEXT_PUBLIC_API_URL` | `http://localhost:8000` | where the browser reaches the API (fixed at build time) |
 | `ACCESS_TOKEN_MINUTES`, `REFRESH_TOKEN_DAYS` | `15`, `7` | session token lifetimes |
@@ -647,8 +648,10 @@ to the backend, everything else to the frontend, so the browser talks to one ori
    `DATABASE_URL` and `DATABASE_URL_UNPOOLED`; the backend uses the unpooled one.
 3. Add these environment variables: `ENVIRONMENT=production`, `DEMO_MODE=true`,
    `NEXT_PUBLIC_API_URL=/`, `CACHE_BACKEND=memory`, `RATE_LIMIT_STORAGE=memory://`, a long
-   random `JWT_SECRET`, and `ADMIN_PASSWORD`, `ANALYST_PASSWORD`, `VIEWER_PASSWORD`.
-4. Deploy. The image builds the Demo Mode panel, model and back-test (about 5 minutes).
+   random `JWT_SECRET`, and `ADMIN_PASSWORD`, `ANALYST_PASSWORD`, `VIEWER_PASSWORD`
+   (add `SEED_RESET_PASSWORDS=true` to change them later on an existing database).
+4. Deploy. The image builds the Demo Mode panel, model and back-test (about 25 minutes on
+   Vercel's 2-core build machine; later builds reuse it unless `ml/` changed).
    On its first start the backend migrates the database and loads them
    (`python -m app.db.bootstrap`, about 10 seconds; later starts skip it).
 

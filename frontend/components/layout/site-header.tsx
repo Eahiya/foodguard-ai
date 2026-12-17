@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { DropdownMenu, Dialog } from "radix-ui";
-import { Bell, LogOut, Menu, User as UserIcon, X } from "lucide-react";
+import { Bell, ChevronDown, LogOut, Menu, User as UserIcon, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import * as React from "react";
@@ -16,18 +16,19 @@ import { cn } from "@/lib/utils";
 import { Logo } from "./logo";
 import { ThemeToggle } from "./theme-toggle";
 
-const NAV: { href: string; label: string; role?: Role }[] = [
+// `more`: under the "More" menu on desktop (all links show in the mobile menu).
+const NAV: { href: string; label: string; role?: Role; more?: boolean }[] = [
   { href: "/dashboard", label: "Dashboard", role: "viewer" },
   { href: "/compare", label: "Compare", role: "viewer" },
   { href: "/whatif", label: "What-if", role: "analyst" },
   { href: "/models", label: "Models", role: "viewer" },
-  { href: "/replay", label: "Replay", role: "viewer" },
-  { href: "/track-record", label: "Track record", role: "viewer" },
-  { href: "/triggers", label: "Triggers", role: "viewer" },
   { href: "/alerts", label: "Alerts", role: "analyst" },
-  { href: "/feedback", label: "Feedback", role: "analyst" },
-  { href: "/data", label: "Data", role: "viewer" },
-  { href: "/admin", label: "Admin", role: "admin" },
+  { href: "/replay", label: "Crisis replay", role: "viewer", more: true },
+  { href: "/track-record", label: "Track record", role: "viewer", more: true },
+  { href: "/triggers", label: "Triggers", role: "viewer", more: true },
+  { href: "/feedback", label: "Feedback", role: "analyst", more: true },
+  { href: "/data", label: "Data", role: "viewer", more: true },
+  { href: "/admin", label: "Admin", role: "admin", more: true },
   { href: "/about", label: "About" },
 ];
 
@@ -53,21 +54,24 @@ export function SiteHeader() {
   const visible = user ? links : NAV.filter((n) => !n.role);
 
   const isActive = (href: string) => path === href || path.startsWith(`${href}/`);
+  const main = visible.filter((n) => !n.more);
+  const more = visible.filter((n) => n.more);
+  const moreActive = more.some((n) => isActive(n.href));
 
   async function onLogout() {
     await logout();
     router.push("/");
   }
 
-  const navLinks = (onClick?: () => void) =>
-    visible.map((n) => (
+  const navLinks = (onClick?: () => void, items = visible) =>
+    items.map((n) => (
       <Link
         key={n.href}
         href={n.href}
         onClick={onClick}
         aria-current={isActive(n.href) ? "page" : undefined}
         className={cn(
-          "text-muted hover:text-ink relative rounded-md px-3 py-2 text-sm font-medium transition-colors",
+          "text-muted hover:text-ink relative rounded-md px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors",
           isActive(n.href) && "text-navy dark:text-white",
         )}
       >
@@ -93,7 +97,47 @@ export function SiteHeader() {
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6">
         <Logo />
         <nav aria-label="Main" className="ml-4 hidden flex-1 items-center gap-0.5 lg:flex">
-          {navLinks()}
+          {navLinks(undefined, main)}
+          {more.length > 0 && (
+            <DropdownMenu.Root>
+              <DropdownMenu.Trigger
+                className={cn(
+                  "text-muted hover:text-ink data-[state=open]:text-ink relative inline-flex items-center gap-1 rounded-md px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2",
+                  moreActive && "text-navy dark:text-white",
+                )}
+              >
+                More <ChevronDown aria-hidden className="size-3.5" />
+                {moreActive && (
+                  <span
+                    aria-hidden
+                    className="bg-navy absolute inset-x-3 -bottom-[13px] h-0.5 rounded dark:bg-[#6fa8ec]"
+                  />
+                )}
+              </DropdownMenu.Trigger>
+              <DropdownMenu.Portal>
+                <DropdownMenu.Content
+                  align="start"
+                  sideOffset={10}
+                  className="border-line bg-card text-ink shadow-card z-50 min-w-48 rounded-xl border p-1"
+                >
+                  {more.map((n) => (
+                    <DropdownMenu.Item key={n.href} asChild>
+                      <Link
+                        href={n.href}
+                        aria-current={isActive(n.href) ? "page" : undefined}
+                        className={cn(
+                          "data-[highlighted]:bg-navy/10 block rounded-md px-3 py-2 text-sm outline-none",
+                          isActive(n.href) && "text-navy font-semibold dark:text-white",
+                        )}
+                      >
+                        {n.label}
+                      </Link>
+                    </DropdownMenu.Item>
+                  ))}
+                </DropdownMenu.Content>
+              </DropdownMenu.Portal>
+            </DropdownMenu.Root>
+          )}
         </nav>
         <div className="ml-auto flex items-center gap-1">
           <ThemeToggle />
