@@ -62,7 +62,7 @@ export function Story() {
       <ol className="mt-8 grid gap-4 md:grid-cols-3">
         {STEPS.map((s, i) => (
           <li key={s.key}>
-            <FadeUp delay={i * 0.1}>
+            <FadeUp delay={i * 0.1} className="h-full">
               <Card
                 className={cn(
                   "h-full p-6 transition-shadow",

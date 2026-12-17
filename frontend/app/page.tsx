@@ -70,10 +70,10 @@ export default function Landing() {
         <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {SDGS.map((s, i) => (
             <li key={s.n}>
-              <FadeUp delay={i * 0.06}>
+              <FadeUp delay={i * 0.06} className="h-full">
                 <Card className="h-full overflow-hidden">
                   <div
-                    className="flex items-center gap-3 px-5 py-4"
+                    className="flex items-center gap-3 px-5 py-4 lg:min-h-[6.5rem]"
                     style={{ background: s.color, color: s.ink ?? "#FFFFFF" }}
                   >
                     <span className="font-serif text-3xl font-bold">{s.n}</span>

@@ -45,7 +45,7 @@ export function Kpis({ overview, unread }: { overview: Overview; unread: number 
     <ul className="grid gap-4 sm:grid-cols-3" aria-label="Key indicators">
       {cards.map((c, i) => (
         <li key={c.label}>
-          <FadeUp delay={i * 0.05}>
+          <FadeUp delay={i * 0.05} className="h-full">
             <Card className="flex h-full items-start gap-3 p-4 sm:gap-4 sm:p-6">
               <IconCircle icon={c.icon} tone={c.tone} />
               <div className="min-w-0">
