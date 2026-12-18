@@ -37,7 +37,7 @@ export default function DashboardPage() {
           overview.data && (
             <Provenance
               modelVersion={overview.data.model_version}
-              dataAsOf={overview.data.items[0]?.data_as_of ?? overview.data.month}
+              dataAsOf={newest(overview.data.items.map((i) => i.data_as_of)) ?? overview.data.month}
               isDemo={overview.data.is_demo}
             />
           )
@@ -108,4 +108,9 @@ export default function DashboardPage() {
       </QueryState>
     </>
   );
+}
+
+/** The newest of a list of ISO dates (they sort as text). */
+function newest(dates: string[]): string | undefined {
+  return dates.length ? dates.reduce((a, b) => (b > a ? b : a)) : undefined;
 }

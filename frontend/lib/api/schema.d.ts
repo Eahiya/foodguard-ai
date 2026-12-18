@@ -1474,6 +1474,11 @@ export interface components {
             population_source: string;
             /** Poverty Line */
             poverty_line: string | null;
+            /**
+             * Series Out Of Date
+             * @default 0
+             */
+            series_out_of_date: number;
             /** Threshold */
             threshold: number;
         };
@@ -1603,6 +1608,11 @@ export interface components {
             p90: number;
             /** Spike Prob */
             spike_prob: number;
+            /**
+             * Stale
+             * @default false
+             */
+            stale: boolean;
             /**
              * Target Month
              * Format: date
@@ -1938,6 +1948,11 @@ export interface components {
             region: string;
             /** Spike Prob */
             spike_prob: number;
+            /**
+             * Stale
+             * @default false
+             */
+            stale: boolean;
         };
         /** OverviewOut */
         OverviewOut: {

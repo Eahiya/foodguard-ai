@@ -4,11 +4,15 @@ from __future__ import annotations
 
 from datetime import date
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError
-from app.db.models import Commodity, Country, ModelVersion
+from app.db.models import Commodity, Country, Forecast, ModelVersion
+
+# A series whose last data is this many months older than the newest data in the model is
+# out of date: WFP stopped reporting it, so its forecast says nothing about now.
+STALE_MONTHS = 6
 
 
 def add_months(d: date, months: int) -> date:
@@ -54,3 +58,12 @@ async def version_by_name(session: AsyncSession, version: str | None) -> ModelVe
     if row is None:
         raise AppError("not_found", f"Unknown model version {version!r}", 404)
     return row
+
+
+async def current_from(session: AsyncSession, mv: ModelVersion) -> date | None:
+    """Oldest forecast origin still counted as current for this model version; forecasts
+    from earlier origins are out of date (see STALE_MONTHS)."""
+    newest = await session.scalar(
+        select(func.max(Forecast.origin_month)).where(Forecast.model_version_id == mv.id)
+    )
+    return add_months(newest, -STALE_MONTHS) if newest else None

@@ -51,6 +51,7 @@ class OverviewItem(BaseModel):
     anomaly_flag: bool
     origin_month: date
     data_as_of: date
+    stale: bool = False  # last data more than STALE_MONTHS older than the newest
 
 
 class OverviewOut(BaseModel):
@@ -102,6 +103,7 @@ class ForecastOut(BaseModel):
     data_as_of: date
     model_version: str
     is_demo: bool
+    stale: bool = False  # last data more than STALE_MONTHS older than the newest
 
 
 class ForecastsOut(BaseModel):
@@ -404,6 +406,7 @@ class ExposureOut(BaseModel):
     poor_people_exposed: int
     poverty_line: str | None
     population_source: str
+    series_out_of_date: int = 0  # series left out because their data is out of date
     items: list[ExposureCountry]  # exposed first, by highest spike probability
 
 

@@ -94,6 +94,8 @@ function Body({ d }: { d: Exposure }) {
         Everyone in a country is counted, so this is the population living with the risk, not a
         count of people who will go hungry. Population and poverty rates: {d.population_source}; the
         year of each figure is shown. Countries without a poverty survey are left out of that total.
+        {d.series_out_of_date > 0 &&
+          ` ${d.series_out_of_date} country × staple series ${d.series_out_of_date === 1 ? "is" : "are"} left out because their prices stopped over 6 months before the newest data.`}
         {d.is_demo &&
           " In Demo Mode the forecasts are synthetic while the population figures are real."}
       </p>

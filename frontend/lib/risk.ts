@@ -69,3 +69,6 @@ export const COMMODITIES = ["rice", "wheat", "maize", "vegetable_oil"] as const;
 export function commodityLabel(code: string): string {
   return COMMODITY_LABELS[code] ?? code;
 }
+
+/** Map fill for a country whose forecast is out of date (no prices for over 6 months). */
+export const STALE_FILL = "#a9b4c2";

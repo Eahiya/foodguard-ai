@@ -18,6 +18,7 @@ import {
   RISK_LABEL,
   riskLevel,
   SPIKE_STEPS,
+  STALE_FILL,
 } from "@/lib/risk";
 
 const WorldMap = dynamic(() => import("@/components/map/world-map").then((m) => m.WorldMap), {
@@ -46,6 +47,7 @@ export function MapLegend({ colourBy }: { colourBy: ColourBy }) {
           />{" "}
           No forecast
         </li>
+        <StaleSwatch />
       </ul>
     );
   return (
@@ -60,7 +62,23 @@ export function MapLegend({ colourBy }: { colourBy: ColourBy }) {
         <span>30% · Moderate</span>
         <span>60%+ · High</span>
       </div>
+      <ul className="mt-1.5 flex text-[11px]">
+        <StaleSwatch />
+      </ul>
     </div>
+  );
+}
+
+function StaleSwatch() {
+  return (
+    <li className="flex items-center gap-1.5">
+      <span
+        aria-hidden
+        className="inline-block size-3 rounded-sm"
+        style={{ background: STALE_FILL }}
+      />
+      Out of date (no prices for over 6 months)
+    </li>
   );
 }
 
@@ -69,8 +87,11 @@ export function MapCard({ overview }: { overview: Overview }) {
   const [colourBy, setColourBy] = React.useState<ColourBy>("spike");
   const mapRef = React.useRef<{ toPng: () => string | null }>(null);
   const items = overview.items;
-  const high = items.filter((i) => i.spike_prob >= 0.6).map((i) => i.name);
-  const label = `World map of ${commodityLabel(overview.commodity)} spike probability within 3 months, ${items.length} countries. ${
+  const current = items.filter((i) => !i.stale);
+  const high = current.filter((i) => i.spike_prob >= 0.6).map((i) => i.name);
+  const label = `World map of ${commodityLabel(overview.commodity)} spike probability within 3 months, ${current.length} countries${
+    items.length > current.length ? ` (${items.length - current.length} more out of date)` : ""
+  }. ${
     high.length ? `High risk: ${high.join(", ")}.` : "No country at high risk."
   } Use the table below the map to open a country.`;
 
@@ -100,7 +121,7 @@ export function MapCard({ overview }: { overview: Overview }) {
           .map((i) => [
             i.name,
             formatPct(i.spike_prob),
-            RISK_LABEL[riskLevel(i.spike_prob)],
+            i.stale ? "Out of date" : RISK_LABEL[riskLevel(i.spike_prob)],
             alpsInfo(i.alps_band)?.label ?? "—",
             i.data_as_of,
           ]),

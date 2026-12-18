@@ -11,7 +11,8 @@ import { feature } from "topojson-client";
 import type { GeometryCollection, Topology } from "topojson-specification";
 import countries110m from "world-atlas/countries-110m.json";
 
-import { alpsInfo, RISK_LABEL, riskLevel, spikeColor } from "@/lib/risk";
+import { formatMonth } from "@/lib/format";
+import { alpsInfo, RISK_LABEL, riskLevel, spikeColor, STALE_FILL } from "@/lib/risk";
 
 export type ColourBy = "spike" | "alps";
 
@@ -21,9 +22,19 @@ export interface MapItem {
   name: string;
   spike_prob: number;
   alps_band: string;
+  /** Last data far older than the newest: drawn grey, not as a current risk. */
+  stale?: boolean;
+  data_as_of?: string;
 }
 
-type Props = { name: string; iso3?: string; fill?: string; spike?: number; band?: string };
+type Props = {
+  name: string;
+  iso3?: string;
+  fill?: string;
+  spike?: number;
+  band?: string;
+  staleSince?: string;
+};
 
 // Served from public/ (scripts/copy-maplibre-worker.mjs); see that script for why.
 setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
@@ -124,9 +135,11 @@ export const WorldMap = React.forwardRef<
       features: WORLD.features.map((f) => {
         const item = f.id != null ? byM49.get(String(f.id)) : undefined;
         const fill = item
-          ? colourBy === "spike"
-            ? spikeColor(item.spike_prob)
-            : (alpsInfo(item.alps_band)?.color ?? "#9aa7b8")
+          ? item.stale
+            ? STALE_FILL
+            : colourBy === "spike"
+              ? spikeColor(item.spike_prob)
+              : (alpsInfo(item.alps_band)?.color ?? "#9aa7b8")
           : undefined;
         return {
           ...f,
@@ -136,6 +149,7 @@ export const WorldMap = React.forwardRef<
             fill,
             spike: item?.spike_prob,
             band: item?.alps_band,
+            staleSince: item?.stale ? item.data_as_of : undefined,
           },
         };
       }),
@@ -218,13 +232,21 @@ export const WorldMap = React.forwardRef<
           >
             <div className="text-sm text-[#1a2433]">
               <p className="font-semibold">{hover.p.name}</p>
-              {hover.p.spike != null && (
+              {hover.p.staleSince ? (
+                <p>
+                  Out of date: no prices since {formatMonth(hover.p.staleSince)}, so no current
+                  forecast
+                </p>
+              ) : null}
+              {!hover.p.staleSince && hover.p.spike != null && (
                 <p>
                   Spike risk {Math.round(hover.p.spike * 100)}% (
                   {RISK_LABEL[riskLevel(hover.p.spike)]})
                 </p>
               )}
-              {hover.p.band && <p>ALPS band: {alpsInfo(hover.p.band)?.label}</p>}
+              {!hover.p.staleSince && hover.p.band && (
+                <p>ALPS band: {alpsInfo(hover.p.band)?.label}</p>
+              )}
               <p className="text-xs text-[#56657a]">Click for details</p>
             </div>
           </Popup>

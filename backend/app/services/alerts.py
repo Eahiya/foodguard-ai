@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import logging
 import smtplib
+from datetime import date
 from email.message import EmailMessage
 from typing import Any
 
@@ -19,7 +20,7 @@ from app.core.config import get_settings
 from app.core.errors import AppError
 from app.db.models import Alert, AlertRule, Country, Forecast, ModelVersion, User
 from app.schemas.alerts import AlertRuleIn, AlertRuleUpdate
-from app.services.common import active_version, check_commodity, get_country
+from app.services.common import active_version, check_commodity, current_from, get_country
 
 logger = logging.getLogger(__name__)
 
@@ -40,7 +41,7 @@ def alert_message(f: Forecast, country: str, rule: AlertRule) -> str:
     )
 
 
-def matching_forecasts(rule: AlertRule, mv: ModelVersion) -> Any:
+def matching_forecasts(rule: AlertRule, mv: ModelVersion, current: date | None = None) -> Any:
     stmt = (
         select(Forecast, Country.name)
         .join(Country, Country.iso3 == Forecast.iso3)
@@ -50,6 +51,8 @@ def matching_forecasts(rule: AlertRule, mv: ModelVersion) -> Any:
             Forecast.spike_prob >= rule.threshold,
         )
     )
+    if current is not None:  # no alerts from series whose data is out of date
+        stmt = stmt.where(Forecast.origin_month >= current)
     if rule.iso3:
         stmt = stmt.where(Forecast.iso3 == rule.iso3)
     if rule.commodity:
@@ -72,8 +75,9 @@ async def evaluate(session: AsyncSession, rule_ids: list[int] | None = None) -> 
         stmt = stmt.where(AlertRule.id.in_(rule_ids))
     created = 0
     emails: list[tuple[str, str]] = []
+    current = await current_from(session, mv)
     for rule, user in (await session.execute(stmt)).all():
-        for f, country in await session.execute(matching_forecasts(rule, mv)):
+        for f, country in await session.execute(matching_forecasts(rule, mv, current)):
             message = alert_message(f, country, rule)
             result = await session.execute(
                 insert(Alert)

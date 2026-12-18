@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import Country, Forecast
 from app.schemas.data import ExposureOut
-from app.services.common import active_version
+from app.services.common import active_version, current_from
 from foodguard_ml.reference import population
 
 SOURCE = "World Bank, World Development Indicators (SP.POP.TOTL, SI.POV.DDAY), CC BY 4.0"
@@ -63,6 +63,11 @@ async def exposure(session: AsyncSession, horizon: int, threshold: float) -> Exp
     latest: dict[tuple[str, str], tuple[Forecast, str]] = {}
     for f, name in rows:  # latest origin per series
         latest[(f.iso3, f.commodity)] = (f, name)
+    # Series whose data stopped long ago say nothing about who is exposed now.
+    current = await current_from(session, mv)
+    out_of_date = [k for k, (f, _) in latest.items() if current and f.origin_month < current]
+    for k in out_of_date:
+        del latest[k]
 
     by_country: dict[str, list[Forecast]] = {}
     names: dict[str, str] = {}
@@ -108,6 +113,7 @@ async def exposure(session: AsyncSession, horizon: int, threshold: float) -> Exp
         model_version=mv.version,
         is_demo=mv.is_demo,
         data_as_of=max(as_of) if as_of else None,
+        series_out_of_date=len(out_of_date),
         countries_covered=len(items),
         countries_exposed=len(exposed),
         population_covered=sum(i["population"] or 0 for i in items),

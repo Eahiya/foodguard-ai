@@ -29,7 +29,11 @@ export function TopRiskTable({ horizon, month }: { horizon: number; month?: stri
   const failed = results.find((r) => r.isError);
   const rows = results
     .flatMap((r) =>
-      r.data ? r.data.items.map((i) => ({ ...i, commodity: r.data.commodity })) : [],
+      r.data
+        ? r.data.items
+            .filter((i) => !i.stale) // no prices for over 6 months: not a current risk
+            .map((i) => ({ ...i, commodity: r.data.commodity }))
+        : [],
     )
     .sort((a, b) => b.spike_prob - a.spike_prob)
     .slice(0, 10);

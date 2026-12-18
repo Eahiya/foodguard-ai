@@ -36,13 +36,14 @@ from app.services.common import (
     active_version,
     add_months,
     check_commodity,
+    current_from,
     get_country,
     version_by_name,
 )
 from foodguard_ml.labels.alps import alps_band, band_name
 
 
-def forecast_out(f: Forecast, mv: ModelVersion) -> ForecastOut:
+def forecast_out(f: Forecast, mv: ModelVersion, current: date | None = None) -> ForecastOut:
     return ForecastOut(
         id=f.id,
         iso3=f.iso3,
@@ -60,6 +61,7 @@ def forecast_out(f: Forecast, mv: ModelVersion) -> ForecastOut:
         data_as_of=f.data_as_of,
         model_version=mv.version,
         is_demo=mv.is_demo,
+        stale=current is not None and f.origin_month < current,
     )
 
 
@@ -95,6 +97,7 @@ async def overview(
     latest: dict[str, tuple[Forecast, Country]] = {}
     for f, c in await session.execute(stmt.order_by(Forecast.origin_month)):
         latest[f.iso3] = (f, c)
+    current = await current_from(session, mv) if month is None else None
     items = [
         OverviewItem(
             iso3=c.iso3,
@@ -110,8 +113,16 @@ async def overview(
             anomaly_flag=f.anomaly_flag,
             origin_month=f.origin_month,
             data_as_of=f.data_as_of,
+            stale=current is not None and f.origin_month < current,
         )
-        for f, c in sorted(latest.values(), key=lambda fc: -fc[0].spike_prob)
+        # Current forecasts first, riskiest first.
+        for f, c in sorted(
+            latest.values(),
+            key=lambda fc: (
+                current is not None and fc[0].origin_month < current,
+                -fc[0].spike_prob,
+            ),
+        )
     ]
     return OverviewOut(
         commodity=commodity,
@@ -196,7 +207,8 @@ async def forecasts(
             )
             .order_by(Forecast.origin_month.desc(), Forecast.horizon)
         )
-        items = [forecast_out(f, mv) for f in rows]
+        current = await current_from(session, mv)
+        items = [forecast_out(f, mv, current) for f in rows]
     return ForecastsOut(
         iso3=country.iso3,
         commodity=commodity,

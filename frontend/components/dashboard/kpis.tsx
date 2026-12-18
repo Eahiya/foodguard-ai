@@ -9,7 +9,8 @@ import { CountUp, FadeUp } from "@/lib/motion";
 import { RISK_LABEL, riskLevel } from "@/lib/risk";
 
 export function Kpis({ overview, unread }: { overview: Overview; unread: number | null }) {
-  const items = overview.items;
+  // Out-of-date series (no prices for over 6 months) are not current risks.
+  const items = overview.items.filter((i) => !i.stale);
   const severe = items.filter((i) => i.alps_band === "alert" || i.alps_band === "crisis");
   const avg = items.length ? items.reduce((s, i) => s + i.spike_prob, 0) / items.length : 0;
   const cards: {

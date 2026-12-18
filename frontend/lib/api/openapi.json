@@ -1472,6 +1472,11 @@
             ],
             "title": "Poverty Line"
           },
+          "series_out_of_date": {
+            "default": 0,
+            "title": "Series Out Of Date",
+            "type": "integer"
+          },
           "threshold": {
             "title": "Threshold",
             "type": "number"
@@ -1788,6 +1793,11 @@
           "spike_prob": {
             "title": "Spike Prob",
             "type": "number"
+          },
+          "stale": {
+            "default": false,
+            "title": "Stale",
+            "type": "boolean"
           },
           "target_month": {
             "format": "date",
@@ -2769,6 +2779,11 @@
           "spike_prob": {
             "title": "Spike Prob",
             "type": "number"
+          },
+          "stale": {
+            "default": false,
+            "title": "Stale",
+            "type": "boolean"
           }
         },
         "required": [

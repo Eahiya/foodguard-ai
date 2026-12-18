@@ -17,6 +17,7 @@ const data: Exposure = {
   countries_exposed: 1,
   population_covered: 2_000_000_000,
   people_exposed: 175_686_899,
+  series_out_of_date: 0,
   poor_people_exposed: 10_365_527,
   poverty_line: "Poverty headcount ratio at $3.00 a day (2021 PPP) (% of population)",
   population_source: "World Bank, World Development Indicators, CC BY 4.0",

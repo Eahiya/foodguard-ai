@@ -1,6 +1,6 @@
 "use client";
 
-import { FileDown, FileText } from "lucide-react";
+import { AlertTriangle, FileDown, FileText } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import * as React from "react";
@@ -33,7 +33,7 @@ import {
 } from "@/lib/api/hooks";
 import type { Grouped, ShapPayload } from "@/lib/api/types";
 import { coverageSummary } from "@/lib/coverage";
-import { formatChange, formatPrice } from "@/lib/format";
+import { formatChange, formatMonth, formatPrice } from "@/lib/format";
 import { COMMODITIES, commodityLabel } from "@/lib/risk";
 
 function CommodityView({
@@ -78,6 +78,21 @@ function CommodityView({
         isDemo={s.is_demo}
         coverage={coverageSummary(s.points)}
       />
+      {first?.stale ? (
+        <div
+          role="note"
+          className="border-amber/50 bg-amber/15 text-on-amber dark:bg-amber/10 dark:text-amber flex items-start gap-2 rounded-xl border px-4 py-3 text-sm"
+        >
+          <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <p>
+            <strong>Out of date:</strong> WFP has published no{" "}
+            {commodityLabel(commodity).toLowerCase()} prices for {country} since{" "}
+            {formatMonth(first.data_as_of)}. The forecast below is for{" "}
+            {formatMonth(first.target_month)} and says nothing about prices today, so this series is
+            left out of the dashboard, the risk rankings and alerts.
+          </p>
+        </div>
+      ) : null}
       {f.forecasts.length === 0 ? (
         <Card>
           <EmptyState title="No forecast for this series">
