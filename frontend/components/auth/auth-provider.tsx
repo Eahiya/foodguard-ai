@@ -18,6 +18,8 @@ interface AuthState {
   login: (email: string, password: string) => Promise<User>;
   register: (fullName: string, email: string, password: string) => Promise<User>;
   logout: () => Promise<void>;
+  /** Sign in as the shared, read-only guest (no account). */
+  guest: () => Promise<User>;
 }
 
 const AuthContext = React.createContext<AuthState | null>(null);
@@ -54,6 +56,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const s = await unwrap(
           api.POST("/api/v1/auth/register", { body: { full_name, email, password } }),
         );
+        setCsrfToken(s.csrf_token);
+        qc.setQueryData(["me"], s.user);
+        return s.user;
+      },
+      async guest() {
+        const s = await unwrap(api.POST("/api/v1/auth/guest"));
         setCsrfToken(s.csrf_token);
         qc.setQueryData(["me"], s.user);
         return s.user;

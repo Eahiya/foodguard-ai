@@ -58,6 +58,8 @@ class Settings(BaseSettings):
     )
     cookie_domain: str | None = None
     allow_registration: bool = True
+    # "Continue as guest": a shared, read-only viewer session without an account.
+    allow_guest: bool = True
 
     # Rate limits (slowapi). Storage defaults to REDIS_URL; "memory://" for tests.
     rate_limit_storage: str | None = None

@@ -8,6 +8,7 @@ leaked), so every refresh token of that user is revoked and they must sign in ag
 from __future__ import annotations
 
 import logging
+import secrets
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
@@ -51,9 +52,44 @@ def session_expired() -> AppError:
     return AppError("session_expired", "Your session has expired, please sign in again", 401)
 
 
+# The shared guest account: a viewer whose password nobody knows, so it is reached only
+# through POST /auth/guest. Guests read everything a viewer can but write nothing.
+GUEST_EMAIL = "guest@foodguard.local"
+
+
+def is_guest(user: User) -> bool:
+    return user.email == GUEST_EMAIL
+
+
+async def guest_user(session: AsyncSession) -> User:
+    """The guest account, created on first use."""
+    user = await session.scalar(select(User).where(User.email == GUEST_EMAIL))
+    if user is None:
+        user = User(
+            email=GUEST_EMAIL,
+            password_hash=hash_password(secrets.token_urlsafe(32)),
+            full_name="Guest",
+            role="viewer",
+            is_active=True,
+        )
+        session.add(user)
+        try:
+            await session.flush()
+        except IntegrityError:  # another request created it first
+            await session.rollback()
+            user = await session.scalar(select(User).where(User.email == GUEST_EMAIL))
+    if user is None or not user.is_active or user.role != "viewer":
+        raise AppError("guest_closed", "Guest access is not available", 403)
+    user.last_login_at = _now()
+    return user
+
+
 async def authenticate(session: AsyncSession, email: str, password: str) -> User:
     """The active user with these credentials, or ``invalid_credentials``."""
     user = await session.scalar(select(User).where(User.email == email))
+    if user is not None and is_guest(user):
+        verify_password(password, _DUMMY_HASH)
+        raise invalid_credentials()
     if user is None:
         verify_password(password, _DUMMY_HASH)
         raise invalid_credentials()
@@ -114,6 +150,11 @@ async def rotate(
     if row is None or row.user_id != claims.user_id:
         raise session_expired()
     if row.revoked_at is not None:
+        user = await session.get(User, row.user_id)
+        if user is not None and is_guest(user):
+            # Every guest shares this account: one visitor replaying an old token must
+            # not sign every other guest out.
+            raise session_expired()
         revoked = await revoke_all(session, row.user_id)
         await audit.record(
             session,

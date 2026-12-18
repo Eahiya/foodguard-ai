@@ -2,7 +2,16 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { DropdownMenu, Dialog } from "radix-ui";
-import { Bell, ChevronDown, LogOut, Menu, User as UserIcon, X } from "lucide-react";
+import {
+  Bell,
+  ChevronDown,
+  LogIn,
+  LogOut,
+  Menu,
+  User as UserIcon,
+  UserPlus,
+  X,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import * as React from "react";
@@ -169,15 +178,36 @@ export function SiteHeader() {
                     <div className="px-3 py-2">
                       <p className="text-sm font-medium">{user.full_name}</p>
                       <p className="text-muted text-xs">
-                        {user.email} · {user.role}
+                        {user.is_guest ? "Read-only, no account" : `${user.email} · ${user.role}`}
                       </p>
                     </div>
+                    {user.is_guest && (
+                      <>
+                        <DropdownMenu.Item asChild>
+                          <Link
+                            href="/login"
+                            className="data-[highlighted]:bg-navy/10 flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm outline-none"
+                          >
+                            <LogIn className="size-4" /> Sign in
+                          </Link>
+                        </DropdownMenu.Item>
+                        <DropdownMenu.Item asChild>
+                          <Link
+                            href="/register"
+                            className="data-[highlighted]:bg-navy/10 flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm outline-none"
+                          >
+                            <UserPlus className="size-4" /> Create an account
+                          </Link>
+                        </DropdownMenu.Item>
+                      </>
+                    )}
                     <DropdownMenu.Separator className="bg-line my-1 h-px" />
                     <DropdownMenu.Item
                       onSelect={onLogout}
                       className="data-[highlighted]:bg-navy/10 flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm outline-none"
                     >
-                      <LogOut className="size-4" /> Sign out
+                      <LogOut className="size-4" />{" "}
+                      {user.is_guest ? "Leave guest mode" : "Sign out"}
                     </DropdownMenu.Item>
                   </DropdownMenu.Content>
                 </DropdownMenu.Portal>

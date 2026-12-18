@@ -52,6 +52,7 @@ class UserOut(BaseModel):
     is_active: bool
     last_login_at: datetime | None = None
     created_at: datetime
+    is_guest: bool = False
 
 
 class SessionOut(BaseModel):

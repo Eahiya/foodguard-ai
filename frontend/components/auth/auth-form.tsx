@@ -1,6 +1,6 @@
 "use client";
 
-import { LogIn, UserPlus } from "lucide-react";
+import { Eye, LogIn, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import * as React from "react";
@@ -19,7 +19,7 @@ export function safeNext(next: string | null): string {
 }
 
 export function AuthForm({ mode }: { mode: "login" | "register" }) {
-  const { login, register } = useAuth();
+  const { login, register, guest } = useAuth();
   const router = useRouter();
   const params = useSearchParams();
   const [errors, setErrors] = React.useState<FieldErrors>({});
@@ -123,6 +123,26 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
           {pending ? "Please wait…" : isLogin ? "Sign in" : "Create account"}
         </Button>
       </form>
+      {isLogin && (
+        <Button
+          type="button"
+          variant="secondary"
+          className="mt-3 w-full"
+          disabled={pending}
+          onClick={async () => {
+            setPending(true);
+            try {
+              await guest();
+              router.replace(safeNext(params.get("next")));
+            } catch {
+              setErrors({ form: "Guest access is not available right now. Please sign in." });
+              setPending(false);
+            }
+          }}
+        >
+          <Eye /> Continue as guest
+        </Button>
+      )}
       <p className="text-muted mt-6 text-center text-sm">
         {isLogin ? (
           <>

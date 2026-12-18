@@ -4718,6 +4718,11 @@
             "title": "Is Active",
             "type": "boolean"
           },
+          "is_guest": {
+            "default": false,
+            "title": "Is Guest",
+            "type": "boolean"
+          },
           "last_login_at": {
             "anyOf": [
               {
@@ -5325,6 +5330,28 @@
         "summary": "Audit Log",
         "tags": [
           "admin"
+        ]
+      }
+    },
+    "/api/v1/auth/guest": {
+      "post": {
+        "description": "Sign in as the shared, read-only guest (no account needed).",
+        "operationId": "guest_api_v1_auth_guest_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Guest",
+        "tags": [
+          "auth"
         ]
       }
     },

@@ -24,7 +24,7 @@ SessionDep = Annotated[AsyncSession, Depends(get_session)]
 ROLE_RANK = {"viewer": 0, "analyst": 1, "admin": 2}
 UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 # No session exists yet when these are called; SameSite=Lax cookies and CORS cover them.
-CSRF_EXEMPT = {"/api/v1/auth/login", "/api/v1/auth/register"}
+CSRF_EXEMPT = {"/api/v1/auth/login", "/api/v1/auth/register", "/api/v1/auth/guest"}
 
 
 def _bearer(request: Request) -> str | None:

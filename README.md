@@ -570,6 +570,7 @@ The ones you are most likely to change:
 | `NEXT_PUBLIC_API_URL` | `http://localhost:8000` | where the browser reaches the API (fixed at build time) |
 | `ACCESS_TOKEN_MINUTES`, `REFRESH_TOKEN_DAYS` | `15`, `7` | session token lifetimes |
 | `ALLOW_REGISTRATION` | `true` | lets visitors create viewer accounts |
+| `ALLOW_GUEST` | `true` | lets visitors read the dashboard without an account, as a read-only guest (no feedback, alerts or admin) |
 | `RATE_LIMIT_AUTH`, `RATE_LIMIT_WHATIF` | `10/minute`, `20/minute` | request limits per client |
 | `FOODGUARD_COUNTRIES` | empty | ISO3 list for real data; empty uses the default candidates that pass the coverage rule |
 | `FOODGUARD_PRICE_CURRENCY` | `local` | model prices in local currency or `usd` |
@@ -640,6 +641,7 @@ Replace `example.org` with your domain in all the steps below.
 | `FORWARDED_ALLOW_IPS` | `*`, so rate limits see each user's address, not the platform's proxy |
 | `DEMO_MODE` | `true` for a demo; `false` plus the CDS and ACLED variables for real data |
 | `ALLOW_REGISTRATION` | `false` unless anyone may create a viewer account |
+| `ALLOW_GUEST` | `true` to let anyone read the dashboard without signing in; `false` to require an account |
 | `SMTP_*` | optional: alert emails (see `.env.example`) |
 
 `.env.example` documents every other variable.

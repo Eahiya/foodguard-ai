@@ -1,5 +1,7 @@
 """Sign-up, sign-in, token refresh and sign-out, with httpOnly cookies."""
 
+from typing import Any
+
 from fastapi import APIRouter, Request, Response
 
 from app.api.deps import CurrentUser, SessionDep, client_ip
@@ -54,6 +56,12 @@ def _set_session_cookies(response: Response, tokens: IssuedTokens) -> str:
     return csrf
 
 
+def _user_out(user: Any) -> UserOut:
+    out = UserOut.model_validate(user)
+    out.is_guest = auth_service.is_guest(user)
+    return out
+
+
 def _clear_session_cookies(response: Response) -> None:
     s = get_settings()
     for name, path in (
@@ -77,7 +85,7 @@ async def register(
     user = await auth_service.register(session, body.email, body.password, body.full_name)
     tokens = await auth_service.issue_tokens(session, user)
     csrf = _set_session_cookies(response, tokens)
-    return SessionOut(user=UserOut.model_validate(user), csrf_token=csrf)
+    return SessionOut(user=_user_out(user), csrf_token=csrf)
 
 
 @router.post("/login", response_model=SessionOut)
@@ -89,7 +97,19 @@ async def login(
     user = await auth_service.authenticate(session, body.email, body.password)
     tokens = await auth_service.issue_tokens(session, user)
     csrf = _set_session_cookies(response, tokens)
-    return SessionOut(user=UserOut.model_validate(user), csrf_token=csrf)
+    return SessionOut(user=_user_out(user), csrf_token=csrf)
+
+
+@router.post("/guest", response_model=SessionOut)
+@limiter.limit(auth_limit)
+async def guest(request: Request, response: Response, session: SessionDep) -> SessionOut:
+    """Sign in as the shared, read-only guest (no account needed)."""
+    if not get_settings().allow_guest:
+        raise AppError("guest_closed", "Guest access is disabled", 403)
+    user = await auth_service.guest_user(session)
+    tokens = await auth_service.issue_tokens(session, user)
+    csrf = _set_session_cookies(response, tokens)
+    return SessionOut(user=_user_out(user), csrf_token=csrf)
 
 
 @router.post("/refresh", response_model=SessionOut)
@@ -104,7 +124,7 @@ async def refresh(request: Request, response: Response, session: SessionDep) -> 
         _clear_session_cookies(response)
         raise
     csrf = _set_session_cookies(response, tokens)
-    return SessionOut(user=UserOut.model_validate(user), csrf_token=csrf)
+    return SessionOut(user=_user_out(user), csrf_token=csrf)
 
 
 @router.post("/logout", status_code=204)
@@ -133,4 +153,4 @@ async def me(request: Request, response: Response, user: CurrentUser) -> Session
             samesite="lax",
             domain=s.cookie_domain,
         )
-    return SessionOut(user=UserOut.model_validate(user), csrf_token=csrf)
+    return SessionOut(user=_user_out(user), csrf_token=csrf)

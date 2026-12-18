@@ -13,6 +13,10 @@ const client = vi.hoisted(() => ({
   unwrap: async (p: Promise<{ data: unknown }>) => (await p).data,
 }));
 vi.mock("@/lib/api/client", () => client);
+const auth = vi.hoisted(() => ({ guest: false }));
+vi.mock("@/components/auth/auth-provider", () => ({
+  useAuth: () => ({ user: { role: "viewer", is_guest: auth.guest } }),
+}));
 
 const wrap = (ui: React.ReactNode) =>
   render(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>);
@@ -33,6 +37,18 @@ describe("FeedbackCard", () => {
     expect(client.api.POST).toHaveBeenCalledWith("/api/v1/feedback", {
       body: { forecast_id: 13, verdict: "too_high", comment: "Harvest early" },
     });
+  });
+
+  it("asks guests to sign in instead of showing the form", () => {
+    auth.guest = true;
+    wrap(<FeedbackCard forecasts={[fc(11, 1)]} context="Rice in Bangladesh" />);
+    expect(screen.queryByRole("button", { name: /send feedback/i })).toBeNull();
+    expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login");
+    expect(screen.getByRole("link", { name: "create an account" })).toHaveAttribute(
+      "href",
+      "/register",
+    );
+    auth.guest = false;
   });
 });
 

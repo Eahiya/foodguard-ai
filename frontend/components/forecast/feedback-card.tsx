@@ -2,7 +2,10 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { CheckCircle2, MessageSquare } from "lucide-react";
+import Link from "next/link";
 import * as React from "react";
+
+import { useAuth } from "@/components/auth/auth-provider";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -15,6 +18,7 @@ const MAX = 1000;
 
 /** "Was this forecast right?": a verdict and an optional comment, sent to the analysts. */
 export function FeedbackCard({ forecasts, context }: { forecasts: Forecast[]; context: string }) {
+  const { user } = useAuth();
   const [forecastId, setForecastId] = React.useState(forecasts[0]?.id);
   const [verdict, setVerdict] = React.useState<Verdict | null>(null);
   const [comment, setComment] = React.useState("");
@@ -28,6 +32,33 @@ export function FeedbackCard({ forecasts, context }: { forecasts: Forecast[]; co
   });
 
   if (forecasts.length === 0) return null;
+  if (user?.is_guest)
+    return (
+      <Card>
+        <CardHeader
+          title="Was this forecast right?"
+          description="Analysts review what people see on the ground before each model update."
+        />
+        <CardBody>
+          <p className="text-muted text-sm">
+            <Link
+              href="/login"
+              className="text-navy font-medium underline underline-offset-2 dark:text-[#8fbaf0]"
+            >
+              Sign in
+            </Link>{" "}
+            or{" "}
+            <Link
+              href="/register"
+              className="text-navy font-medium underline underline-offset-2 dark:text-[#8fbaf0]"
+            >
+              create an account
+            </Link>{" "}
+            to send feedback. Guests can look around but not write.
+          </p>
+        </CardBody>
+      </Card>
+    );
   return (
     <Card>
       <CardHeader
