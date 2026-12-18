@@ -27,7 +27,7 @@ IKS_DISCLAIMER = (
 )
 
 
-_PATH = re.compile(r"(?:/[\w.\-]+)+/([\w.\-]+)")
+_PATH = re.compile(r"(?<![:/\w])(?:/[\w.\-]+)+/([\w.\-]+)")  # not inside a URL
 
 
 def public_error(error: str | None) -> str | None:
