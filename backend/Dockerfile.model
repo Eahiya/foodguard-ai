@@ -1,16 +1,18 @@
 # syntax=docker/dockerfile:1
-# Base image for the Vercel API container: Python dependencies plus the Demo Mode model,
-# panel and back-test, built once by .github/workflows/model-image.yml and published to
-# ghcr.io. backend/Dockerfile.vercel starts from it, so a Vercel deploy only adds the API
-# code instead of retraining (about 25 minutes) on every push.
+# Base image for the Vercel API container: Python dependencies plus a built panel, trained
+# model and back-test, built by .github/workflows/model-image.yml and published to ghcr.io.
+# MODE=real (default) downloads the public sources (WFP, World Bank, FAO, Open-Meteo,
+# ACLED via HDX) while building; MODE=demo uses the synthetic Demo Mode data.
+# backend/Dockerfile.vercel starts from it, so a Vercel deploy only adds the API code
+# instead of downloading and retraining on every push.
 FROM python:3.11-slim
 
 LABEL org.opencontainers.image.source=https://github.com/Eahiya/foodguard-ai
-LABEL org.opencontainers.image.description="FoodGuard AI: API dependencies and the Demo Mode model"
+LABEL org.opencontainers.image.description="FoodGuard AI: API dependencies and the trained model"
 LABEL org.opencontainers.image.licenses=MIT
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1 DEMO_MODE=true MPLBACKEND=Agg
+    PIP_DISABLE_PIP_VERSION_CHECK=1 MPLBACKEND=Agg
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends libgomp1 \
@@ -26,9 +28,20 @@ RUN mkdir -p backend/app ml/foodguard_ml \
 COPY ml/ ml/
 RUN mkdir -p ml/data ml/artefacts docs
 
-# Synthetic panel, model bundle and back-test (no database needed at build time).
+ARG MODE=real
+# Panel, model bundle and back-test (no database needed at build time). In real mode the
+# downloads (about 500 MB) are deleted in the same step once the panel is built, so the
+# image holds only the processed tables, not the sources' raw files. The data checks
+# (foodguard_ml/validation.py) stop the build if a source sends broken data.
 # matplotlib (installed above) draws the back-test figures.
 WORKDIR /srv/ml
-RUN DATABASE_URL= python -m foodguard_ml.pipeline --demo build \
- && DATABASE_URL= python -m foodguard_ml.pipeline --demo train --trials 0
-RUN DATABASE_URL= python -m foodguard_ml.pipeline --demo evaluate --trials 0
+RUN set -e; export DATABASE_URL=; \
+    if [ "$MODE" = real ]; then \
+      python -m foodguard_ml.pipeline --real ingest; \
+      python -m foodguard_ml.pipeline --real build; \
+      rm -rf data/raw data/interim; \
+    else \
+      python -m foodguard_ml.pipeline --demo build; \
+    fi; \
+    python -m foodguard_ml.pipeline --$MODE train --trials 0
+RUN DATABASE_URL= python -m foodguard_ml.pipeline --$MODE evaluate --trials 0

@@ -1,4 +1,4 @@
-"""The bootstrap reloads the demo model when the active one's files are not in the image."""
+"""The bootstrap reloads the image's build when the database does not match it."""
 
 from __future__ import annotations
 
@@ -10,28 +10,45 @@ from app.db import bootstrap
 
 
 class _Conn:
-    def __init__(self, row: Any) -> None:
-        self.row = row
+    """Answers the two bootstrap queries: the forecast count, then the active model."""
+
+    def __init__(self, forecasts: int, row: Any) -> None:
+        self.answers = [
+            SimpleNamespace(scalar=lambda: forecasts),
+            SimpleNamespace(first=lambda: row),
+        ]
 
     def execute(self, *_: Any, **__: Any) -> SimpleNamespace:
-        return SimpleNamespace(first=lambda: self.row)
+        return self.answers.pop(0)
 
     def commit(self) -> None:
         pass
 
 
-def test_no_active_demo_model_is_not_missing() -> None:
-    assert bootstrap._active_demo_model_missing(_Conn(None)) is False  # type: ignore[arg-type]
+def _model(tmp_path: Path, demo: bool, files: bool = True) -> SimpleNamespace:
+    d = tmp_path / "foodguard-global" / "v1"
+    if files:
+        d.mkdir(parents=True)
+        (d / "model.joblib").write_bytes(b"")
+    return SimpleNamespace(version="v1", artefact_path=str(d), is_demo=demo)
 
 
-def test_active_model_files_absent_is_missing(tmp_path: Path) -> None:
-    row = SimpleNamespace(version="v-gone", artefact_path=str(tmp_path / "x" / "v-gone"))
-    assert bootstrap._active_demo_model_missing(_Conn(row)) is True  # type: ignore[arg-type]
+def test_empty_database_is_loaded(tmp_path: Path) -> None:
+    assert bootstrap._reload_reason(_Conn(0, None), demo=True) == "the database has no forecasts"  # type: ignore[arg-type]
 
 
-def test_active_model_files_present_is_not_missing(tmp_path: Path) -> None:
-    d = tmp_path / "foodguard-global" / "v-here"
-    d.mkdir(parents=True)
-    (d / "model.joblib").write_bytes(b"")
-    row = SimpleNamespace(version="v-here", artefact_path=str(d))
-    assert bootstrap._active_demo_model_missing(_Conn(row)) is False  # type: ignore[arg-type]
+def test_matching_model_with_files_is_left_alone(tmp_path: Path) -> None:
+    conn = _Conn(96, _model(tmp_path, demo=False))
+    assert bootstrap._reload_reason(conn, demo=False) is None  # type: ignore[arg-type]
+
+
+def test_switching_demo_mode_off_reloads(tmp_path: Path) -> None:
+    conn = _Conn(96, _model(tmp_path, demo=True))
+    reason = bootstrap._reload_reason(conn, demo=False)  # type: ignore[arg-type]
+    assert reason is not None and "DEMO_MODE says real-data" in reason
+
+
+def test_missing_model_files_reload(tmp_path: Path) -> None:
+    conn = _Conn(96, _model(tmp_path, demo=True, files=False))
+    reason = bootstrap._reload_reason(conn, demo=True)  # type: ignore[arg-type]
+    assert reason == "the active model's files are not in this image"

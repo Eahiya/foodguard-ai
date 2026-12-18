@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 from pathlib import Path
 
 import pytest
@@ -221,3 +222,45 @@ def test_demo_model_publishes_forecasts_and_explanations(
     assert bad == 0 and horizons == [1, 3]
     assert len(expl.shap["price"]["top"]) == 10 and "spike" in expl.grouped
     assert "risk of a price spike" in expl.narrative
+
+
+def test_bootstrap_imports_the_download_log_once(
+    db_env: str, sync_engine: Engine, tmp_path: Path
+) -> None:
+    from app.db.bootstrap import import_run_log
+
+    log = tmp_path / "ingestion_runs.jsonl"
+    runs = [
+        {
+            "source": "wfp_hdx",
+            "started_at": "2026-12-01T00:00:00+00:00",
+            "finished_at": "2026-12-01T00:05:00+00:00",
+            "status": "success",
+            "rows": 1200,
+            "error": None,
+            "details": {"countries": 20},
+        },
+        {
+            "source": "acled",
+            "started_at": "2026-12-01T00:06:00+00:00",
+            "finished_at": "2026-12-01T00:06:30+00:00",
+            "status": "unavailable",
+            "rows": 0,
+            "error": "no key",
+            "details": {},
+        },
+    ]
+    log.write_text("\n".join(json.dumps(r) for r in runs) + "\n")
+    with sync_engine.begin() as conn:
+        conn.execute(text("DELETE FROM ingestion_runs"))
+    assert import_run_log(sync_engine, log) == 2
+    assert import_run_log(sync_engine, log) == 0  # a restart does not duplicate them
+    with sync_engine.connect() as conn:
+        rows = conn.execute(
+            text("SELECT source, status, rows, details FROM ingestion_runs ORDER BY started_at")
+        ).all()
+    assert [(r.source, r.status, r.rows) for r in rows] == [
+        ("wfp_hdx", "success", 1200),
+        ("acled", "unavailable", 0),
+    ]
+    assert rows[0].details == {"countries": 20}

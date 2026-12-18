@@ -644,7 +644,7 @@ Replace `example.org` with your domain in all the steps below.
 
 `.env.example` documents every other variable.
 
-### All on Vercel (Demo Mode)
+### All on Vercel
 
 `vercel.json` deploys the whole app as one Vercel project with two
 [Services](https://vercel.com/docs/services) (Beta): the Next.js **frontend**, and the
@@ -654,20 +654,26 @@ to the backend, everything else to the frontend, so the browser talks to one ori
 1. Import the repository as a Vercel project (leave Root Directory empty).
 2. In the project's **Storage** tab, add a **Neon** Postgres database. It sets
    `DATABASE_URL` and `DATABASE_URL_UNPOOLED`; the backend uses the unpooled one.
-3. Add these environment variables: `ENVIRONMENT=production`, `DEMO_MODE=true`,
+3. Add these environment variables: `ENVIRONMENT=production`, `DEMO_MODE=false` (real
+   data; `true` for the synthetic demo),
    `NEXT_PUBLIC_API_URL=/`, `CACHE_BACKEND=memory`, `RATE_LIMIT_STORAGE=memory://`, a long
    random `JWT_SECRET`, and `ADMIN_PASSWORD`, `ANALYST_PASSWORD`, `VIEWER_PASSWORD`
    (add `SEED_RESET_PASSWORDS=true` to change them later on an existing database).
 4. Deploy. The backend image starts from `ghcr.io/<owner>/<repo>-model`, which the
    **Model image** GitHub Action (`.github/workflows/model-image.yml`) builds from
-   `backend/Dockerfile.model` whenever `ml/` changes: dependencies, Demo Mode panel, model
-   and back-test. Make that package public once (GitHub → Packages → package settings →
+   `backend/Dockerfile.model` whenever `ml/` changes: dependencies, a fresh download of
+   the real data (raw files are not kept in the image), the model and its back-test
+   (build argument `MODE=demo` builds the synthetic demo instead). If WFP cannot be reached the build fails and the previous image
+   stays; any other source may fail without stopping it. Make that package public once (GitHub → Packages → package settings →
    Change visibility) so Vercel can pull it; in a fork, also change `MODEL_IMAGE` in
    `backend/Dockerfile.vercel`. A deploy then takes a few minutes instead of retraining
    (about 25 minutes). To redeploy automatically when a new model is published, add a
    Vercel deploy hook URL as the `VERCEL_DEPLOY_HOOK` repository secret.
-   On its first start the backend migrates the database and loads them
-   (`python -m app.db.bootstrap`, about 10 seconds; later starts skip it).
+   On start the backend migrates the database and loads the build that matches
+   the image (`python -m app.db.bootstrap`). It reloads only when the database is
+   empty, `DEMO_MODE` changed, or the image holds a newer model; it also copies the
+   image's download log into the database so the Data page shows when each source was
+   last fetched. `DEMO_MODE` must match the image's mode.
 
 Limits of this setup: there is no Redis and no Celery worker, so the cache is per
 instance and the Admin page's refresh and retrain jobs do not run. For real data and the
