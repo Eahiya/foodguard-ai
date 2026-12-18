@@ -1,7 +1,10 @@
 name: Model image
 
-# Builds the Demo Mode model once and publishes it as the base image for the Vercel API
-# container (backend/Dockerfile.vercel), so Vercel deploys don't retrain on every push.
+# Downloads the real data, trains and back-tests the model, and publishes it as the base
+# image for the Vercel API container (backend/Dockerfile.vercel), so Vercel deploys don't
+# retrain on every push. Runs when the model code changes and once a month, on the 8th,
+# after the World Bank Pink Sheet (first days of the month) and FAO's index (first
+# Friday) are out.
 on:
   push:
     branches: [main]
@@ -10,6 +13,8 @@ on:
       - "backend/pyproject.toml"
       - "backend/Dockerfile.model"
       - ".github/workflows/model-image.yml"
+  schedule:
+    - cron: "17 6 8 * *"
   workflow_dispatch:
 
 concurrency:
@@ -40,6 +45,9 @@ jobs:
           context: .
           file: backend/Dockerfile.model
           push: true
+          # A new value each run, so the download step is never taken from the cache.
+          build-args: |
+            DATA_RUN=${{ github.run_id }}
           tags: |
             ${{ steps.img.outputs.name }}:latest
             ${{ steps.img.outputs.name }}:${{ github.sha }}

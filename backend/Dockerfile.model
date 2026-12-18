@@ -29,13 +29,15 @@ COPY ml/ ml/
 RUN mkdir -p ml/data ml/artefacts docs
 
 ARG MODE=real
+# Changes on every CI run so the downloads below always run afresh.
+ARG DATA_RUN=local
 # Panel, model bundle and back-test (no database needed at build time). In real mode the
 # downloads (about 500 MB) are deleted in the same step once the panel is built, so the
 # image holds only the processed tables, not the sources' raw files. The data checks
 # (foodguard_ml/validation.py) stop the build if a source sends broken data.
 # matplotlib (installed above) draws the back-test figures.
 WORKDIR /srv/ml
-RUN set -e; export DATABASE_URL=; \
+RUN set -e; export DATABASE_URL=; echo "data run $DATA_RUN"; \
     if [ "$MODE" = real ]; then \
       python -m foodguard_ml.pipeline --real ingest; \
       python -m foodguard_ml.pipeline --real build; \

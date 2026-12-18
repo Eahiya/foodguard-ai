@@ -667,8 +667,11 @@ to the backend, everything else to the frontend, so the browser talks to one ori
    stays; any other source may fail without stopping it. Make that package public once (GitHub → Packages → package settings →
    Change visibility) so Vercel can pull it; in a fork, also change `MODEL_IMAGE` in
    `backend/Dockerfile.vercel`. A deploy then takes a few minutes instead of retraining
-   (about 25 minutes). To redeploy automatically when a new model is published, add a
-   Vercel deploy hook URL as the `VERCEL_DEPLOY_HOOK` repository secret.
+   (about 25 minutes). The Action also runs on the 8th of every month to fetch the new
+   month's data and retrain. To redeploy automatically when a new model is published,
+   create a deploy hook for `main` (Vercel → Project → Settings → Git → Deploy Hooks)
+   and add its URL as the `VERCEL_DEPLOY_HOOK` repository secret (GitHub → Settings →
+   Secrets and variables → Actions).
    On start the backend migrates the database and loads the build that matches
    the image (`python -m app.db.bootstrap`). It reloads only when the database is
    empty, `DEMO_MODE` changed, or the image holds a newer model; it also copies the
