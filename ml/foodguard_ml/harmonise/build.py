@@ -31,6 +31,7 @@ from foodguard_ml.schemas import (
     GLOBAL_DRIVER_COLUMNS,
     PANEL_COLUMNS,
 )
+from foodguard_ml.validation import validate_harmonised
 
 logger = logging.getLogger(__name__)
 
@@ -158,7 +159,12 @@ def build_real() -> BuildResult:
 def write_outputs(
     result: BuildResult, processed: Path | None = None, docs: Path | None = None
 ) -> None:
-    """Save the processed tables, the series choices and ``docs/coverage.csv``."""
+    """Check the four harmonised tables (``foodguard_ml.validation``), then save them, the
+    series choices and ``docs/coverage.csv``. Nothing is written if a check fails."""
+    validate_harmonised(result.panel[PANEL_COLUMNS], "panel")
+    validate_harmonised(result.global_drivers, "global_drivers")
+    validate_harmonised(result.country_drivers, "country_drivers")
+    validate_harmonised(result.country_annual, "country_annual")
     processed = processed or config.PROCESSED_DIR
     docs = docs or config.DOCS_DIR
     processed.mkdir(parents=True, exist_ok=True)

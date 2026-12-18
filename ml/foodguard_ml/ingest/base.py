@@ -26,6 +26,7 @@ from sqlalchemy import insert, update
 
 from foodguard_ml import config
 from foodguard_ml.db import get_engine, reflect
+from foodguard_ml.validation import validate_source
 
 logger = logging.getLogger(__name__)
 
@@ -194,7 +195,10 @@ def ingestion_run(source: str, log_path: Path | None = None) -> Iterator[RunReco
 
 
 def save_interim(df: pd.DataFrame, name: str) -> Path:
-    """Write a parsed (not yet harmonised) table to ``ml/data/interim/<name>.parquet``."""
+    """Check a parsed (not yet harmonised) table, then write it to
+    ``ml/data/interim/<name>.parquet``. A table that breaks its data contract
+    (``foodguard_ml.validation``) raises ``DataValidationError`` and is not written."""
+    validate_source(df, name)
     config.INTERIM_DIR.mkdir(parents=True, exist_ok=True)
     path = config.INTERIM_DIR / f"{name}.parquet"
     df.to_parquet(path, index=False)

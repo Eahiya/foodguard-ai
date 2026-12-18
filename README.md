@@ -459,6 +459,13 @@ jobs from the Admin page (**Run ingest**, **Retrain models**).
 Raw downloads are cached under `ml/data/raw/` with their retrieval date, and every run is
 logged to MLflow.
 
+Every table is checked before it is saved (`ml/foodguard_ml/validation.py`, using
+[pandera](https://pandera.readthedocs.io)): each source's parsed download, and the four
+harmonised tables. The checks reject values that cannot be right, such as a negative price,
+a country code that is not three capital letters, a month in the future or two rows for one
+country and month. A table that fails is not saved, and the run stops with a list of every
+broken rule and a few offending values.
+
 ## Local development
 
 You need Python 3.11, Node 22 and Docker (only for Postgres and Redis).
@@ -749,6 +756,11 @@ EXTRA_CA_FILE=/path/to/ca-bundle.pem docker compose -f docker-compose.yml -f doc
 
 **The Models page has no metrics.** The back-test takes a few minutes after the first
 start; the page shows its progress. Run `make evaluate` to run it in the foreground.
+
+**The pipeline stops with `DataValidationError`.** A source sent data that breaks its
+contract, usually because it changed its format. The message names the table, the
+column, the rule and example values. Check the source's raw file under `ml/data/raw/`; if
+the values are genuine, widen the rule in `ml/foodguard_ml/validation.py`.
 
 **Port 3000, 5432, 6379 or 8000 is already in use.** Stop the program using it, or
 change the left-hand side of that service's port mapping in `docker-compose.yml`.

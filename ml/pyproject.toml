@@ -21,6 +21,8 @@ dependencies = [
   "statsmodels>=0.14.4",
   # Same minor version as the MLflow UI image in docker-compose.yml (file store format).
   "mlflow-skinny>=2.19,<2.20",
+  # Data contracts checked on every source table and harmonised table (validation.py).
+  "pandera>=0.24",
 ]
 
 [project.optional-dependencies]
