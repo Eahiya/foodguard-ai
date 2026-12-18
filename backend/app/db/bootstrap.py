@@ -51,7 +51,17 @@ def main() -> None:
             subprocess.run([sys.executable, "-m", "app.db.seed"], check=True)
             demo = get_settings().demo_mode
             reason = _reload_reason(conn, demo)
-            if reason is None:
+            image_mode = _image_mode()
+            if reason is not None and image_mode is not None and image_mode != demo:
+                logger.error(
+                    "bootstrap: %s, but this image holds the %s build: set DEMO_MODE=%s or "
+                    "use an image built with MODE=%s; keeping the data already loaded",
+                    reason,
+                    _mode(image_mode),
+                    str(image_mode).lower(),
+                    "demo" if demo else "real",
+                )
+            elif reason is None:
                 logger.info("bootstrap: the active model and its data are loaded; nothing to do")
             else:
                 logger.info("bootstrap: %s; loading the %s build", reason, _mode(demo))
@@ -61,6 +71,17 @@ def main() -> None:
             conn.execute(text("SELECT pg_advisory_unlock(:id)"), {"id": LOCK_ID})
             conn.commit()
     engine.dispose()
+
+
+def _image_mode() -> bool | None:
+    """True when the build in this image is Demo Mode, False when real, None if absent."""
+    from foodguard_ml import config
+
+    try:
+        notes = json.loads((config.PROCESSED_DIR / "build_notes.json").read_text())
+    except (OSError, ValueError):
+        return None
+    return bool(notes.get("mode") == "demo")
 
 
 def _mode(demo: bool) -> str:

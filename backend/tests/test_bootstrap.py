@@ -6,6 +6,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
+import pytest
+
 from app.db import bootstrap
 
 
@@ -52,3 +54,14 @@ def test_missing_model_files_reload(tmp_path: Path) -> None:
     conn = _Conn(96, _model(tmp_path, demo=True, files=False))
     reason = bootstrap._reload_reason(conn, demo=True)  # type: ignore[arg-type]
     assert reason == "the active model's files are not in this image"
+
+
+def test_image_mode_reads_the_build_notes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from foodguard_ml import config
+
+    monkeypatch.setattr(config, "PROCESSED_DIR", tmp_path)
+    assert bootstrap._image_mode() is None
+    (tmp_path / "build_notes.json").write_text('{"mode": "real"}')
+    assert bootstrap._image_mode() is False
+    (tmp_path / "build_notes.json").write_text('{"mode": "demo"}')
+    assert bootstrap._image_mode() is True
