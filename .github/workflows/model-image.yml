@@ -58,5 +58,10 @@ jobs:
       - name: Redeploy on Vercel
         env:
           HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
-        if: env.HOOK != ''
-        run: curl -fsS -X POST "$HOOK" > /dev/null
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "No VERCEL_DEPLOY_HOOK secret: the site keeps its model until the next deploy." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          curl -fsS -X POST "$HOOK" > /dev/null
+          echo "Asked Vercel to redeploy with the new model." >> "$GITHUB_STEP_SUMMARY"
