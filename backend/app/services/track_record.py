@@ -16,12 +16,12 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
-from sqlalchemy import select, tuple_
+from sqlalchemy import func, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import Country, FeaturesMonthly, ForecastArchive, PanelMonthly
 from app.schemas.data import TrackHorizon, TrackRecordItem, TrackRecordOut, TrackSpike
-from app.services.common import active_version
+from app.services.common import STALE_MONTHS, active_version
 from app.services.models import INTERVAL_MODEL
 from app.services.replays import _mode
 from foodguard_ml import config as ml_config
@@ -64,8 +64,11 @@ def score(
     latest: Mapping[tuple[str, str], date],
     bands: Mapping[tuple[str, str, date], int | None],
     threshold: float,
+    current_from: date | None = None,
 ) -> dict[str, Any]:
-    """Score archived forecasts. Pure: the database reads happen in ``track_record``."""
+    """Score archived forecasts. Pure: the database reads happen in ``track_record``.
+    A series whose last price is older than ``current_from`` has stopped reporting, so its
+    unscored forecasts will never be scored and do not count as waiting."""
     rows = list(archive)
     items: list[dict[str, Any]] = []
     pending: list[date] = []
@@ -81,7 +84,8 @@ def score(
         actual = obs.price(f.price_basis) if obs is not None and not obs.imputed else None
         if actual is None:
             last = latest.get(key)
-            if last is None or f.target_month > last:
+            stopped = last is not None and current_from is not None and last < current_from
+            if not stopped and (last is None or f.target_month > last):
                 pending.append(f.target_month)
             else:
                 unscored += 1
@@ -223,7 +227,11 @@ async def track_record(
             bands[(i3, com, month)] = None if pd.isna(b) else int(b)
 
     threshold = ml_config.SPIKE_THRESHOLD
-    scored = score(archive, prices, latest, bands, threshold)
+    newest = await session.scalar(
+        select(func.max(PanelMonthly.month)).where(PanelMonthly.is_demo == demo)
+    )
+    current = add_months(newest, -STALE_MONTHS) if newest else None
+    scored = score(archive, prices, latest, bands, threshold, current)
     mv = await active_version(session)
     bt = _backtest(mv.metrics or {}, (mv.config or {}).get("point_model")) if mv else {}
     horizons = [TrackHorizon(**h, **bt.get(h["horizon"], {})) for h in scored.pop("horizons")]

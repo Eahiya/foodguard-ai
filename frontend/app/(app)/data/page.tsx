@@ -24,6 +24,8 @@ const SOURCE_NAMES: Record<string, string> = {
   era5: "Copernicus ERA5 climate",
   open_meteo: "Open-Meteo climate",
   acled: "ACLED conflict events",
+  acled_api: "ACLED conflict events (API)",
+  acled_hdx: "ACLED conflict events (HDX)",
   wdi_fx: "World Bank exchange rates",
 };
 const sourceName = (s: string) => SOURCE_NAMES[s] ?? s;

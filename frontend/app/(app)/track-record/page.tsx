@@ -52,7 +52,7 @@ function Status({ data }: { data: TrackRecord }) {
           <Stat
             label="Not scorable"
             value={String(data.unscored)}
-            note="No observed price for the target month"
+            note="No price for the target month, or the series stopped reporting"
           />
         </dl>
         {data.first_published && (

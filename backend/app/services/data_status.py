@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -23,6 +25,26 @@ IKS_DISCLAIMER = (
     "Indigenous and local knowledge is shown as seasonal context only. Calendars are "
     "approximate (general agricultural calendars); refine them with local sources."
 )
+
+
+_PATH = re.compile(r"(?:/[\w.\-]+)+/([\w.\-]+)")
+
+
+def public_error(error: str | None) -> str | None:
+    """A run's error as visitors may see it: the last line of a traceback (the exception
+    itself, not the code that raised it), with server paths cut to their file name."""
+    if not error:
+        return error
+    lines = [line.strip() for line in error.strip().splitlines() if line.strip()]
+    text = lines[-1] if error.lstrip().startswith("Traceback") and lines else error.strip()
+    return _PATH.sub(r"\1", text)
+
+
+def _public(run: IngestionRunOut) -> IngestionRunOut:
+    run.error = public_error(run.error)
+    if isinstance(run.details, dict) and isinstance(run.details.get("note"), str):
+        run.details = {**run.details, "note": public_error(run.details["note"])}
+    return run
 
 
 async def status(session: AsyncSession, runs_limit: int = 50) -> DataStatusOut:
@@ -60,7 +82,7 @@ async def status(session: AsyncSession, runs_limit: int = 50) -> DataStatusOut:
         demo_mode=get_settings().demo_mode,
         data_is_demo=bool(demo),
         latest_month=latest,
-        runs=[IngestionRunOut.model_validate(r) for r in runs],
+        runs=[_public(IngestionRunOut.model_validate(r)) for r in runs],
         freshness=freshness,
         coverage=await coverage(session),
     )

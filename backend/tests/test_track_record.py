@@ -102,3 +102,14 @@ def test_score_uses_the_price_basis_and_handles_nothing() -> None:
     assert empty["matured"] == 0 and empty["next_maturity"] is None
     assert all(h["coverage_80"] is None for h in empty["horizons"])
     assert empty["spike"]["brier"] is None
+
+
+def test_a_series_that_stopped_reporting_is_not_waiting() -> None:
+    last = date(2021, 10, 15)
+    archive = [fc(last, 1, 100.0), fc(last, 3, 100.0)]
+    prices = months(("2021-10-15", 100.0, False))
+    latest = {("BGD", "rice"): last}
+    still_current = score(archive, prices, latest, {}, threshold=0.5)
+    assert still_current["pending"] == 2 and still_current["next_maturity"] == date(2021, 11, 15)
+    stopped = score(archive, prices, latest, {}, threshold=0.5, current_from=date(2026, 6, 15))
+    assert (stopped["pending"], stopped["unscored"], stopped["next_maturity"]) == (0, 2, None)
