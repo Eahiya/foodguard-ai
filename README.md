@@ -564,6 +564,7 @@ The ones you are most likely to change:
 | `ENVIRONMENT` | `development` | `production` turns on Secure cookies and HSTS, and refuses placeholder passwords |
 | `JWT_SECRET` | placeholder | secret that signs session tokens: **change it** |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ANALYST_PASSWORD`, `VIEWER_PASSWORD` | `change-me-…` | the three seeded accounts: **change the passwords** |
+| `SLOW_REQUEST_MS` | `1000` | Requests slower than this are logged as warnings |
 | `SEED_RESET_PASSWORDS` | `false` | `true`: set those three accounts' passwords back to these values on every start (public demo sites) |
 | `FRONTEND_ORIGIN` | `http://localhost:3000` | the only browser origin CORS allows |
 | `NEXT_PUBLIC_API_URL` | `http://localhost:8000` | where the browser reaches the API (fixed at build time) |
@@ -736,6 +737,15 @@ If you change `NEXT_PUBLIC_API_URL` later, redeploy: the value is fixed at build
 - For real data, set `DEMO_MODE=false` and the CDS and ACLED variables on the backend,
   then press **Run ingest** and then **Retrain models** on the Admin page. Promote the new model on the
   Models page once you have compared its metrics.
+- Watch it from the Admin page's **System status** panel: database, active model, newest
+  data month, last ingestion run, and this server instance's request count, server-error
+  rate, median and 95th-percentile response time per route, and its last 20 server
+  errors with their request IDs. The figures are kept in memory per instance and reset
+  on restart. For history, search the logs: the API writes one JSON line per request
+  (`method`, `route`, `status`, `duration_ms`, `request_id`). Requests slower than
+  `SLOW_REQUEST_MS` (default 1000) are logged as warnings, and an unhandled error is
+  logged with its traceback and request ID. Every response carries that ID in the
+  `X-Request-ID` header, so a user can quote it when reporting a problem.
 - The `all` role suits a small deployment. If the background worker stops, the API
   keeps serving, but jobs stay pending until you restart the service. For a larger
   deployment, run the same image three times with the roles `api`, `worker` and `beat`,

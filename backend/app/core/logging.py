@@ -15,6 +15,9 @@ from datetime import UTC, datetime
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.requests import Request
 from starlette.responses import Response
+from starlette.types import ASGIApp
+
+from app.core.metrics import metrics
 
 request_id_ctx: ContextVar[str] = ContextVar("request_id", default="-")
 
@@ -55,33 +58,59 @@ def configure_logging(level: str = "INFO") -> None:
 access_logger = logging.getLogger("foodguard.access")
 
 
+def route_template(request: Request) -> str:
+    """The matched route's path template (``/api/v1/countries/{iso3}``), so statistics
+    group by endpoint, not by every country code; ``unmatched`` for unknown paths."""
+    if request.scope.get("route") is None:
+        return "unmatched"
+    # Rebuild from the real path: the route's own ``path`` leaves out router prefixes.
+    parts = request.url.path.split("/")
+    names = {str(v): k for k, v in request.scope.get("path_params", {}).items()}
+    return "/".join(f"{{{names[p]}}}" if p in names else p for p in parts)
+
+
 class RequestIdMiddleware(BaseHTTPMiddleware):
-    """Attach a request ID to logs and the response, and write one access-log line.
+    """Attach a request ID to logs and the response, write one access-log line and
+    record the request in ``app.core.metrics``.
 
     The ID comes from the client's `X-Request-ID` header or is a new UUID. Uvicorn's own
     access log is turned off (`--no-access-log`) because it runs after the ID is cleared.
+    An unhandled error is logged here, while the request ID is still set; requests slower
+    than ``slow_ms`` are logged as warnings.
     """
+
+    def __init__(self, app: ASGIApp, slow_ms: float = 1000.0) -> None:
+        super().__init__(app)
+        self.slow_ms = slow_ms
 
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         rid = request.headers.get(REQUEST_ID_HEADER) or uuid.uuid4().hex
         token = request_id_ctx.set(rid)
         start = time.perf_counter()
         status = 500
+        error: str | None = None
         try:
             response = await call_next(request)
             status = response.status_code
+        except Exception as exc:
+            error = f"{type(exc).__name__}: {exc}"[:300]
+            access_logger.exception("Unhandled error")
+            raise
         finally:
-            access_logger.info(
-                "request",
-                extra={
-                    "extra_fields": {
-                        "method": request.method,
-                        "path": request.url.path,
-                        "status": status,
-                        "duration_ms": round((time.perf_counter() - start) * 1000, 1),
-                    }
-                },
-            )
+            duration = round((time.perf_counter() - start) * 1000, 1)
+            route = route_template(request)
+            fields = {
+                "method": request.method,
+                "path": request.url.path,
+                "route": route,
+                "status": status,
+                "duration_ms": duration,
+            }
+            if duration >= self.slow_ms:
+                access_logger.warning("slow request", extra={"extra_fields": fields})
+            else:
+                access_logger.info("request", extra={"extra_fields": fields})
+            metrics.record(request.method, route, status, duration, rid, error)
             request_id_ctx.reset(token)
         response.headers[REQUEST_ID_HEADER] = rid
         return response

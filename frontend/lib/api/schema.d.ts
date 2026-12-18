@@ -816,6 +816,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/system/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Status
+         * @description Build, database, active model, newest data month, last ingestion run, and this
+         *     instance's request counts, error rate and response times per route (not cached).
+         */
+        get: operations["status_api_v1_system_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/track-record": {
         parameters: {
             query?: never;
@@ -1723,6 +1744,15 @@ export interface components {
             /** State */
             state: string;
         };
+        /** LastIngestOut */
+        LastIngestOut: {
+            /** Finished At */
+            finished_at: string | null;
+            /** Source */
+            source: string;
+            /** Status */
+            status: string;
+        };
         /** LoginRequest */
         LoginRequest: {
             /** Email */
@@ -1948,6 +1978,22 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** RecentErrorOut */
+        RecentErrorOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Error */
+            error?: string | null;
+            /** Request Id */
+            request_id: string;
+            /** Route */
+            route: string;
+            /** Status */
+            status: number;
+        };
         /** RegisterRequest */
         RegisterRequest: {
             /** Email */
@@ -2092,6 +2138,31 @@ export interface components {
             /** Warned Share */
             warned_share: number | null;
         };
+        /**
+         * RequestsOut
+         * @description This API instance's requests since it started (see ``app.core.metrics``).
+         */
+        RequestsOut: {
+            /** Client Errors */
+            client_errors: number;
+            /** Error Rate */
+            error_rate: number;
+            /** Instance Id */
+            instance_id: string;
+            /** Recent Errors */
+            recent_errors: components["schemas"]["RecentErrorOut"][];
+            /** Requests */
+            requests: number;
+            /** Routes */
+            routes: components["schemas"]["RouteStatsOut"][];
+            /** Server Errors */
+            server_errors: number;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+        };
         /** RetrainRequest */
         RetrainRequest: {
             /**
@@ -2099,6 +2170,23 @@ export interface components {
              * @description Optuna trials
              */
             trials?: number | null;
+        };
+        /** RouteStatsOut */
+        RouteStatsOut: {
+            /** Client Errors */
+            client_errors: number;
+            /** Count */
+            count: number;
+            /** Max Ms */
+            max_ms: number;
+            /** P50 Ms */
+            p50_ms: number;
+            /** P95 Ms */
+            p95_ms: number;
+            /** Route */
+            route: string;
+            /** Server Errors */
+            server_errors: number;
         };
         /** RuleCreated */
         RuleCreated: {
@@ -2247,6 +2335,27 @@ export interface components {
             model_version: string | null;
             /** Spike Roc Auc */
             spike_roc_auc: number | null;
+        };
+        /** SystemStatusOut */
+        SystemStatusOut: {
+            /** Database */
+            database: string;
+            /** Demo Mode */
+            demo_mode: boolean;
+            /** Environment */
+            environment: string;
+            /** Git Sha */
+            git_sha: string;
+            last_ingest: components["schemas"]["LastIngestOut"] | null;
+            /** Latest Data Month */
+            latest_data_month: string | null;
+            /** Model Published At */
+            model_published_at: string | null;
+            /** Model Version */
+            model_version: string | null;
+            requests: components["schemas"]["RequestsOut"];
+            /** Version */
+            version: string;
         };
         /** TrackHorizon */
         TrackHorizon: {
@@ -3799,6 +3908,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SummaryOut"];
+                };
+            };
+        };
+    };
+    status_api_v1_system_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemStatusOut"];
                 };
             };
         };

@@ -47,6 +47,8 @@ class Settings(BaseSettings):
 
     demo_mode: bool = True
     log_level: str = "INFO"
+    # Requests slower than this are logged as warnings ("slow request").
+    slow_request_ms: int = 1000
 
     # Auth: short-lived access token, rotating refresh token (both httpOnly cookies).
     access_token_minutes: int = 15

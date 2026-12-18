@@ -24,6 +24,7 @@ export type AlertsPage = S["AlertsPage"];
 export type AlertRule = S["AlertRuleOut"];
 export type AlertRuleIn = S["AlertRuleIn"];
 export type Job = S["JobOut"];
+export type SystemStatus = S["SystemStatusOut"];
 export type AuditEntry = S["AuditLogOut"];
 export type WhatIfRequest = S["WhatIfRequest"];
 export type WhatIfResponse = S["WhatIfResponse"];

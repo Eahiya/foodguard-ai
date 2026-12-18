@@ -138,6 +138,14 @@ export const useJobs = (poll: boolean) =>
     refetchInterval: poll ? 3000 : false,
   });
 
+/** Admin system status; refreshed every 30 s while the page is open. */
+export const useSystemStatus = () =>
+  useQuery({
+    queryKey: ["system-status"],
+    queryFn: () => unwrap(api.GET("/api/v1/system/status")),
+    refetchInterval: 30_000,
+  });
+
 export const useReplays = (filters: { iso3?: string; commodity?: string }) =>
   useQuery({
     queryKey: ["replays", filters.iso3 ?? null, filters.commodity ?? null],

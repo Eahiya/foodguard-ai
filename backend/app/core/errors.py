@@ -60,5 +60,5 @@ def register_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(Exception)
     async def _unhandled(_: Request, exc: Exception) -> JSONResponse:
-        logger.exception("Unhandled error")
+        # Already logged, with its request ID, by RequestIdMiddleware.
         return JSONResponse(error_body("internal_error", "Internal server error"), 500)

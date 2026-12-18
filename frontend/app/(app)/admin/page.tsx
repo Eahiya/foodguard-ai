@@ -1,7 +1,15 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { DownloadCloud, RefreshCw, ScrollText, Search, Users, Workflow } from "lucide-react";
+import {
+  Activity,
+  DownloadCloud,
+  RefreshCw,
+  ScrollText,
+  Search,
+  Users,
+  Workflow,
+} from "lucide-react";
 import * as React from "react";
 
 import { useAuth } from "@/components/auth/auth-provider";
@@ -14,9 +22,9 @@ import { Input, Select } from "@/components/ui/form";
 import { EmptyState, ErrorState, QueryState } from "@/components/ui/states";
 import { Table, Td, Th } from "@/components/ui/table";
 import { api, unwrap } from "@/lib/api/client";
-import { useAuditLog, useJobs, useUsers } from "@/lib/api/hooks";
-import type { Job, Role, User } from "@/lib/api/types";
-import { formatDateTime } from "@/lib/format";
+import { useAuditLog, useJobs, useSystemStatus, useUsers } from "@/lib/api/hooks";
+import type { Job, Role, SystemStatus, User } from "@/lib/api/types";
+import { formatDateTime, formatMonth, formatPct } from "@/lib/format";
 
 const ROLES: Role[] = ["viewer", "analyst", "admin"];
 const RUNNING = new Set(["PENDING", "STARTED", "PROGRESS", "RETRY"]);
@@ -392,11 +400,153 @@ function AuditCard() {
   );
 }
 
+function Stat({ label, value, note }: { label: string; value: React.ReactNode; note?: string }) {
+  return (
+    <div className="border-line rounded-lg border p-3 sm:p-4">
+      <p className="text-muted text-xs font-medium tracking-wide uppercase">{label}</p>
+      <p className="text-ink mt-1 text-lg font-semibold tabular-nums">{value}</p>
+      {note && <p className="text-muted mt-0.5 text-xs">{note}</p>}
+    </div>
+  );
+}
+
+function SystemCard() {
+  const q = useSystemStatus();
+  return (
+    <Card>
+      <CardHeader
+        icon={Activity}
+        title="System status"
+        description="Database, model, data freshness, and this server's requests, errors and response times. Refreshes every 30 seconds."
+      />
+      <CardBody>
+        <QueryState query={q}>
+          {(s: SystemStatus) => {
+            const r = s.requests;
+            const failing = r.server_errors > 0;
+            return (
+              <div className="space-y-5">
+                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                  <Stat
+                    label="Database"
+                    value={
+                      <Badge tone={s.database === "ok" ? "leaf" : "crimson"}>
+                        {s.database === "ok" ? "Connected" : "Unavailable"}
+                      </Badge>
+                    }
+                  />
+                  <Stat
+                    label="Active model"
+                    value={<span className="text-sm break-all">{s.model_version ?? "None"}</span>}
+                    note={
+                      s.model_published_at
+                        ? `Published ${formatDateTime(s.model_published_at)}`
+                        : undefined
+                    }
+                  />
+                  <Stat
+                    label="Newest data"
+                    value={formatMonth(s.latest_data_month)}
+                    note={
+                      s.last_ingest
+                        ? `Last ingest: ${s.last_ingest.source}, ${s.last_ingest.status}, ${formatDateTime(s.last_ingest.finished_at)}`
+                        : s.demo_mode
+                          ? "Demo Mode: synthetic data"
+                          : "No ingestion run yet"
+                    }
+                  />
+                  <Stat
+                    label="Server errors"
+                    value={
+                      <span className={failing ? "text-risk-crisis" : undefined}>
+                        {r.server_errors.toLocaleString()} ({formatPct(r.error_rate, 1)})
+                      </span>
+                    }
+                    note={`${r.requests.toLocaleString()} requests, ${r.client_errors.toLocaleString()} client errors`}
+                  />
+                </div>
+                <p className="text-muted text-xs">
+                  Request figures cover this server instance (#{r.instance_id}) since{" "}
+                  {formatDateTime(r.started_at)}. Hosts that run several instances, such as Vercel,
+                  keep separate figures per instance; every request is also in the logs, with its
+                  request ID. Version {s.version}
+                  {s.git_sha && s.git_sha !== "unknown" ? ` (${s.git_sha.slice(0, 7)})` : ""},{" "}
+                  {s.environment}.
+                </p>
+                <div>
+                  <h3 className="text-ink mb-2 text-sm font-semibold">Slowest routes</h3>
+                  {r.routes.length === 0 ? (
+                    <EmptyState title="No requests recorded yet" />
+                  ) : (
+                    <Table caption="Response times per route, slowest first (95th percentile)">
+                      <thead>
+                        <tr>
+                          <Th>Route</Th>
+                          <Th className="text-right">Requests</Th>
+                          <Th className="text-right">Median</Th>
+                          <Th className="text-right">95th pct.</Th>
+                          <Th className="text-right">Errors</Th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {r.routes.slice(0, 8).map((x) => (
+                          <tr key={x.route}>
+                            <Td className="font-mono text-xs break-all">{x.route}</Td>
+                            <Td className="text-right tabular-nums">{x.count}</Td>
+                            <Td className="text-right tabular-nums">{Math.round(x.p50_ms)} ms</Td>
+                            <Td className="text-right tabular-nums">{Math.round(x.p95_ms)} ms</Td>
+                            <Td className="text-right tabular-nums">
+                              {x.server_errors > 0 ? (
+                                <span className="text-risk-crisis">{x.server_errors}</span>
+                              ) : (
+                                x.server_errors
+                              )}
+                            </Td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </Table>
+                  )}
+                </div>
+                <div>
+                  <h3 className="text-ink mb-2 text-sm font-semibold">Recent server errors</h3>
+                  {r.recent_errors.length === 0 ? (
+                    <p className="text-muted text-sm">None since this instance started.</p>
+                  ) : (
+                    <ul className="divide-line divide-y text-sm">
+                      {r.recent_errors.map((e) => (
+                        <li key={e.request_id + e.at} className="py-2">
+                          <p className="text-ink">
+                            <span className="font-mono text-xs">{e.route}</span>: {e.status}
+                            {e.error ? ` ${e.error}` : ""}
+                          </p>
+                          <p className="text-muted text-xs">
+                            {formatDateTime(e.at)}, request ID{" "}
+                            <code className="font-mono select-all">{e.request_id}</code>
+                          </p>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
+            );
+          }}
+        </QueryState>
+      </CardBody>
+    </Card>
+  );
+}
+
 export default function AdminPage() {
   return (
     <RequireAuth role="admin">
-      <PageHeader title="Admin" description="Users, background jobs and the audit trail." />
+      <PageHeader
+        title="Admin"
+        description="System status, background jobs, users and the audit trail."
+      />
       <div className="space-y-6">
+        <SystemCard />
         <JobsCard />
         <UsersCard />
         <AuditCard />

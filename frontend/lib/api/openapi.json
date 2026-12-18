@@ -2222,6 +2222,37 @@
         "title": "JobOut",
         "type": "object"
       },
+      "LastIngestOut": {
+        "properties": {
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "status",
+          "finished_at"
+        ],
+        "title": "LastIngestOut",
+        "type": "object"
+      },
       "LoginRequest": {
         "properties": {
           "email": {
@@ -2885,6 +2916,46 @@
         "title": "Page[UserOut]",
         "type": "object"
       },
+      "RecentErrorOut": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          },
+          "route": {
+            "title": "Route",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "at",
+          "route",
+          "status",
+          "request_id"
+        ],
+        "title": "RecentErrorOut",
+        "type": "object"
+      },
       "RegisterRequest": {
         "properties": {
           "email": {
@@ -3282,6 +3353,62 @@
         "title": "ReplaysOut",
         "type": "object"
       },
+      "RequestsOut": {
+        "description": "This API instance's requests since it started (see ``app.core.metrics``).",
+        "properties": {
+          "client_errors": {
+            "title": "Client Errors",
+            "type": "integer"
+          },
+          "error_rate": {
+            "title": "Error Rate",
+            "type": "number"
+          },
+          "instance_id": {
+            "title": "Instance Id",
+            "type": "string"
+          },
+          "recent_errors": {
+            "items": {
+              "$ref": "#/components/schemas/RecentErrorOut"
+            },
+            "title": "Recent Errors",
+            "type": "array"
+          },
+          "requests": {
+            "title": "Requests",
+            "type": "integer"
+          },
+          "routes": {
+            "items": {
+              "$ref": "#/components/schemas/RouteStatsOut"
+            },
+            "title": "Routes",
+            "type": "array"
+          },
+          "server_errors": {
+            "title": "Server Errors",
+            "type": "integer"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "instance_id",
+          "started_at",
+          "requests",
+          "client_errors",
+          "server_errors",
+          "error_rate",
+          "routes",
+          "recent_errors"
+        ],
+        "title": "RequestsOut",
+        "type": "object"
+      },
       "RetrainRequest": {
         "properties": {
           "trials": {
@@ -3300,6 +3427,49 @@
           }
         },
         "title": "RetrainRequest",
+        "type": "object"
+      },
+      "RouteStatsOut": {
+        "properties": {
+          "client_errors": {
+            "title": "Client Errors",
+            "type": "integer"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "max_ms": {
+            "title": "Max Ms",
+            "type": "number"
+          },
+          "p50_ms": {
+            "title": "P50 Ms",
+            "type": "number"
+          },
+          "p95_ms": {
+            "title": "P95 Ms",
+            "type": "number"
+          },
+          "route": {
+            "title": "Route",
+            "type": "string"
+          },
+          "server_errors": {
+            "title": "Server Errors",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "route",
+          "count",
+          "client_errors",
+          "server_errors",
+          "p50_ms",
+          "p95_ms",
+          "max_ms"
+        ],
+        "title": "RouteStatsOut",
         "type": "object"
       },
       "RuleCreated": {
@@ -3769,6 +3939,92 @@
           "spike_roc_auc"
         ],
         "title": "SummaryOut",
+        "type": "object"
+      },
+      "SystemStatusOut": {
+        "properties": {
+          "database": {
+            "title": "Database",
+            "type": "string"
+          },
+          "demo_mode": {
+            "title": "Demo Mode",
+            "type": "boolean"
+          },
+          "environment": {
+            "title": "Environment",
+            "type": "string"
+          },
+          "git_sha": {
+            "title": "Git Sha",
+            "type": "string"
+          },
+          "last_ingest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LastIngestOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "latest_data_month": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Data Month"
+          },
+          "model_published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Published At"
+          },
+          "model_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Version"
+          },
+          "requests": {
+            "$ref": "#/components/schemas/RequestsOut"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "git_sha",
+          "environment",
+          "demo_mode",
+          "database",
+          "model_version",
+          "model_published_at",
+          "latest_data_month",
+          "last_ingest",
+          "requests"
+        ],
+        "title": "SystemStatusOut",
         "type": "object"
       },
       "TrackHorizon": {
@@ -6675,6 +6931,28 @@
         "summary": "Public Summary",
         "tags": [
           "data"
+        ]
+      }
+    },
+    "/api/v1/system/status": {
+      "get": {
+        "description": "Build, database, active model, newest data month, last ingestion run, and this\ninstance's request counts, error rate and response times per route (not cached).",
+        "operationId": "status_api_v1_system_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Status",
+        "tags": [
+          "system"
         ]
       }
     },
