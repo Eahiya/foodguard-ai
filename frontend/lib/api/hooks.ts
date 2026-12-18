@@ -175,6 +175,12 @@ export const useReplay = (episodeId: number | undefined) =>
     enabled: episodeId !== undefined,
   });
 
+export const useChanges = () =>
+  useQuery({
+    queryKey: ["changes"],
+    queryFn: () => unwrap(api.GET("/api/v1/changes")),
+  });
+
 export const useTrackRecord = (filters: { iso3?: string; commodity?: string }) =>
   useQuery({
     queryKey: ["track-record", filters.iso3 ?? null, filters.commodity ?? null],

@@ -60,6 +60,7 @@ export interface ShapPayload {
 
 export type Grouped = { price: Record<string, number>; spike: Record<string, number> };
 export type TrackRecord = S["TrackRecordOut"];
+export type Changes = S["ChangesOut"];
 export type TrackRecordItem = S["TrackRecordItem"];
 export type TrackHorizon = S["TrackHorizon"];
 export type Basket = S["BasketOut"];

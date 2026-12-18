@@ -28,6 +28,7 @@ import { ThemeToggle } from "./theme-toggle";
 // `more`: under the "More" menu on desktop (all links show in the mobile menu).
 const NAV: { href: string; label: string; role?: Role; more?: boolean }[] = [
   { href: "/dashboard", label: "Dashboard", role: "viewer" },
+  { href: "/changes", label: "What changed", role: "viewer" },
   { href: "/compare", label: "Compare", role: "viewer" },
   { href: "/whatif", label: "What-if", role: "analyst" },
   { href: "/models", label: "Models", role: "viewer" },

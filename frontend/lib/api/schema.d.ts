@@ -281,6 +281,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Changes
+         * @description What changed this month: forecast changes since the last model update, the biggest
+         *     price moves in the latest month and the global drivers month on month.
+         */
+        get: operations["get_changes_api_v1_changes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/commodities": {
         parameters: {
             query?: never;
@@ -1271,6 +1292,47 @@ export interface components {
             /** Sowing */
             sowing: string[];
         };
+        /** ChangesOut */
+        ChangesOut: {
+            /** Data As Of */
+            data_as_of?: string | null;
+            /**
+             * Drivers
+             * @default []
+             */
+            drivers: components["schemas"]["DriverMove"][];
+            /**
+             * Forecast Changes
+             * @default []
+             */
+            forecast_changes: components["schemas"]["ForecastChange"][];
+            /** Is Demo */
+            is_demo: boolean;
+            /** Model Version */
+            model_version: string | null;
+            /**
+             * New Series
+             * @default 0
+             */
+            new_series: number;
+            /** Previous Model */
+            previous_model: string | null;
+            /**
+             * Price Moves
+             * @default []
+             */
+            price_moves: components["schemas"]["PriceMove"][];
+            /**
+             * Series
+             * @default 0
+             */
+            series: number;
+            /**
+             * Unchanged
+             * @default 0
+             */
+            unchanged: number;
+        };
         /** CommodityOut */
         CommodityOut: {
             /** Code */
@@ -1381,6 +1443,22 @@ export interface components {
             rows: number;
             /** Start */
             start: string | null;
+        };
+        /** DriverMove */
+        DriverMove: {
+            /** Change Pct */
+            change_pct: number | null;
+            /** Key */
+            key: string;
+            /**
+             * Month
+             * Format: date
+             */
+            month: string;
+            /** Previous Value */
+            previous_value: number | null;
+            /** Value */
+            value: number;
         };
         /** DriverPoint */
         DriverPoint: {
@@ -1589,6 +1667,40 @@ export interface components {
         FeedbackUpdate: {
             /** Resolved */
             resolved: boolean;
+        };
+        /** ForecastChange */
+        ForecastChange: {
+            /** After Band */
+            after_band: string;
+            /**
+             * After Origin
+             * Format: date
+             */
+            after_origin: string;
+            /** After Spike */
+            after_spike: number;
+            /** Before Band */
+            before_band: string;
+            /** Before Model */
+            before_model: string;
+            /**
+             * Before Origin
+             * Format: date
+             */
+            before_origin: string;
+            /** Before Spike */
+            before_spike: number;
+            /** Commodity */
+            commodity: string;
+            /** Country */
+            country: string;
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "up" | "down";
+            /** Iso3 */
+            iso3: string;
         };
         /** ForecastOut */
         ForecastOut: {
@@ -2012,6 +2124,32 @@ export interface components {
             offset: number;
             /** Total */
             total: number;
+        };
+        /** PriceMove */
+        PriceMove: {
+            /** Band */
+            band: string;
+            /** Change Pct */
+            change_pct: number;
+            /** Commodity */
+            commodity: string;
+            /** Country */
+            country: string;
+            /** Currency */
+            currency: string;
+            /** Iso3 */
+            iso3: string;
+            /**
+             * Month
+             * Format: date
+             */
+            month: string;
+            /** Previous Price */
+            previous_price: number;
+            /** Price */
+            price: number;
+            /** Unit */
+            unit: string;
         };
         /** RecentErrorOut */
         RecentErrorOut: {
@@ -3161,6 +3299,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_changes_api_v1_changes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangesOut"];
                 };
             };
         };

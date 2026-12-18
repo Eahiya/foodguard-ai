@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
@@ -494,3 +494,51 @@ class BriefOut(BaseModel):
     model_version: str | None
     data_as_of: date | None
     languages: list[BriefLanguage]
+
+
+class ForecastChange(BaseModel):
+    iso3: str
+    country: str
+    commodity: str
+    direction: Literal["up", "down"]
+    before_model: str
+    before_origin: date
+    after_origin: date
+    before_band: str
+    after_band: str
+    before_spike: float
+    after_spike: float
+
+
+class PriceMove(BaseModel):
+    iso3: str
+    country: str
+    commodity: str
+    month: date
+    price: float
+    previous_price: float
+    change_pct: float
+    currency: str
+    unit: str
+    band: str  # current 1-month risk band of the series
+
+
+class DriverMove(BaseModel):
+    key: str
+    month: date
+    value: float
+    previous_value: float | None
+    change_pct: float | None
+
+
+class ChangesOut(BaseModel):
+    is_demo: bool
+    model_version: str | None
+    previous_model: str | None  # newest earlier version compared with; None = first update
+    data_as_of: date | None = None
+    series: int = 0  # current series with a 1-month forecast
+    unchanged: int = 0
+    new_series: int = 0  # no earlier forecast to compare with
+    forecast_changes: list[ForecastChange] = []
+    price_moves: list[PriceMove] = []  # biggest move first
+    drivers: list[DriverMove] = []

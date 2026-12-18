@@ -15,6 +15,7 @@ from app.core.errors import AppError
 from app.schemas.data import (
     BasketOut,
     BriefOut,
+    ChangesOut,
     CommodityOut,
     CountryOut,
     DataStatusOut,
@@ -36,6 +37,7 @@ from app.schemas.data import (
 )
 from app.services import (
     basket,
+    changes,
     data_status,
     drift,
     exposure,
@@ -310,6 +312,13 @@ async def get_track_record(
         {"iso3": iso3, "commodity": commodity},
         lambda: track_record.track_record(session, iso3, commodity),
     )
+
+
+@router.get("/changes", response_model=ChangesOut)
+async def get_changes(user: Viewer, session: SessionDep) -> Any:
+    """What changed this month: forecast changes since the last model update, the biggest
+    price moves in the latest month and the global drivers month on month."""
+    return await _cached("changes", {}, lambda: changes.changes(session))
 
 
 @router.get("/data/status", response_model=DataStatusOut)

@@ -759,6 +759,94 @@
         "title": "CalendarMonth",
         "type": "object"
       },
+      "ChangesOut": {
+        "properties": {
+          "data_as_of": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data As Of"
+          },
+          "drivers": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/DriverMove"
+            },
+            "title": "Drivers",
+            "type": "array"
+          },
+          "forecast_changes": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ForecastChange"
+            },
+            "title": "Forecast Changes",
+            "type": "array"
+          },
+          "is_demo": {
+            "title": "Is Demo",
+            "type": "boolean"
+          },
+          "model_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Version"
+          },
+          "new_series": {
+            "default": 0,
+            "title": "New Series",
+            "type": "integer"
+          },
+          "previous_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Model"
+          },
+          "price_moves": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PriceMove"
+            },
+            "title": "Price Moves",
+            "type": "array"
+          },
+          "series": {
+            "default": 0,
+            "title": "Series",
+            "type": "integer"
+          },
+          "unchanged": {
+            "default": 0,
+            "title": "Unchanged",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "is_demo",
+          "model_version",
+          "previous_model"
+        ],
+        "title": "ChangesOut",
+        "type": "object"
+      },
       "CommodityOut": {
         "properties": {
           "code": {
@@ -1159,6 +1247,54 @@
           "rows"
         ],
         "title": "DriftPeriod",
+        "type": "object"
+      },
+      "DriverMove": {
+        "properties": {
+          "change_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Pct"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "month": {
+            "format": "date",
+            "title": "Month",
+            "type": "string"
+          },
+          "previous_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Value"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "key",
+          "month",
+          "value",
+          "previous_value",
+          "change_pct"
+        ],
+        "title": "DriverMove",
         "type": "object"
       },
       "DriverPoint": {
@@ -1721,6 +1857,75 @@
           "resolved"
         ],
         "title": "FeedbackUpdate",
+        "type": "object"
+      },
+      "ForecastChange": {
+        "properties": {
+          "after_band": {
+            "title": "After Band",
+            "type": "string"
+          },
+          "after_origin": {
+            "format": "date",
+            "title": "After Origin",
+            "type": "string"
+          },
+          "after_spike": {
+            "title": "After Spike",
+            "type": "number"
+          },
+          "before_band": {
+            "title": "Before Band",
+            "type": "string"
+          },
+          "before_model": {
+            "title": "Before Model",
+            "type": "string"
+          },
+          "before_origin": {
+            "format": "date",
+            "title": "Before Origin",
+            "type": "string"
+          },
+          "before_spike": {
+            "title": "Before Spike",
+            "type": "number"
+          },
+          "commodity": {
+            "title": "Commodity",
+            "type": "string"
+          },
+          "country": {
+            "title": "Country",
+            "type": "string"
+          },
+          "direction": {
+            "enum": [
+              "up",
+              "down"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "iso3": {
+            "title": "Iso3",
+            "type": "string"
+          }
+        },
+        "required": [
+          "iso3",
+          "country",
+          "commodity",
+          "direction",
+          "before_model",
+          "before_origin",
+          "after_origin",
+          "before_band",
+          "after_band",
+          "before_spike",
+          "after_spike"
+        ],
+        "title": "ForecastChange",
         "type": "object"
       },
       "ForecastOut": {
@@ -2929,6 +3134,65 @@
           "offset"
         ],
         "title": "Page[UserOut]",
+        "type": "object"
+      },
+      "PriceMove": {
+        "properties": {
+          "band": {
+            "title": "Band",
+            "type": "string"
+          },
+          "change_pct": {
+            "title": "Change Pct",
+            "type": "number"
+          },
+          "commodity": {
+            "title": "Commodity",
+            "type": "string"
+          },
+          "country": {
+            "title": "Country",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "iso3": {
+            "title": "Iso3",
+            "type": "string"
+          },
+          "month": {
+            "format": "date",
+            "title": "Month",
+            "type": "string"
+          },
+          "previous_price": {
+            "title": "Previous Price",
+            "type": "number"
+          },
+          "price": {
+            "title": "Price",
+            "type": "number"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "iso3",
+          "country",
+          "commodity",
+          "month",
+          "price",
+          "previous_price",
+          "change_pct",
+          "currency",
+          "unit",
+          "band"
+        ],
+        "title": "PriceMove",
         "type": "object"
       },
       "RecentErrorOut": {
@@ -5620,6 +5884,28 @@
           }
         },
         "summary": "Get Brief",
+        "tags": [
+          "data"
+        ]
+      }
+    },
+    "/api/v1/changes": {
+      "get": {
+        "description": "What changed this month: forecast changes since the last model update, the biggest\nprice moves in the latest month and the global drivers month on month.",
+        "operationId": "get_changes_api_v1_changes_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Changes",
         "tags": [
           "data"
         ]
